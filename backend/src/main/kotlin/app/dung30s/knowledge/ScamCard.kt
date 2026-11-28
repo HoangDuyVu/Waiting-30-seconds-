@@ -30,14 +30,28 @@ class ScamCard(
   var status: String = "PUBLISHED",
   @Column(name = "created_by") var createdBy: String = "team",
   @Column(name = "created_at") val createdAt: Instant = Instant.now(),
+  @Column(name = "sources_json") var sourcesJson: String? = null,
+  @Column(name = "tests_json") var testsJson: String? = null,
 ) {
   val targets: List<String> get() = Json.stringList(targetsJson)
   val steps: List<String> get() = Json.stringList(stepsJson)
   val phrases: List<String> get() = Json.stringList(phrasesJson)
   val signals: List<String> get() = Json.stringList(signalsJson)
+  val sources: List<SourceRef> get() = sourcesJson?.let { parseList<SourceRef>(it) }
+    ?: listOfNotNull(sourceUrl?.let { SourceRef(sourceName, sourceName, it, warnedAt?.toString()) })
+  val tests: List<ReactionTest> get() = testsJson?.let { parseList<ReactionTest>(it) }.orEmpty()
 
-  fun view(score: Double? = null) = CardView(id, title, group, summary, targets, steps, phrases, signals, verify, sourceName, sourceUrl, warnedAt, hot, icon, status, score)
+  fun view(score: Double? = null) = CardView(id, title, group, summary, targets, steps, phrases, signals, verify, sourceName, sourceUrl, warnedAt, hot, icon, status, score, sources = sources, tests = tests)
 }
+
+/** Where a warning was published: issuing body, article title, link, date (yyyy-mm-dd or null). Checked by hand. */
+private inline fun <reified T> parseList(json: String): List<T> =
+  Json.mapper.readValue(json, Json.mapper.typeFactory.constructCollectionType(List::class.java, T::class.java))
+
+data class SourceRef(val org: String, val title: String, val url: String, val date: String? = null)
+
+/** A message the user can send to test the other person, and how a scammer typically reacts to it. */
+data class ReactionTest(val say: String, val ifScam: String)
 
 data class CardView(
   val id: String,
@@ -56,6 +70,10 @@ data class CardView(
   val icon: String,
   val status: String,
   val relevance: Double? = null,
+  /** People who shared a real case of this scam in the last 30 days (community data). */
+  val seen: Int = 0,
+  val sources: List<SourceRef> = emptyList(),
+  val tests: List<ReactionTest> = emptyList(),
 )
 
 interface ScamCardRepository : JpaRepository<ScamCard, String> {

@@ -9,6 +9,7 @@ data class AppProperties(
   val quota: Quota = Quota(),
   val corsOrigins: List<String> = listOf("http://localhost:5173"),
   val curator: Curator = Curator(),
+  val research: Research = Research(),
 ) {
   data class Ai(
     val provider: String = "auto",
@@ -24,6 +25,7 @@ data class AppProperties(
     val jwtSecret: String = "dev-only-secret-change-me-dev-only-secret-change-me",
     val tokenDays: Long = 30,
     val adminEmails: List<String> = emptyList(),
+    val publicDeploy: Boolean = false,
   )
 
   data class Quota(
@@ -34,5 +36,13 @@ data class AppProperties(
 
   data class Curator(
     val allowedHosts: List<String> = emptyList(),
+  )
+
+  /** The daily research agent. It only creates drafts; caps keep its web searches and model calls bounded. */
+  data class Research(
+    val enabled: Boolean = true,
+    val maxSearches: Long = 5,
+    val maxDrafts: Int = 3,
+    val maxRunsPerDay: Int = 3,
   )
 }

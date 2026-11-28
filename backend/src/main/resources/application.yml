@@ -50,6 +50,8 @@ app:
     jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     token-days: 30
     admin-emails: ${ADMIN_EMAILS:admin@dung30s.app}
+    # true in the Docker image: refuses to start with the dev JWT secret or the default admin email (both are public on GitHub).
+    public-deploy: ${PUBLIC_DEPLOY:false}
   quota:
     guest-per-day: ${QUOTA_GUEST:3}
     user-per-day: ${QUOTA_USER:20}
@@ -58,3 +60,10 @@ app:
   curator:
     # The card-curator agent may only read pages on these hosts.
     allowed-hosts: ${CURATOR_HOSTS:bocongan.gov.vn,congan.com.vn,sbv.gov.vn,vnba.org.vn,chinhphu.vn,tienphong.vn,lsvn.vn,htv.vn,cafef.vn}
+  research:
+    # Daily at 06:00 Vietnam time (cron below); needs Claude. Drafts only: a person publishes.
+    enabled: ${RESEARCH_ENABLED:true}
+    cron: ${RESEARCH_CRON:0 0 6 * * *}
+    max-searches: ${RESEARCH_MAX_SEARCHES:5}
+    max-drafts: ${RESEARCH_MAX_DRAFTS:3}
+    max-runs-per-day: ${RESEARCH_MAX_RUNS:3}

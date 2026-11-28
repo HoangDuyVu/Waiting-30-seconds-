@@ -1,5 +1,6 @@
 package app.dung30s.recover
 
+import app.dung30s.security.InputGuard
 import app.dung30s.ai.ClaudeGateway
 import app.dung30s.ai.GoldenHourAgent
 import app.dung30s.ai.RecoveryFacts
@@ -57,6 +58,7 @@ class RecoverController(
   private val usage: UsageService,
   private val records: CheckRecordRepository,
   private val claude: ClaudeGateway,
+  private val guard: InputGuard,
 ) {
   private val cases = TtlStore<StoredCase>(Duration.ofHours(2))
 
@@ -77,6 +79,7 @@ class RecoverController(
     val userId = currentUserId()
     val image = body.imageBase64?.substringAfter("base64,")
     if (body.text.isBlank() && image == null) throw BadInput("Dán mô tả ngắn hoặc gửi ảnh biên lai nhé")
+    guard.enforce(userId, "recover", body.text)
     if (image != null && body.text.isBlank() && !claude.enabled) throw BadInput("Bản chạy thử chưa đọc được ảnh. Hãy gõ vài dòng mô tả.")
     usage.ensureQuota(userId)
     val meter = UsageMeter()

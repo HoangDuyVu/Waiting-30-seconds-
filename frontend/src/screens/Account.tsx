@@ -1,6 +1,6 @@
 import { ChevronRight, Lock, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, ApiError, type AiStats, type Card } from '../api';
+import { api, ApiError, type AiStats, type AuditEntry, type Card, type ResearchRun } from '../api';
 import { MoIcon } from '../components/MoIcon';
 import { ReportBox } from '../components/Report';
 import { NavBar } from '../components/ui';
@@ -72,7 +72,7 @@ export function Account({ onRedoProfile }: { onRedoProfile: () => void }) {
       <div id="report-box" className="mt-3"><ReportBox /></div>
 
       <div className="list mt-1">
-        {me.user.role === 'ADMIN' && <button className="li" onClick={() => go('admin')}><MoIcon name="doc" size={32} /><span className="flex-1"><h4 className="!mb-0">Duyệt thẻ chiêu trò</h4></span><ChevronRight size={18} className="text-ink-3" /></button>}
+        {me.user.role === 'ADMIN' && <button className="li" onClick={() => go('admin')}><MoIcon name="doc" size={32} /><span className="flex-1"><h4 className="!mb-0">Quản trị: thẻ nháp, nghiên cứu, nhật ký</h4></span><ChevronRight size={18} className="text-ink-3" /></button>}
         <button className="li" onClick={async () => {
           if (!confirm('Xóa toàn bộ lịch sử, hồ sơ và báo cáo của bạn? Không hoàn tác được.')) return;
           await api.wipe(); await refreshMe(); notify('Đã xóa dữ liệu');
@@ -84,38 +84,116 @@ export function Account({ onRedoProfile }: { onRedoProfile: () => void }) {
 }
 
 /** Team page: the card-curator agent drafts a card from an article, a person reviews and publishes it. */
+const ADMIN_TABS = ['Thẻ nháp', 'Nghiên cứu', 'Cộng đồng', 'Nhật ký'] as const;
+
+/**
+ * Team-only screen. Every action here is also checked on the server (RBAC): drafts and publishing, the daily research
+ * agent, shared cases that fit no card, and the audit log of guard decisions and refused tool calls.
+ */
 export function Admin() {
   const { notify } = useApp();
+  const [tab, setTab] = useState<(typeof ADMIN_TABS)[number]>('Thẻ nháp');
   const [src, setSrc] = useState('');
   const [drafts, setDrafts] = useState<Card[]>([]);
+  const [runs, setRuns] = useState<ResearchRun[]>([]);
+  const [cases, setCases] = useState<{ id: string; story: string; signals: string[]; at: string }[]>([]);
+  const [audit, setAudit] = useState<{ total24h: number; blocked24h: number; recent: AuditEntry[] } | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = () => fetch('/api/admin/cards/drafts', { headers: { Authorization: `Bearer ${localStorage.getItem('dung30s.token')}` } }).then((r) => r.json()).then(setDrafts).catch(() => setDrafts([]));
-  useEffect(() => { load(); }, []);
-  const post = (path: string, body?: unknown) => fetch('/api/admin/cards' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('dung30s.token')}` }, body: body ? JSON.stringify(body) : undefined });
+
+  const fail = (e: unknown) => notify(e instanceof ApiError ? e.message : 'Có lỗi');
+  const load = () => {
+    api.admin.drafts().then(setDrafts).catch(() => setDrafts([]));
+    api.admin.research().then(setRuns).catch(() => setRuns([]));
+    api.admin.newCases().then(setCases).catch(() => setCases([]));
+    api.admin.audit().then(setAudit).catch(() => setAudit(null));
+  };
+  useEffect(load, []);
 
   return (
     <section className="view">
-      <NavBar back="account" title="Duyệt thẻ chiêu trò" />
-      <textarea className="w-full h-32 rounded-2xl border-2 border-line p-3 text-[15px] resize-none outline-none bg-surface focus:border-brand" placeholder="Dán link bài cảnh báo (trang chính thức) hoặc nội dung bài" value={src} onChange={(e) => setSrc(e.target.value)} />
-      <button className="btn btn-primary my-3" disabled={!src.trim() || busy} onClick={async () => {
-        setBusy(true);
-        const isUrl = /^https?:\/\//.test(src.trim());
-        const res = await post('/draft', isUrl ? { url: src.trim() } : { text: src });
-        const j = await res.json();
-        setBusy(false);
-        if (!res.ok) { notify(j.message ?? 'Có lỗi'); return; }
-        notify(j.possibleDuplicates?.length ? `Có thể trùng: ${j.possibleDuplicates[0]}` : 'Đã tạo thẻ nháp');
-        setSrc(''); load();
-      }}>{busy ? 'Agent đang đọc…' : 'Tạo thẻ nháp'}</button>
-      <div className="list">
-        {drafts.length ? drafts.map((c) => (
-          <div key={c.id} className="li items-start">
-            <MoIcon name={c.icon} />
-            <span className="flex-1"><h4>{c.title}</h4><p className="text-[13px] text-ink-2">{c.summary}</p><span className="text-[12px] text-ink-3">{c.signals.join(', ')} · {c.sourceName}</span></span>
-            <button className="pill-out" onClick={async () => { await post(`/${c.id}/publish`); notify('Đã đăng'); load(); }}>Đăng</button>
-          </div>
-        )) : <p className="py-4 text-center text-ink-3 text-[14px]">Không có thẻ nháp</p>}
+      <NavBar back="account" title="Quản trị" />
+      <div className="hscroll mb-3.5">
+        {ADMIN_TABS.map((t) => <button key={t} className={`chip ${t === tab ? 'on' : ''}`} onClick={() => setTab(t)}>{t}</button>)}
       </div>
+
+      {tab === 'Thẻ nháp' && (
+        <>
+          <textarea className="w-full h-28 rounded-2xl border-2 border-line p-3 text-[15px] resize-none outline-none bg-surface focus:border-brand" placeholder="Dán link bài cảnh báo (trang chính thức) hoặc nội dung bài" value={src} onChange={(e) => setSrc(e.target.value)} />
+          <button className="btn btn-primary my-3" disabled={!src.trim() || busy} onClick={async () => {
+            setBusy(true);
+            try {
+              const isUrl = /^https?:\/\//.test(src.trim());
+              const j = await api.admin.draft(isUrl ? { url: src.trim() } : { text: src });
+              notify(j.possibleDuplicates?.length ? `Có thể trùng: ${j.possibleDuplicates[0]}` : 'Đã tạo thẻ nháp');
+              setSrc(''); load();
+            } catch (e) { fail(e); } finally { setBusy(false); }
+          }}>{busy ? 'Agent đang đọc…' : 'Tạo thẻ nháp'}</button>
+          <div className="list">
+            {drafts.length ? drafts.map((c) => (
+              <div key={c.id} className="li items-start">
+                <MoIcon name={c.icon} />
+                <span className="flex-1"><h4>{c.title}</h4><p className="text-[13px] text-ink-2">{c.summary}</p><span className="text-[12px] text-ink-3">{c.signals.join(', ')} · {c.sourceName}</span></span>
+                <button className="pill-out" onClick={async () => { try { await api.admin.publish(c.id); notify('Đã đăng'); load(); } catch (e) { fail(e); } }}>Đăng</button>
+              </div>
+            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Không có thẻ nháp</p>}
+          </div>
+        </>
+      )}
+
+      {tab === 'Nghiên cứu' && (
+        <>
+          <div className="card">
+            <b className="text-[15px]">Agent nghiên cứu mỗi ngày</b>
+            <p className="text-[13px] text-ink-2 mt-1 mb-3">6h sáng, Claude tìm cảnh báo lừa đảo mới trên các trang chính thức và báo chí được phép, rồi tạo thẻ nháp. Người duyệt mới đăng.</p>
+            <button className="btn btn-soft !h-11" disabled={busy} onClick={async () => {
+              setBusy(true);
+              try { const r = await api.admin.runResearch(); notify(r.status === 'SKIPPED' ? (r.note ?? 'Bỏ qua') : 'Đã chạy, xem kết quả sau ít phút'); load(); } catch (e) { fail(e); } finally { setBusy(false); }
+            }}>Chạy ngay</button>
+          </div>
+          <div className="list">
+            {runs.length ? runs.map((r) => (
+              <div key={r.id} className="li items-start">
+                <span className={`tag ${r.status === 'DONE' ? 'tag-ok' : r.status === 'FAILED' ? 'tag-hot' : 'tag-g'}`}>{r.status}</span>
+                <span className="flex-1">
+                  <h4 className="!text-[14px]">{new Date(r.startedAt).toLocaleString('vi-VN')} · {r.drafted} nháp / {r.found} bài</h4>
+                  {r.note && <p className="text-[12.5px] text-ink-2 whitespace-pre-line">{r.note}</p>}
+                </span>
+              </div>
+            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Chưa chạy lần nào</p>}
+          </div>
+        </>
+      )}
+
+      {tab === 'Cộng đồng' && (
+        <>
+          <p className="text-[13px] text-ink-2 mb-2 mx-0.5">Ca người dùng chia sẻ (đã ẩn danh) chưa khớp thẻ nào: ứng viên chiêu mới.</p>
+          <div className="list">
+            {cases.length ? cases.map((c) => (
+              <div key={c.id} className="li items-start">
+                <span className="flex-1"><p className="text-[14px]">{c.story}</p><span className="text-[12px] text-ink-3">{c.signals.join(', ') || 'chưa rõ dấu hiệu'} · {new Date(c.at).toLocaleDateString('vi-VN')}</span></span>
+                <button className="pill-out" onClick={async () => { try { await api.admin.caseToDraft(c.id); notify('Đã tạo thẻ nháp'); load(); } catch (e) { fail(e); } }}>Tạo nháp</button>
+              </div>
+            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Chưa có ca mới</p>}
+          </div>
+        </>
+      )}
+
+      {tab === 'Nhật ký' && audit && (
+        <>
+          <div className="grid grid-cols-2 gap-2.5 mb-3">
+            <div className="card !mb-0"><small className="text-[12px] text-ink-2">24 giờ qua</small><b className="block text-[22px] tabular">{audit.total24h}</b></div>
+            <div className="card !mb-0"><small className="text-[12px] text-ink-2">Đã chặn</small><b className="block text-[22px] text-danger tabular">{audit.blocked24h}</b></div>
+          </div>
+          <div className="list">
+            {audit.recent.length ? audit.recent.map((a) => (
+              <div key={a.id} className="li items-start">
+                <span className={`tag ${a.allowed ? 'tag-g' : 'tag-hot'}`}>{a.allowed ? 'cho phép' : 'chặn'}</span>
+                <span className="flex-1"><h4 className="!text-[14px]">{a.actor} · {a.action}</h4><span className="text-[12px] text-ink-3">{a.detail ?? ''} · {new Date(a.createdAt).toLocaleString('vi-VN')}</span></span>
+              </div>
+            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Chưa có sự kiện</p>}
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { ArrowLeft, Copy, FileText, FolderDown } from 'lucide-react';
+import { ShareCase } from '../components/Report';
 import { useRef, useState } from 'react';
 import { api, ApiError, readImage, type RecoveryCase } from '../api';
 import { MoIcon } from '../components/MoIcon';
@@ -98,6 +99,7 @@ export function Golden() {
             <p className="text-[12px] text-ink-3">Gọi số tổng đài in sau thẻ hoặc trên trang chính thức của ngân hàng. Tofu không tự đưa số điện thoại.</p>
           </>
         )}
+        {step.key === 'again' && story.trim() && <ShareCase text={story} source="golden" />}
         {step.key === 'evidence' && <button className="btn btn-soft" onClick={download}><FolderDown size={18} />Tải gói chứng cứ</button>}
         {step.key === 'police' && (
           <>

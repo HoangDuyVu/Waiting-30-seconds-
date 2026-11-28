@@ -4,13 +4,71 @@
     "title": "Giả danh công an, đòi chuyển vào \"tài khoản tạm giữ\"",
     "group": "Giả danh cơ quan",
     "summary": "Gọi điện báo bạn dính vào đường dây rửa tiền hoặc ma túy, dọa khởi tố, bắt chuyển tiền vào tài khoản \"tạm giữ\" để xác minh và cấm nói với ai.",
-    "targets": ["Sinh viên", "Học sinh", "Nghỉ hưu", "Đi làm", "Zalo", "SMS"],
-    "steps": ["Gọi điện hoặc gọi video, xưng cán bộ công an hoặc viện kiểm sát", "Đọc đúng họ tên, số CCCD của nạn nhân để tạo lòng tin", "Báo tài khoản liên quan vụ án, dọa khởi tố", "Yêu cầu giữ bí mật vì là bí mật điều tra", "Bắt chuyển toàn bộ tiền vào tài khoản tạm giữ để xác minh, hứa trả lại sau"],
-    "phrases": ["Tài khoản của anh/chị liên quan đến đường dây rửa tiền", "Chuyển tiền vào tài khoản tạm giữ để cơ quan xác minh", "Đây là bí mật điều tra, không được nói với gia đình", "Nếu không hợp tác sẽ bị khởi tố"],
-    "signals": ["A3", "A4", "A6", "B1"],
-    "verify": "Cúp máy. Tự đến trụ sở công an phường nơi bạn ở. Cơ quan công an không làm việc và không yêu cầu chuyển tiền qua điện thoại.",
-    "sourceName": "HTV: Thủ đoạn giả danh công an, cáo buộc rửa tiền vẫn khiến nhiều người mất tài sản lớn",
+    "targets": [
+      "Sinh viên",
+      "Học sinh",
+      "Nghỉ hưu",
+      "Đi làm",
+      "Zalo",
+      "SMS"
+    ],
+    "steps": [
+      "Gọi từ số lạ (có thể hiện số giống công an, viện kiểm sát), xưng cán bộ điều tra",
+      "Báo bạn đứng tên tài khoản liên quan vụ án ma túy, rửa tiền, dọa khởi tố",
+      "Gọi video qua Zalo, mặc quân phục, bắt vào phòng đóng cửa và giữ bí mật",
+      "Bắt kê khai toàn bộ tài sản để \"xác minh\"",
+      "Bắt chuyển tiền vào tài khoản do chúng chỉ định, hứa trả lại sau"
+    ],
+    "phrases": [
+      "Tài khoản của anh/chị liên quan đến đường dây rửa tiền",
+      "Kê khai toàn bộ tài sản để cơ quan xác minh",
+      "Chuyển tiền vào tài khoản tạm giữ để cơ quan xác minh",
+      "Đây là bí mật điều tra, không được nói với gia đình"
+    ],
+    "signals": [
+      "A3",
+      "A4",
+      "A6",
+      "B1"
+    ],
+    "verify": "Cúp máy và đến thẳng trụ sở công an gần nhất. Công an TP.HCM khẳng định cơ quan công an không làm việc, điều tra hay lấy lời khai qua điện thoại và ứng dụng gọi video, không yêu cầu chuyển tiền để \"chứng minh vô tội\".",
+    "tests": [
+      {
+        "say": "Tôi sẽ đến trụ sở công an phường để làm việc trực tiếp.",
+        "ifScam": "Cấm bạn đến, bảo phải giải quyết qua điện thoại, dọa bắt ngay"
+      },
+      {
+        "say": "Anh gửi giấy triệu tập về địa chỉ nhà tôi nhé.",
+        "ifScam": "Chỉ gửi ảnh \"lệnh bắt\" qua Zalo hoặc đường link"
+      },
+      {
+        "say": "Tôi sẽ nói chuyện này với gia đình trước.",
+        "ifScam": "Bắt giữ bí mật vì là \"bí mật điều tra\""
+      }
+    ],
+    "sources": [
+      {
+        "org": "Công an TP.HCM (qua HTV)",
+        "title": "Thủ đoạn giả danh công an, cáo buộc rửa tiền vẫn khiến nhiều người mất tài sản lớn",
+        "url": "https://htv.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-222261120110900982.htm",
+        "date": "2026-11-20"
+      },
+      {
+        "org": "Công an tỉnh Cao Bằng (qua Báo Nhân Dân)",
+        "title": "Mạo danh công an yêu cầu người dân chuyển tiền",
+        "url": "https://nhandan.vn/mao-danh-cong-an-yeu-cau-nguoi-dan-chuyen-tien-post775677.html",
+        "date": "2023-10-03"
+      },
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Giả danh cơ quan công an, viện kiểm sát, tòa án gọi điện lừa đảo",
+        "url": "https://special.nhandan.vn/gia-danh-co-quan-cong-an-vien-kiem-soat-goi-dien-lua-dao/index.html",
+        "date": null
+      }
+    ],
+    "sourceName": "Công an TP.HCM (qua HTV): Thủ đoạn giả danh công an, cáo buộc rửa tiền vẫn khiến nhiều người mất tài sản lớn",
     "sourceUrl": "https://htv.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-222261120110900982.htm",
+    "warnedAt": "2026-11-20",
     "hot": true,
     "icon": "police"
   },
@@ -18,14 +76,64 @@
     "id": "bat-coc-online",
     "title": "\"Bắt cóc online\": dọa sinh viên ra khách sạn ở một mình",
     "group": "Giả danh cơ quan",
-    "summary": "Giả công an dọa nạn nhân liên quan vụ án, bắt thuê phòng khách sạn, tắt liên lạc với gia đình để \"phối hợp điều tra\", rồi gọi cho gia đình đòi tiền chuộc.",
-    "targets": ["Sinh viên", "Học sinh", "Zalo", "Messenger"],
-    "steps": ["Gọi điện giả công an, báo nạn nhân dính vụ án", "Bắt ra khách sạn ở một mình để \"cách ly phục vụ điều tra\"", "Yêu cầu tắt máy, không liên lạc với gia đình", "Quay video nạn nhân như bị bắt cóc", "Gọi gia đình đòi tiền chuộc"],
-    "phrases": ["Em phải thuê phòng khách sạn ở một mình để phối hợp điều tra", "Không được liên lạc với bố mẹ", "Tắt điện thoại với người thân"],
-    "signals": ["A3", "A6", "B1"],
-    "verify": "Gọi ngay cho người thân bằng số bạn đã lưu. Không có cơ quan nào yêu cầu bạn tự cách ly ở khách sạn.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai của công an và báo chí (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Giả công an, viện kiểm sát dọa nạn nhân dính vụ án, bắt thuê phòng ở một mình, cắt liên lạc với gia đình, rồi gọi cho gia đình báo bị bắt cóc để đòi tiền.",
+    "targets": [
+      "Sinh viên",
+      "Học sinh",
+      "Zalo",
+      "Messenger"
+    ],
+    "steps": [
+      "Gọi từ số lạ, xưng công an, viện kiểm sát; vu dính ma túy, rửa tiền, có lệnh bắt",
+      "Bắt giữ bí mật, thuê phòng ở một mình, cắt liên lạc với gia đình",
+      "Bắt đổi SIM hoặc bật chế độ máy bay, chỉ nói chuyện qua video trên ứng dụng khác",
+      "Gọi cho gia đình báo nạn nhân bị bắt cóc, đòi chuyển tiền vào tài khoản",
+      "Nhận tiền xong thì cắt liên lạc"
+    ],
+    "phrases": [
+      "Em phải thuê phòng ở một mình để phối hợp điều tra",
+      "Không được liên lạc với bố mẹ",
+      "Đổi SIM, bật chế độ máy bay, chỉ nói chuyện qua video"
+    ],
+    "signals": [
+      "A3",
+      "A6",
+      "B1"
+    ],
+    "verify": "Gọi ngay cho bố mẹ, thầy cô. Công an TP.HCM khẳng định cơ quan công an không yêu cầu tự cách ly, thuê khách sạn hay cắt liên lạc với gia đình.",
+    "tests": [
+      {
+        "say": "Em sẽ gọi cho bố mẹ trước đã.",
+        "ifScam": "Cấm liên lạc với gia đình, dọa đi tù"
+      },
+      {
+        "say": "Em sẽ ra công an phường gần nhà để làm việc trực tiếp.",
+        "ifScam": "Bắt ở yên trong phòng, chỉ nói chuyện qua video"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Bộ Giáo dục và Đào tạo, dẫn Cục Cảnh sát hình sự (qua Tiền Phong)",
+        "title": "Bộ GD&ĐT cảnh báo thủ đoạn dụ dỗ, bắt cóc online",
+        "url": "https://tienphong.vn/bo-gd-dt-canh-bao-thu-doan-du-do-bat-coc-online-post1768725.html",
+        "date": "2025-08-12"
+      },
+      {
+        "org": "Công an TP Hà Nội (qua Báo Nhân Dân)",
+        "title": "Công an Hà Nội giải cứu sinh viên đại học mắc bẫy \"bắt cóc online\"",
+        "url": "https://nhandan.vn/ocop/cong-an-ha-noi-giai-cuu-sinh-vien-dai-hoc-mac-bay-bat-coc-online-post908931.html",
+        "date": "2025-09-18"
+      },
+      {
+        "org": "Công an TP.HCM (qua HTV)",
+        "title": "Thủ đoạn giả danh công an, cáo buộc rửa tiền vẫn khiến nhiều người mất tài sản lớn",
+        "url": "https://htv.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-222261120110900982.htm",
+        "date": "2026-11-20"
+      }
+    ],
+    "sourceName": "Bộ Giáo dục và Đào tạo, dẫn Cục Cảnh sát hình sự (qua Tiền Phong): Bộ GD&ĐT cảnh báo thủ đoạn dụ dỗ, bắt cóc online",
+    "sourceUrl": "https://tienphong.vn/bo-gd-dt-canh-bao-thu-doan-du-do-bat-coc-online-post1768725.html",
+    "warnedAt": "2026-11-20",
     "hot": true,
     "icon": "hotel"
   },
@@ -33,14 +141,57 @@
     "id": "gia-su-online-phi-ho-so",
     "title": "Tuyển gia sư online, phát sinh phí và khoản vay",
     "group": "Việc làm",
-    "summary": "Đăng tin tìm gia sư lương cao trên nhóm sinh viên, sau đó \"phụ huynh\" bắt đóng phí hồ sơ, phí xác nhận qua app lạ, có trường hợp dẫn tới khoản vay lãi cao.",
-    "targets": ["Sinh viên", "Việc làm thêm", "Messenger", "Zalo"],
-    "steps": ["Đăng tin tuyển gia sư lương cao trong nhóm Facebook", "Hẹn trao đổi qua Zalo, giả phụ huynh", "Yêu cầu đóng phí nhận lớp hoặc chuyển tiền xác nhận", "Hướng dẫn cài app hoặc vào link để \"nhận lương\"", "Đòi thêm phí, có khi dụ vay qua app"],
-    "phrases": ["Em chuyển phí nhận lớp trước, phụ huynh sẽ hoàn lại", "Cài app này để nhận lương dạy", "Lớp này lương 300k một buổi"],
-    "signals": ["B3", "B4", "A2", "A5"],
-    "verify": "Trung tâm gia sư thật không thu phí qua tài khoản cá nhân trước khi dạy. Hỏi phụ huynh gặp trực tiếp hoặc qua trung tâm có địa chỉ rõ ràng.",
-    "sourceName": "Luật sư Việt Nam: Cảnh báo sinh viên sập bẫy tuyển gia sư online, mắc nợ khoản vay lãi suất cao",
+    "summary": "Giả phụ huynh, nhà tuyển dụng đăng tin tìm gia sư trên hội nhóm, rồi đòi chuyển tiền trước hoặc dụ đăng ký khoản vay; nạn nhân không có việc mà còn mang nợ lãi cao.",
+    "targets": [
+      "Sinh viên",
+      "Việc làm thêm",
+      "Messenger",
+      "Zalo"
+    ],
+    "steps": [
+      "Đăng tin tuyển gia sư lương cao trong hội nhóm Facebook",
+      "Hẹn trao đổi qua Zalo, giả phụ huynh hoặc trung tâm",
+      "Đòi chuyển trước tiền nhận lớp, phí hồ sơ, hoặc đưa thông tin ngân hàng",
+      "Dụ đăng ký, xác nhận một khoản vay đứng tên nạn nhân",
+      "Nạn nhân không nhận được tiền, vẫn mang khoản vay lãi trên 30%/năm"
+    ],
+    "phrases": [
+      "Em chuyển phí nhận lớp trước, phụ huynh sẽ hoàn lại",
+      "Em xác nhận khoản vay này để nhận lương",
+      "Lớp này lương 300k một buổi"
+    ],
+    "signals": [
+      "B3",
+      "B4",
+      "A2",
+      "A5"
+    ],
+    "verify": "Không chuyển tiền trước dưới bất kỳ lý do nào (phí hồ sơ, xác minh, nhận việc, giữ chỗ, tạm ứng); không đưa OTP, mật khẩu, ảnh CCCD cho người tuyển dụng chưa được xác minh (Công an TP Đà Nẵng).",
+    "tests": [
+      {
+        "say": "Em muốn gặp phụ huynh trực tiếp trước buổi dạy đầu ạ.",
+        "ifScam": "Từ chối gặp, viện cớ bận hoặc ở xa"
+      },
+      {
+        "say": "Phí nhận lớp em xin trừ vào lương sau buổi đầu được không ạ?",
+        "ifScam": "Bắt chuyển ngay mới giữ lớp"
+      },
+      {
+        "say": "Cho em địa chỉ trung tâm, em qua làm hồ sơ trực tiếp.",
+        "ifScam": "Không có địa chỉ, chỉ làm qua app hoặc link"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Phòng An ninh mạng, Công an TP Đà Nẵng (qua Luật sư Việt Nam)",
+        "title": "Cảnh báo sinh viên sập bẫy tuyển gia sư online, mắc nợ khoản vay lãi suất cao",
+        "url": "https://lsvn.vn/canh-bao-sinh-vien-sap-bay-tuyen-gia-su-online-mac-no-khoan-vay-lai-suat-cao-a180702.html",
+        "date": "2026-10-14"
+      }
+    ],
+    "sourceName": "Phòng An ninh mạng, Công an TP Đà Nẵng (qua Luật sư Việt Nam): Cảnh báo sinh viên sập bẫy tuyển gia sư online, mắc nợ khoản vay lãi suất cao",
     "sourceUrl": "https://lsvn.vn/canh-bao-sinh-vien-sap-bay-tuyen-gia-su-online-mac-no-khoan-vay-lai-suat-cao-a180702.html",
+    "warnedAt": "2026-10-14",
     "hot": true,
     "icon": "tutor"
   },
@@ -48,14 +199,56 @@
     "id": "viec-nhe-luong-cao-nhiem-vu",
     "title": "Việc nhẹ lương cao: nạp tiền làm nhiệm vụ",
     "group": "Việc làm",
-    "summary": "Mời làm cộng tác viên like, đánh giá, \"chốt đơn ảo\". Vài nhiệm vụ đầu được trả thưởng thật để tạo lòng tin, sau đó đòi nạp số tiền ngày càng lớn mới được rút.",
-    "targets": ["Sinh viên", "Học sinh", "Việc làm thêm", "Telegram", "TikTok", "Đi làm"],
-    "steps": ["Nhắn tin mời làm cộng tác viên online", "Kéo vào nhóm Telegram nhận nhiệm vụ", "Trả thưởng nhỏ vài lần đầu", "Yêu cầu nạp tiền làm nhiệm vụ lớn hơn", "Báo lỗi lệnh, bắt nạp thêm để rút"],
-    "phrases": ["Làm nhiệm vụ hưởng hoa hồng 300-500k/ngày", "Nạp 200k làm nhiệm vụ đầu tiên, hoàn lại 260k", "Bạn thao tác sai lệnh, cần nạp thêm để rút tiền", "Thêm Telegram để nhận nhiệm vụ"],
-    "signals": ["B3", "B4", "B6", "C4"],
-    "verify": "Công việc thật không bắt bạn nạp tiền trước. Tra tên công ty trên trang chính thức và hỏi qua số tổng đài công bố trên đó.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai của công an và báo chí (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Tuyển cộng tác viên \"việc nhẹ lương cao\", thường giả mạo Tiki, Shopee, Lazada hay thương hiệu lớn. Trả thưởng nhỏ lúc đầu, rồi đòi nạp tiền ngày càng lớn mới được rút.",
+    "targets": [
+      "Sinh viên",
+      "Học sinh",
+      "Việc làm thêm",
+      "Telegram",
+      "TikTok",
+      "Đi làm"
+    ],
+    "steps": [
+      "Nhắn tin mời làm cộng tác viên online",
+      "Kéo vào nhóm Telegram nhận nhiệm vụ",
+      "Trả thưởng nhỏ vài lần đầu",
+      "Yêu cầu nạp tiền làm nhiệm vụ lớn hơn",
+      "Báo lỗi lệnh, bắt nạp thêm để rút"
+    ],
+    "phrases": [
+      "Làm nhiệm vụ hưởng hoa hồng 300-500k/ngày",
+      "Nạp 200k làm nhiệm vụ đầu tiên, hoàn lại 260k",
+      "Bạn thao tác sai lệnh, cần nạp thêm để rút tiền",
+      "Thêm Telegram để nhận nhiệm vụ"
+    ],
+    "signals": [
+      "B3",
+      "B4",
+      "B6",
+      "C4"
+    ],
+    "verify": "Việc thật không bắt nộp tiền tạm ứng trước. Kiểm tra thông tin công ty, người tuyển dụng; đòi hợp đồng rõ ràng; tìm phản hồi của người từng tham gia (Cục An toàn thông tin).",
+    "tests": [
+      {
+        "say": "Mình làm thử mà không nạp tiền trước được không?",
+        "ifScam": "Bắt nạp mới giao nhiệm vụ"
+      },
+      {
+        "say": "Cho mình tên công ty và mã số thuế để mình tra.",
+        "ifScam": "Né tránh, chỉ nói \"bên sàn lớn\", không có giấy tờ"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Lừa đảo tuyển dụng cộng tác viên online",
+        "url": "https://special.nhandan.vn/lua-dao-tuyen-cong-tac-vien-online/index.html",
+        "date": null
+      }
+    ],
+    "sourceName": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân: Lừa đảo tuyển dụng cộng tác viên online",
+    "sourceUrl": "https://special.nhandan.vn/lua-dao-tuyen-cong-tac-vien-online/index.html",
+    "warnedAt": null,
     "hot": true,
     "icon": "job"
   },
@@ -63,14 +256,55 @@
     "id": "vay-nhanh-phi-giai-ngan",
     "title": "Vay nhanh không thế chấp, đòi phí giải ngân trước",
     "group": "Vay tiền",
-    "summary": "Quảng cáo vay tiền dễ, duyệt nhanh. Sau khi duyệt, báo sai số tài khoản hoặc cần mua bảo hiểm khoản vay, bắt nộp phí trước mới giải ngân.",
-    "targets": ["Vay tiền", "Sinh viên", "Đi làm", "Tự kinh doanh", "Messenger", "SMS"],
-    "steps": ["Quảng cáo vay chỉ cần CCCD", "Bắt gửi ảnh CCCD, ảnh chân dung", "Báo hồ sơ đã duyệt", "Báo sai thông tin, cần nộp phí mở khóa hoặc bảo hiểm khoản vay", "Đòi tiếp các khoản phí khác"],
-    "phrases": ["Hồ sơ đã duyệt, chuyển phí bảo hiểm khoản vay để giải ngân", "Tài khoản bị đóng băng do sai cú pháp, nộp phí mở khóa", "Chỉ cần CCCD, giải ngân trong 30 phút"],
-    "signals": ["A5", "B7", "B1", "C4"],
-    "verify": "Tổ chức tín dụng thật trừ phí vào khoản vay, không bắt nộp trước vào tài khoản cá nhân. Kiểm tra giấy phép trên trang Ngân hàng Nhà nước.",
-    "sourceName": "Tiền Phong: Sinh viên lỡ vay tiền qua app \"tín dụng đen\" cần làm gì để thoát bẫy",
-    "sourceUrl": "https://tienphong.vn/sinh-vien-lo-vay-tien-qua-app-tin-dung-den-can-lam-gi-de-thoat-bay-post1884486.tpo",
+    "summary": "Quảng cáo vay không cần chứng minh thu nhập, giả nhân viên ngân hàng hoặc công ty tài chính. Bắt đóng trước tiền lãi, phí hồ sơ, bảo hiểm, \"mở khóa giải ngân\", rồi không giải ngân.",
+    "targets": [
+      "Vay tiền",
+      "Sinh viên",
+      "Đi làm",
+      "Tự kinh doanh",
+      "Messenger",
+      "SMS"
+    ],
+    "steps": [
+      "Quảng cáo vay nhanh trên hội nhóm, app giả",
+      "Bắt gửi ảnh CCCD, ảnh chân dung",
+      "Báo hồ sơ đã duyệt",
+      "Bắt đóng trước tiền lãi, phí hồ sơ, bảo hiểm khoản vay",
+      "Báo sai thông tin hoặc lỗi OTP, đòi thêm phí \"mở khóa giải ngân\""
+    ],
+    "phrases": [
+      "Hồ sơ đã duyệt, đóng trước 2 tháng tiền lãi để giải ngân",
+      "Tài khoản bị đóng băng do sai thông tin, nộp phí mở khóa",
+      "Chỉ cần CCCD, giải ngân trong 30 phút"
+    ],
+    "signals": [
+      "A5",
+      "B7",
+      "B1",
+      "C4"
+    ],
+    "verify": "Ngân hàng không bao giờ yêu cầu đóng phí đặt cọc, phí hồ sơ, phí kích hoạt trước. Liên hệ tổng đài chính thức hoặc đến chi nhánh để xác minh trước khi giao dịch (GPBank, chương trình Cảnh giác 24/7 của VTV).",
+    "tests": [
+      {
+        "say": "Phí gì cũng trừ thẳng vào khoản vay giúp mình nhé.",
+        "ifScam": "Bắt chuyển trước vào tài khoản cá nhân"
+      },
+      {
+        "say": "Mình sẽ đến chi nhánh để ký hợp đồng.",
+        "ifScam": "Không có chi nhánh, chỉ làm qua Zalo"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Chương trình Cảnh giác 24/7 (VTV) và GPBank (qua Luật sư Việt Nam)",
+        "title": "Cảnh giác bẫy vay tiền trên ứng dụng giả mạo: Chưa nhận được tiền, đã mất hàng triệu đồng",
+        "url": "https://lsvn.vn/canh-giac-bay-vay-tien-tren-ung-dung-gia-mao-chua-nhan-duoc-tien-da-mat-hang-trieu-dong-a181632.html",
+        "date": "2026-10-27"
+      }
+    ],
+    "sourceName": "Chương trình Cảnh giác 24/7 (VTV) và GPBank (qua Luật sư Việt Nam): Cảnh giác bẫy vay tiền trên ứng dụng giả mạo: Chưa nhận được tiền, đã mất hàng triệu đồng",
+    "sourceUrl": "https://lsvn.vn/canh-giac-bay-vay-tien-tren-ung-dung-gia-mao-chua-nhan-duoc-tien-da-mat-hang-trieu-dong-a181632.html",
+    "warnedAt": "2026-10-27",
     "hot": false,
     "icon": "loan"
   },
@@ -79,13 +313,45 @@
     "title": "App vay \"tín dụng đen\": vay ít, đòi nhiều, bêu riếu danh bạ",
     "group": "Vay tiền",
     "summary": "App vay đòi quyền đọc danh bạ, giải ngân ít hơn số ghi, lãi rất cao, rồi nhắn tin bêu riếu người thân khi trễ hạn.",
-    "targets": ["Vay tiền", "Sinh viên", "Học sinh"],
-    "steps": ["Quảng cáo app vay không cần chứng minh thu nhập", "Bắt cấp quyền đọc danh bạ, ảnh", "Giải ngân ít hơn số tiền trên hợp đồng", "Tính lãi và phí rất cao", "Gọi, nhắn bêu riếu người thân khi trễ"],
-    "phrases": ["Cài app để vay, duyệt trong 5 phút", "Cho phép truy cập danh bạ để xét duyệt"],
-    "signals": ["A2", "B7", "B1"],
-    "verify": "Chỉ vay ở tổ chức có giấy phép. Không cấp quyền đọc danh bạ cho app vay.",
-    "sourceName": "Tiền Phong: Sinh viên lỡ vay tiền qua app \"tín dụng đen\" cần làm gì để thoát bẫy",
-    "sourceUrl": "https://tienphong.vn/sinh-vien-lo-vay-tien-qua-app-tin-dung-den-can-lam-gi-de-thoat-bay-post1884486.tpo",
+    "targets": [
+      "Vay tiền",
+      "Sinh viên",
+      "Học sinh"
+    ],
+    "steps": [
+      "Quảng cáo app vay không cần chứng minh thu nhập",
+      "Bắt cấp quyền đọc danh bạ, ảnh",
+      "Giải ngân ít hơn số tiền trên hợp đồng",
+      "Tính lãi và phí rất cao",
+      "Gọi, nhắn bêu riếu người thân khi trễ"
+    ],
+    "phrases": [
+      "Cài app để vay, duyệt trong 5 phút",
+      "Cho phép truy cập danh bạ để xét duyệt"
+    ],
+    "signals": [
+      "A2",
+      "B7",
+      "B1"
+    ],
+    "verify": "Trước khi vay, tra tên công ty, mã số doanh nghiệp, địa chỉ, lãi suất, mẫu hợp đồng. Bị đe dọa, bêu riếu thì làm đơn tố cáo gửi công an kèm bằng chứng (Bộ Công an).",
+    "tests": [
+      {
+        "say": "Cho mình xem hợp đồng, lãi suất và tên công ty trước khi cài app.",
+        "ifScam": "Không đưa được, chỉ gửi link tải app"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Bộ Công an (qua Báo Hà Tĩnh, theo VOV)",
+        "title": "Bộ Công an cảnh báo về biến tướng ứng dụng vay tiền trực tuyến",
+        "url": "https://baohatinh.vn/bo-cong-an-canh-bao-ve-bien-tuong-ung-dung-vay-tien-truc-tuyen-post195049.html",
+        "date": "2020-07-09"
+      }
+    ],
+    "sourceName": "Bộ Công an (qua Báo Hà Tĩnh, theo VOV): Bộ Công an cảnh báo về biến tướng ứng dụng vay tiền trực tuyến",
+    "sourceUrl": "https://baohatinh.vn/bo-cong-an-canh-bao-ve-bien-tuong-ung-dung-vay-tien-truc-tuyen-post195049.html",
+    "warnedAt": "2020-07-09",
     "hot": false,
     "icon": "loan"
   },
@@ -94,13 +360,53 @@
     "title": "Sàn đầu tư, tiền ảo hứa lãi 30%/tháng",
     "group": "Đầu tư",
     "summary": "Mời vào nhóm \"chuyên gia\" đầu tư tiền ảo, chứng khoán quốc tế, ngoại hối. Cho rút lãi nhỏ lúc đầu, rồi khóa tài khoản khi nạp số lớn.",
-    "targets": ["Đầu tư", "Đi làm", "Telegram", "Tự kinh doanh"],
-    "steps": ["Kéo vào nhóm Telegram hoặc Zalo có \"chuyên gia\"", "Khoe lợi nhuận, cho thắng nhỏ", "Hướng dẫn nạp tiền vào sàn lạ", "Đòi phí rút, thuế, nâng hạng", "Khóa tài khoản, biến mất"],
-    "phrases": ["Lợi nhuận cam kết 30% mỗi tháng", "Nạp thêm để nâng hạng VIP mới rút được", "Đóng thuế thu nhập trước khi rút"],
-    "signals": ["B3", "B4", "B6", "C4", "C1"],
-    "verify": "Không có khoản đầu tư hợp pháp nào cam kết lãi cố định cao. Kiểm tra sàn có giấy phép của Ủy ban Chứng khoán Nhà nước không.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai của công an và báo chí (cần gắn link gốc)",
-    "sourceUrl": null,
+    "targets": [
+      "Đầu tư",
+      "Đi làm",
+      "Telegram",
+      "Tự kinh doanh"
+    ],
+    "steps": [
+      "Kéo vào nhóm Telegram hoặc Zalo có \"chuyên gia\"",
+      "Khoe lợi nhuận, cho thắng nhỏ",
+      "Hướng dẫn nạp tiền vào sàn lạ",
+      "Đòi phí rút, thuế, nâng hạng",
+      "Khóa tài khoản, biến mất"
+    ],
+    "phrases": [
+      "Lợi nhuận cam kết 30% mỗi tháng",
+      "Nạp thêm để nâng hạng VIP mới rút được",
+      "Đóng thuế thu nhập trước khi rút"
+    ],
+    "signals": [
+      "B3",
+      "B4",
+      "B6",
+      "C4",
+      "C1"
+    ],
+    "verify": "Sàn hứa lợi nhuận quá cao, không công khai thông tin công ty và giấy phép, đòi phí đăng ký hay ký quỹ trước là dấu hiệu lừa đảo (Cục An toàn thông tin).",
+    "tests": [
+      {
+        "say": "Cho mình giấy phép của sàn và tên công ty quản lý để mình tra.",
+        "ifScam": "Nói sàn quốc tế không cần giấy phép, né tránh"
+      },
+      {
+        "say": "Mình rút hết số đang có rồi mới nạp thêm.",
+        "ifScam": "Bắt nạp thêm, đóng phí hoặc thuế mới cho rút"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Lừa đảo đầu tư chứng khoán quốc tế, tiền ảo",
+        "url": "https://special.nhandan.vn/lua-dao-dau-tu-chung-khoan-quoc-te-tien-ao/index.html",
+        "date": null
+      }
+    ],
+    "sourceName": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân: Lừa đảo đầu tư chứng khoán quốc tế, tiền ảo",
+    "sourceUrl": "https://special.nhandan.vn/lua-dao-dau-tu-chung-khoan-quoc-te-tien-ao/index.html",
+    "warnedAt": null,
     "hot": false,
     "icon": "chart"
   },
@@ -109,13 +415,52 @@
     "title": "Làm quen qua mạng rồi rủ đầu tư",
     "group": "Tình cảm",
     "summary": "Dựng hồ sơ đẹp, trò chuyện tình cảm nhiều tuần, sau đó rủ cùng đầu tư vào một sàn \"chắc thắng\" hoặc nhờ nhận quà gửi từ nước ngoài.",
-    "targets": ["Hẹn hò", "Đầu tư", "Đi làm", "Messenger", "Telegram"],
-    "steps": ["Kết bạn, trò chuyện tình cảm", "Kể chuyện thành công khi đầu tư", "Rủ mở tài khoản trên sàn lạ", "Cho thắng nhỏ rồi xúi nạp lớn", "Cắt liên lạc"],
-    "phrases": ["Anh có người quen làm trong sàn, chắc chắn có lãi", "Em nạp thử 5 triệu, anh hướng dẫn"],
-    "signals": ["B2", "B3", "B4", "B6"],
-    "verify": "Người chưa gặp ngoài đời mà rủ đầu tư là dấu hiệu lừa. Gọi video và hỏi người thân trước khi chuyển.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai của công an và báo chí (cần gắn link gốc)",
-    "sourceUrl": null,
+    "targets": [
+      "Hẹn hò",
+      "Đầu tư",
+      "Đi làm",
+      "Messenger",
+      "Telegram"
+    ],
+    "steps": [
+      "Kết bạn bằng hồ sơ giả, ảnh lấy của người khác",
+      "Trò chuyện tình cảm, hứa hẹn",
+      "Rủ đầu tư vào sàn lạ",
+      "Cho thắng nhỏ, rồi bắt đóng phí giao dịch, thuế, tiền \"xác minh\"",
+      "Cắt liên lạc"
+    ],
+    "phrases": [
+      "Anh có người quen làm trong sàn, chắc chắn có lãi",
+      "Em nạp thử 5 triệu, anh hướng dẫn"
+    ],
+    "signals": [
+      "B2",
+      "B3",
+      "B4",
+      "B6"
+    ],
+    "verify": "Xác minh người mới quen: hỏi địa chỉ, số điện thoại, gặp trực tiếp nếu có thể; không chuyển tiền hay cung cấp thông tin nhạy cảm (Cục An toàn thông tin).",
+    "tests": [
+      {
+        "say": "Mình gặp nhau ngoài đời rồi hãy nói chuyện đầu tư nhé.",
+        "ifScam": "Luôn bận, đang ở nước ngoài, né gặp mặt"
+      },
+      {
+        "say": "Gọi điện thoại thường cho mình được không?",
+        "ifScam": "Né gọi, chỉ nhắn tin"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Lừa đảo tình cảm",
+        "url": "https://special.nhandan.vn/lua-dao-tinh-cam/index.html",
+        "date": null
+      }
+    ],
+    "sourceName": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân: Lừa đảo tình cảm",
+    "sourceUrl": "https://special.nhandan.vn/lua-dao-tinh-cam/index.html",
+    "warnedAt": null,
     "hot": false,
     "icon": "heart"
   },
@@ -124,13 +469,57 @@
     "title": "Nhận quà từ nước ngoài, phải đóng phí hải quan",
     "group": "Tình cảm",
     "summary": "Bạn quen qua mạng báo gửi quà giá trị lớn. Sau đó \"nhân viên hải quan\" gọi đòi phí thông quan, phí phạt để nhận hàng.",
-    "targets": ["Hẹn hò", "Đi làm", "Nghỉ hưu", "Messenger"],
-    "steps": ["Người quen qua mạng báo gửi quà", "Giả nhân viên sân bay, hải quan liên hệ", "Đòi phí thuế, phí thông quan", "Dọa phạt vì trong quà có tiền mặt", "Đòi thêm phí"],
-    "phrases": ["Kiện hàng của bạn đang bị giữ tại hải quan, nộp phí để nhận", "Trong quà có tiền mặt nên bị phạt"],
-    "signals": ["A5", "B1", "B2", "C4"],
-    "verify": "Hải quan không thu phí qua tài khoản cá nhân. Không nhận quà từ người chưa từng gặp.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "targets": [
+      "Hẹn hò",
+      "Đi làm",
+      "Nghỉ hưu",
+      "Messenger"
+    ],
+    "steps": [
+      "Người quen qua mạng báo gửi quà",
+      "Giả nhân viên sân bay, hải quan liên hệ",
+      "Đòi phí thuế, phí thông quan",
+      "Dọa phạt vì trong quà có tiền mặt",
+      "Đòi thêm phí"
+    ],
+    "phrases": [
+      "Kiện hàng của bạn đang bị giữ tại hải quan, nộp phí để nhận",
+      "Trong quà có tiền mặt nên bị phạt"
+    ],
+    "signals": [
+      "A5",
+      "B1",
+      "B2",
+      "C4"
+    ],
+    "verify": "Không chuyển tiền cho người lạ khi chưa xác minh rõ danh tính và nguồn gốc thông tin; lưu tin nhắn và báo công an (Công an xã Hạ Hòa, Phú Thọ).",
+    "tests": [
+      {
+        "say": "Tôi không nhận quà, gửi trả lại người gửi giúp tôi.",
+        "ifScam": "Dọa phạt, dọa bị điều tra nếu không đóng phí"
+      },
+      {
+        "say": "Tôi sẽ đến trực tiếp cơ quan hải quan để làm thủ tục.",
+        "ifScam": "Bắt chuyển khoản ngay, không cho đến"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Công an xã Hạ Hòa, Phú Thọ (qua Báo Văn Hóa)",
+        "title": "Suýt bị lừa chuyển 25 triệu đồng để nhận quà từ nước ngoài",
+        "url": "https://baovanhoa.vn/doi-song/suyt-bi-lua-chuyen-25-trieu-dong-de-nhan-qua-tu-nuoc-ngoai-260325.html",
+        "date": "2026-08-28"
+      },
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Lừa đảo tình cảm (gửi bưu kiện, bắt đóng thuế)",
+        "url": "https://special.nhandan.vn/lua-dao-tinh-cam/index.html",
+        "date": null
+      }
+    ],
+    "sourceName": "Công an xã Hạ Hòa, Phú Thọ (qua Báo Văn Hóa): Suýt bị lừa chuyển 25 triệu đồng để nhận quà từ nước ngoài",
+    "sourceUrl": "https://baovanhoa.vn/doi-song/suyt-bi-lua-chuyen-25-trieu-dong-de-nhan-qua-tu-nuoc-ngoai-260325.html",
+    "warnedAt": "2026-08-28",
     "hot": false,
     "icon": "heart"
   },
@@ -138,14 +527,51 @@
     "id": "shop-online-coc-100",
     "title": "Shop online đòi cọc 100% rồi chặn liên lạc",
     "group": "Mua bán",
-    "summary": "Bán hàng giá rẻ bất thường trên mạng xã hội, chỉ nhận chuyển khoản trước vào tài khoản cá nhân, nhận tiền xong thì chặn.",
-    "targets": ["Mua bán online", "Sinh viên", "Học sinh", "Messenger", "TikTok"],
-    "steps": ["Đăng bán hàng rẻ hơn thị trường nhiều", "Hối khách vì \"sắp hết hàng\"", "Chỉ nhận chuyển khoản trước", "Nhận tiền xong thì chặn"],
-    "phrases": ["Còn 2 suất cuối, chuyển cọc giữ hàng ngay", "Shop không nhận COD, chuyển khoản trước nha"],
-    "signals": ["B1", "B4", "B5"],
-    "verify": "Mua qua sàn có bảo vệ người mua, hoặc chọn nhận hàng rồi trả tiền. Tra số tài khoản trên các nhóm cảnh báo.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Dùng Facebook, Zalo giả, lấy ảnh sản phẩm trên mạng rao bán giá rẻ, bắt chuyển cọc 20-30% (có khi toàn bộ) vào tài khoản; nhận tiền xong thì không gửi hàng và chặn liên lạc.",
+    "targets": [
+      "Mua bán online",
+      "Sinh viên",
+      "Học sinh",
+      "Messenger",
+      "TikTok"
+    ],
+    "steps": [
+      "Đăng bán hàng rẻ hơn thị trường nhiều",
+      "Hối khách vì \"sắp hết hàng\"",
+      "Chỉ nhận chuyển khoản trước",
+      "Nhận tiền xong thì chặn"
+    ],
+    "phrases": [
+      "Còn 2 suất cuối, chuyển cọc giữ hàng ngay",
+      "Shop không nhận COD, chuyển khoản trước nha"
+    ],
+    "signals": [
+      "B1",
+      "B4",
+      "B5"
+    ],
+    "verify": "Chọn nhận hàng rồi trả tiền, hoặc mua qua sàn có bảo vệ người mua. Gặp dấu hiệu lừa thì báo ngay công an gần nhất (Công an TP Hải Phòng).",
+    "tests": [
+      {
+        "say": "Mình nhận hàng, kiểm tra rồi trả tiền (COD) được không?",
+        "ifScam": "Từ chối COD, bắt cọc trước"
+      },
+      {
+        "say": "Mình đặt qua gian hàng của shop trên sàn nhé.",
+        "ifScam": "Không có gian hàng, chỉ nhận chuyển khoản"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Công an TP Hải Phòng (qua Báo Pháp luật)",
+        "title": "Mất tiền oan vì chuyển cọc mua hàng online",
+        "url": "https://baophapluat.vn/mat-tien-oan-vi-chuyen-coc-mua-hang-online-post495160.html",
+        "date": "2023-11-13"
+      }
+    ],
+    "sourceName": "Công an TP Hải Phòng (qua Báo Pháp luật): Mất tiền oan vì chuyển cọc mua hàng online",
+    "sourceUrl": "https://baophapluat.vn/mat-tien-oan-vi-chuyen-coc-mua-hang-online-post495160.html",
+    "warnedAt": "2023-11-13",
     "hot": false,
     "icon": "bag"
   },
@@ -153,14 +579,47 @@
     "id": "khach-gia-link-nhan-tien",
     "title": "Khách giả đặt hàng, gửi link \"nhận tiền\"",
     "group": "Mua bán",
-    "summary": "Nhắm vào người bán: khách giả chuyển khoản rồi gửi link hoặc mã QR để \"xác nhận nhận tiền\", thực chất là trang giả đòi đăng nhập ngân hàng và OTP.",
-    "targets": ["Tự kinh doanh", "Mua bán online", "Messenger", "Zalo"],
-    "steps": ["Đặt mua với số lượng lớn", "Báo đã chuyển nhưng tiền bị treo", "Gửi link hoặc QR để \"nhận tiền\"", "Trang giả đòi tài khoản ngân hàng và OTP", "Rút sạch tài khoản người bán"],
-    "phrases": ["Tiền đang chờ, bấm link này để xác nhận nhận tiền", "Nhập OTP để hoàn tất giao dịch"],
-    "signals": ["A1", "A2", "C1"],
-    "verify": "Nhận tiền không bao giờ cần OTP hay đăng nhập qua link. Kiểm tra số dư trực tiếp trong app ngân hàng.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Nhắm vào người bán: khách giả (thường xưng người Việt ở nước ngoài) đặt mua số lượng lớn, gửi chứng từ chuyển tiền giả rồi gửi link trang giả để \"nhận tiền\", bắt nhập thẻ và OTP.",
+    "targets": [
+      "Tự kinh doanh",
+      "Mua bán online",
+      "Messenger",
+      "Zalo"
+    ],
+    "steps": [
+      "Đặt mua số lượng lớn, giá trị cao",
+      "Gửi ảnh hóa đơn chuyển tiền quốc tế giả",
+      "Gửi link trang giả để \"nhận tiền\"",
+      "Trang giả đòi thông tin thẻ và mã OTP",
+      "Rút sạch tài khoản người bán"
+    ],
+    "phrases": [
+      "Tiền đang chờ, bấm link này để xác nhận nhận tiền",
+      "Nhập OTP để hoàn tất giao dịch"
+    ],
+    "signals": [
+      "A1",
+      "A2",
+      "C1"
+    ],
+    "verify": "Nhận tiền không bao giờ cần OTP. Không đưa OTP cho ai; chỉ giao dịch trên website, ứng dụng chính thức của ngân hàng (Bộ Công an).",
+    "tests": [
+      {
+        "say": "Bạn chuyển thẳng vào số tài khoản của mình, mình kiểm tra trong app ngân hàng.",
+        "ifScam": "Cứ bắt bấm link, nhập OTP để \"nhận tiền\""
+      }
+    ],
+    "sources": [
+      {
+        "org": "Bộ Công an (qua Thời báo Tài chính Việt Nam, theo Chinhphu.vn)",
+        "title": "Bộ Công an cảnh báo về thủ đoạn lừa đảo mới",
+        "url": "https://thoibaotaichinhvietnam.vn/bo-cong-an-canh-bao-ve-thu-doan-lua-dao-moi-67106.html",
+        "date": "2020-06-05"
+      }
+    ],
+    "sourceName": "Bộ Công an (qua Thời báo Tài chính Việt Nam, theo Chinhphu.vn): Bộ Công an cảnh báo về thủ đoạn lừa đảo mới",
+    "sourceUrl": "https://thoibaotaichinhvietnam.vn/bo-cong-an-canh-bao-ve-thu-doan-lua-dao-moi-67106.html",
+    "warnedAt": "2020-06-05",
     "hot": false,
     "icon": "store"
   },
@@ -169,13 +628,48 @@
     "title": "Shipper giả báo đơn hàng, đòi chuyển phí",
     "group": "Mua bán",
     "summary": "Gọi báo có đơn hàng cần thanh toán phí ship hoặc đơn \"người thân đặt hộ\", yêu cầu chuyển khoản trước vào tài khoản cá nhân.",
-    "targets": ["Mua bán online", "Đi làm", "Nghỉ hưu", "SMS"],
-    "steps": ["Gọi xưng shipper", "Báo có đơn cần thanh toán trước", "Gửi số tài khoản cá nhân", "Không giao hàng"],
-    "phrases": ["Anh/chị chuyển phí ship trước giúp em, em đang đứng dưới nhà", "Đơn này người nhà đặt, chuyển khoản trước nha"],
-    "signals": ["B1", "B5"],
-    "verify": "Kiểm tra đơn trong app mua sắm của bạn. Không chuyển khoản cho đơn bạn không nhớ đã đặt.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "targets": [
+      "Mua bán online",
+      "Đi làm",
+      "Nghỉ hưu",
+      "SMS"
+    ],
+    "steps": [
+      "Gọi, nhắn xưng shipper của hãng giao hàng",
+      "Báo đơn chưa thanh toán hoặc còn thiếu tiền",
+      "Giục chuyển khoản trước vào tài khoản cá nhân",
+      "Có khi giao gói hàng bạn không đặt, bên trong chỉ là giấy, sỏi"
+    ],
+    "phrases": [
+      "Anh/chị chuyển phí ship trước giúp em, em đang đứng dưới nhà",
+      "Đơn này người nhà đặt, chuyển khoản trước nha"
+    ],
+    "signals": [
+      "B1",
+      "B5"
+    ],
+    "verify": "Xác nhận đơn qua kênh chính thức (app mua sắm, cửa hàng). Thận trọng khi bị đòi trả tiền trước khi mở hàng; bạn có quyền từ chối nhận (Báo Nhân Dân).",
+    "tests": [
+      {
+        "say": "Đơn mã gì, của shop nào? Mình kiểm tra trong app đã.",
+        "ifScam": "Không nói được, giục chuyển ngay"
+      },
+      {
+        "say": "Mình nhận hàng, mở ra kiểm tra rồi mới trả.",
+        "ifScam": "Bắt trả trước, nói đang vội"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Báo Nhân Dân",
+        "title": "Cảnh giác lừa đảo từ shipper giả",
+        "url": "https://nhandan.vn/canh-giac-lua-dao-tu-shipper-gia-post829776.html",
+        "date": "2024-09-10"
+      }
+    ],
+    "sourceName": "Báo Nhân Dân: Cảnh giác lừa đảo từ shipper giả",
+    "sourceUrl": "https://nhandan.vn/canh-giac-lua-dao-tu-shipper-gia-post829776.html",
+    "warnedAt": "2024-09-10",
     "hot": false,
     "icon": "bag"
   },
@@ -183,14 +677,49 @@
     "id": "gia-nguoi-than-gap-nan",
     "title": "Giả người thân gặp nạn, cần tiền gấp",
     "group": "Giả người quen",
-    "summary": "Gọi báo con, cháu bị tai nạn, đang cấp cứu cần chuyển tiền viện phí ngay; hoặc chiếm Zalo người quen nhắn vay tiền gấp.",
-    "targets": ["Nghỉ hưu", "Học sinh", "Zalo", "SMS"],
-    "steps": ["Gọi xưng bác sĩ, giáo viên hoặc bạn của người thân", "Báo người thân gặp nạn", "Hối chuyển tiền gấp", "Không cho gọi lại xác minh"],
-    "phrases": ["Con chị bị tai nạn đang cấp cứu, chuyển viện phí gấp", "Đang có việc gấp, chuyển tạm cho mình 5 triệu"],
-    "signals": ["B1", "B5"],
-    "verify": "Gọi thẳng cho người thân hoặc người ở gần họ bằng số bạn đã lưu trước khi chuyển.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Mạo danh giáo viên, nhân viên y tế trường hoặc bệnh viện gọi báo con, cháu bị tai nạn đang cấp cứu, giục chuyển tiền viện phí, phẫu thuật ngay.",
+    "targets": [
+      "Nghỉ hưu",
+      "Học sinh",
+      "Zalo",
+      "SMS"
+    ],
+    "steps": [
+      "Gọi xưng giáo viên, nhân viên y tế hoặc bác sĩ",
+      "Báo người thân bị tai nạn, đang cấp cứu",
+      "Giục chuyển tiền gấp để phẫu thuật",
+      "Cố giữ máy, không cho gọi lại xác minh"
+    ],
+    "phrases": [
+      "Con chị bị tai nạn đang cấp cứu, chuyển viện phí gấp",
+      "Đang có việc gấp, chuyển tạm cho mình 5 triệu"
+    ],
+    "signals": [
+      "B1",
+      "B5"
+    ],
+    "verify": "Bình tĩnh, gọi ngay người thân, giáo viên chủ nhiệm hoặc bệnh viện để kiểm tra; không đưa số tài khoản, OTP cho người lạ (Bộ Công an).",
+    "tests": [
+      {
+        "say": "Cho tôi tên bệnh viện và khoa, tôi gọi thẳng bệnh viện.",
+        "ifScam": "Không cho, giục chuyển gấp"
+      },
+      {
+        "say": "Tôi gọi giáo viên chủ nhiệm rồi gọi lại anh.",
+        "ifScam": "Cố giữ máy, không cho bạn gọi ai"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Bộ Công an (qua Znews)",
+        "title": "Bộ Công an cảnh báo thủ đoạn gọi điện lừa đảo 'con đang cấp cứu'",
+        "url": "https://znews.vn/bo-cong-an-canh-bao-thu-doan-goi-dien-lua-dao-con-dang-cap-cuu-post1412199.html",
+        "date": "2023-03-15"
+      }
+    ],
+    "sourceName": "Bộ Công an (qua Znews): Bộ Công an cảnh báo thủ đoạn gọi điện lừa đảo 'con đang cấp cứu'",
+    "sourceUrl": "https://znews.vn/bo-cong-an-canh-bao-thu-doan-goi-dien-lua-dao-con-dang-cap-cuu-post1412199.html",
+    "warnedAt": "2023-03-15",
     "hot": false,
     "icon": "phone"
   },
@@ -198,14 +727,60 @@
     "id": "chiem-zalo-vay-tien",
     "title": "Tài khoản bạn bè bị chiếm, nhắn vay tiền",
     "group": "Giả người quen",
-    "summary": "Kẻ gian chiếm Facebook/Zalo rồi nhắn bạn bè vay tiền, đôi khi gọi video giả mặt rất ngắn để tạo lòng tin.",
-    "targets": ["Sinh viên", "Học sinh", "Đi làm", "Zalo", "Messenger"],
-    "steps": ["Chiếm tài khoản mạng xã hội", "Nhắn bạn bè vay tiền gấp", "Gọi video vài giây, mờ, rồi tắt", "Đưa số tài khoản khác tên"],
-    "phrases": ["Cho mình mượn 3 triệu, tối trả", "Chuyển giúp vào tài khoản này, tài khoản mình đang lỗi"],
-    "signals": ["B1", "B5"],
-    "verify": "Gọi thoại bằng số đã lưu, hỏi một chuyện chỉ hai bạn biết. Tên tài khoản nhận phải đúng tên bạn ấy.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Kẻ gian chiếm Facebook, Zalo rồi nhắn bạn bè vay tiền gấp, có khi gọi video deepfake vài giây bằng mặt và giọng chủ tài khoản rồi tắt vì \"sóng yếu\".",
+    "targets": [
+      "Sinh viên",
+      "Học sinh",
+      "Đi làm",
+      "Zalo",
+      "Messenger"
+    ],
+    "steps": [
+      "Chiếm tài khoản mạng xã hội",
+      "Nhắn bạn bè vay tiền gấp",
+      "Gọi video vài giây, mờ, rồi tắt",
+      "Đưa số tài khoản khác tên"
+    ],
+    "phrases": [
+      "Cho mình mượn 3 triệu, tối trả",
+      "Chuyển giúp vào tài khoản này, tài khoản mình đang lỗi"
+    ],
+    "signals": [
+      "B1",
+      "B5"
+    ],
+    "verify": "Liên hệ lại bằng kênh khác (số điện thoại đã lưu), hỏi chuyện chỉ hai người biết. Gọi video thấy mặt cũng chưa chắc là chính chủ vì có deepfake.",
+    "tests": [
+      {
+        "say": "Gọi điện thoại thường cho mình nhé.",
+        "ifScam": "Né gọi số thường; gọi video vài giây rồi tắt vì \"sóng yếu\""
+      },
+      {
+        "say": "Lần cuối tụi mình gặp nhau ở đâu nhỉ?",
+        "ifScam": "Trả lời sai hoặc lảng tránh"
+      },
+      {
+        "say": "Mình chỉ chuyển vào tài khoản đứng tên bạn thôi nhé.",
+        "ifScam": "Đưa tài khoản tên người khác"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Đánh cắp tài khoản mạng xã hội, nhắn tin lừa đảo",
+        "url": "https://special.nhandan.vn/danh-cap-tai-khoan-mang-xa-hoi-nhan-tin-lua-dao/index.html",
+        "date": null
+      },
+      {
+        "org": "Báo Tuổi Trẻ, trích chuyên gia an ninh mạng",
+        "title": "Cuộc gọi video giờ thấy mặt cũng chưa chắc... chính chủ",
+        "url": "https://tuoitre.vn/cuoc-goi-video-gio-thay-mat-cung-chua-chac-chinh-chu-20230326223502987.htm",
+        "date": "2023-03-27"
+      }
+    ],
+    "sourceName": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân: Đánh cắp tài khoản mạng xã hội, nhắn tin lừa đảo",
+    "sourceUrl": "https://special.nhandan.vn/danh-cap-tai-khoan-mang-xa-hoi-nhan-tin-lua-dao/index.html",
+    "warnedAt": "2023-03-27",
     "hot": false,
     "icon": "chat"
   },
@@ -213,29 +788,111 @@
     "id": "gia-ngan-hang-otp",
     "title": "Giả nhân viên ngân hàng đòi OTP để \"nâng hạn mức\"",
     "group": "Chiếm tài khoản",
-    "summary": "Gọi hoặc nhắn tin xưng ngân hàng, mời nâng hạn mức thẻ, hủy dịch vụ, hoàn phí; yêu cầu đọc mã OTP hoặc đăng nhập qua link giả.",
-    "targets": ["Đi làm", "Nghỉ hưu", "Tự kinh doanh", "SMS"],
-    "steps": ["Gọi hoặc nhắn tin xưng ngân hàng", "Mời nâng hạn mức, hoàn phí, khóa dịch vụ", "Gửi link giả giống trang ngân hàng", "Đòi mã OTP", "Rút tiền"],
-    "phrases": ["Ngân hàng hỗ trợ nâng hạn mức thẻ, anh đọc giúp em mã OTP", "Tài khoản sẽ bị khóa trong 24h, truy cập link để xác thực"],
-    "signals": ["A1", "C1", "B1"],
-    "verify": "Ngân hàng không bao giờ hỏi OTP. Gọi số tổng đài in trên mặt sau thẻ.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai của ngân hàng (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Gọi hoặc nhắn xưng nhân viên ngân hàng, mời nâng hạn mức thẻ tín dụng, rồi nhắn qua Zalo gửi link trang giả, bắt nhập số thẻ, CVV, ngày hết hạn và OTP.",
+    "targets": [
+      "Đi làm",
+      "Nghỉ hưu",
+      "Tự kinh doanh",
+      "SMS"
+    ],
+    "steps": [
+      "Gọi hoặc nhắn xưng nhân viên ngân hàng",
+      "Mời nâng hạn mức thẻ, chuyển sang Zalo",
+      "Gửi link trang giả giống ngân hàng",
+      "Bắt nhập số thẻ, CVV, ngày hết hạn, OTP",
+      "Thẻ bị trừ tiền ngay"
+    ],
+    "phrases": [
+      "Ngân hàng hỗ trợ nâng hạn mức thẻ, anh đọc giúp em mã OTP",
+      "Tài khoản sẽ bị khóa trong 24h, truy cập link để xác thực"
+    ],
+    "signals": [
+      "A1",
+      "C1",
+      "B1"
+    ],
+    "verify": "Ngân hàng không gửi link qua Zalo hay số lạ để đòi số thẻ, OTP, CVV; nâng hạn mức làm tại chi nhánh (VPBank). Gọi tổng đài in sau thẻ để kiểm tra.",
+    "tests": [
+      {
+        "say": "Tôi sẽ gọi lại tổng đài in sau thẻ để làm.",
+        "ifScam": "Bắt làm ngay qua link, nói ưu đãi sắp hết"
+      },
+      {
+        "say": "Tôi ra chi nhánh để nâng hạn mức.",
+        "ifScam": "Nói chỉ làm online qua Zalo"
+      }
+    ],
+    "sources": [
+      {
+        "org": "VPBank",
+        "title": "Cảnh giác thủ đoạn giả mạo nhân viên VPBank mời nâng hạn mức thẻ tín dụng!",
+        "url": "https://www.vpbank.com.vn/bi-kip-va-chia-se/retail-story-and-tips/goc-canh-giac/canh-giac-thu-doan-gia-mao-nhan-vien-vpbank-moi-nang-han-muc-the-tin-dung",
+        "date": "2022-12-07"
+      },
+      {
+        "org": "Chương trình Cảnh giác 24/7 (VTV) và GPBank (qua Luật sư Việt Nam)",
+        "title": "Cảnh giác bẫy vay tiền trên ứng dụng giả mạo",
+        "url": "https://lsvn.vn/canh-giac-bay-vay-tien-tren-ung-dung-gia-mao-chua-nhan-duoc-tien-da-mat-hang-trieu-dong-a181632.html",
+        "date": "2026-10-27"
+      }
+    ],
+    "sourceName": "VPBank: Cảnh giác thủ đoạn giả mạo nhân viên VPBank mời nâng hạn mức thẻ tín dụng!",
+    "sourceUrl": "https://www.vpbank.com.vn/bi-kip-va-chia-se/retail-story-and-tips/goc-canh-giac/canh-giac-thu-doan-gia-mao-nhan-vien-vpbank-moi-nang-han-muc-the-tin-dung",
+    "warnedAt": "2026-10-27",
     "hot": true,
     "icon": "lock"
   },
   {
     "id": "app-dich-vu-cong-gia",
-    "title": "Cài app \"dịch vụ công\" giả để cập nhật định danh",
+    "title": "Cài app VNeID, \"dịch vụ công\" giả để cập nhật thông tin",
     "group": "Giả danh cơ quan",
-    "summary": "Giả cán bộ hỗ trợ cập nhật định danh điện tử, hoàn thuế, đóng tiền điện; gửi link tải app giả (.apk) để chiếm quyền điều khiển điện thoại.",
-    "targets": ["Nghỉ hưu", "Đi làm", "Tự kinh doanh", "Zalo", "SMS"],
-    "steps": ["Gọi xưng cán bộ phường, thuế, điện lực", "Báo cần cập nhật thông tin gấp", "Gửi link tải app giả", "Hướng dẫn cấp quyền trợ năng", "Điều khiển máy, chuyển tiền"],
-    "phrases": ["Cô chú tải app này để cập nhật định danh mức 2", "Bấm vào link cài đặt dịch vụ công"],
-    "signals": ["A2", "B1", "C1"],
-    "verify": "Chỉ tải ứng dụng từ App Store hoặc Google Play. Cơ quan nhà nước không gửi file cài đặt qua tin nhắn.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai của Bộ Công an (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Mạo danh cảnh sát khu vực, cán bộ xã, phường, lợi dụng việc thay đổi đơn vị hành chính để bắt cài VNeID giả qua link; chiếm quyền điện thoại, lấy OTP và khuôn mặt để rút tiền.",
+    "targets": [
+      "Nghỉ hưu",
+      "Đi làm",
+      "Tự kinh doanh",
+      "Zalo",
+      "SMS"
+    ],
+    "steps": [
+      "Gọi xưng cảnh sát khu vực, cán bộ hộ tịch xã, phường",
+      "Báo cần cập nhật thông tin do thay đổi hành chính",
+      "Gửi link tải VNeID giả có mã độc",
+      "Chiếm quyền điều khiển điện thoại",
+      "Lấy OTP, bắt nhìn vào điện thoại để lấy khuôn mặt, rút tiền"
+    ],
+    "phrases": [
+      "Cô chú tải app này để cập nhật thông tin định danh",
+      "Bấm vào link cài VNeID bản mới",
+      "Nhìn thẳng vào điện thoại để xác thực"
+    ],
+    "signals": [
+      "A2",
+      "B1",
+      "C1"
+    ],
+    "verify": "Không làm theo yêu cầu qua điện thoại; cần cập nhật thì đến Công an xã, phường. Chỉ tải VNeID trên CH Play, App Store. Lỡ cài: báo ngân hàng khóa tài khoản và tắt nguồn điện thoại (Bộ Công an).",
+    "tests": [
+      {
+        "say": "Tôi sẽ ra công an phường để cập nhật trực tiếp.",
+        "ifScam": "Bắt cài app qua link ngay"
+      },
+      {
+        "say": "Tôi chỉ tải VNeID trên CH Play hoặc App Store.",
+        "ifScam": "Gửi file cài đặt hoặc link lạ"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Bộ Công an (qua VOH)",
+        "title": "Bộ Công an: Cảnh báo ứng dụng VNeID giả mạo chứa mã độc",
+        "url": "https://voh.com.vn/xa-hoi/bo-cong-an-canh-bao-ung-dung-vneid-gia-mao-chua-ma-doc-603475.html",
+        "date": "2025-07-05"
+      }
+    ],
+    "sourceName": "Bộ Công an (qua VOH): Bộ Công an: Cảnh báo ứng dụng VNeID giả mạo chứa mã độc",
+    "sourceUrl": "https://voh.com.vn/xa-hoi/bo-cong-an-canh-bao-ung-dung-vneid-gia-mao-chua-ma-doc-603475.html",
+    "warnedAt": "2025-07-05",
     "hot": true,
     "icon": "police"
   },
@@ -243,14 +900,52 @@
     "id": "trung-thuong-phi-nhan-qua",
     "title": "Trúng thưởng, phải đóng phí để nhận quà",
     "group": "Chiếm tài khoản",
-    "summary": "Báo trúng thưởng từ chương trình của ngân hàng, ví điện tử, nhà mạng; yêu cầu đóng thuế hoặc phí vận chuyển trước khi nhận.",
-    "targets": ["Học sinh", "Sinh viên", "Nghỉ hưu", "SMS", "Messenger", "TikTok"],
-    "steps": ["Nhắn tin báo trúng thưởng", "Gửi link xác nhận nhận quà", "Đòi phí thuế, phí ship", "Đòi thêm phí"],
-    "phrases": ["Chúc mừng bạn trúng xe máy, nộp thuế 10% để nhận", "Truy cập link để nhận quà tri ân"],
-    "signals": ["A5", "C1", "B1"],
-    "verify": "Không tham gia thì không thể trúng. Chương trình thật không bắt đóng phí trước.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Giả nhân viên sàn thương mại điện tử, siêu thị báo tặng quà tri ân hoặc trúng thưởng; bắt làm \"nhiệm vụ\", chuyển tiền rồi chuyển thêm để nhận quà lớn hơn.",
+    "targets": [
+      "Học sinh",
+      "Sinh viên",
+      "Nghỉ hưu",
+      "SMS",
+      "Messenger",
+      "TikTok"
+    ],
+    "steps": [
+      "Nhắn báo trúng thưởng, quà tri ân miễn phí",
+      "\"Chuyên viên chăm sóc khách hàng\" hướng dẫn làm nhiệm vụ",
+      "Bắt chuyển tiền để nhận thưởng",
+      "Đòi chuyển thêm để nhận quà lớn hơn"
+    ],
+    "phrases": [
+      "Chúc mừng bạn trúng xe máy, nộp thuế 10% để nhận",
+      "Truy cập link để nhận quà tri ân"
+    ],
+    "signals": [
+      "A5",
+      "C1",
+      "B1"
+    ],
+    "verify": "Thận trọng với tin báo trúng thưởng, quà tri ân miễn phí; hỏi lại tổng đài chính thức của doanh nghiệp được nêu tên; có dấu hiệu lừa thì trình báo công an (Công an TP Hà Nội).",
+    "tests": [
+      {
+        "say": "Tôi sẽ gọi tổng đài chính thức của công ty để xác nhận.",
+        "ifScam": "Giục, nói chương trình sắp hết hạn"
+      },
+      {
+        "say": "Phí nhận quà trừ vào giá trị giải thưởng giúp tôi.",
+        "ifScam": "Bắt chuyển tiền trước"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Công an TP Hà Nội (qua VietnamPlus)",
+        "title": "Hà Nội: Cảnh báo lừa đảo thông qua tặng quà tri ân khách hàng dịp lễ 20/10",
+        "url": "https://www.vietnamplus.vn/ha-noi-canh-bao-lua-dao-thong-qua-tang-qua-tri-an-khach-hang-dip-le-20-10-post979679.vnp",
+        "date": "2024-09-27"
+      }
+    ],
+    "sourceName": "Công an TP Hà Nội (qua VietnamPlus): Hà Nội: Cảnh báo lừa đảo thông qua tặng quà tri ân khách hàng dịp lễ 20/10",
+    "sourceUrl": "https://www.vietnamplus.vn/ha-noi-canh-bao-lua-dao-thong-qua-tang-qua-tri-an-khach-hang-dip-le-20-10-post979679.vnp",
+    "warnedAt": "2024-09-27",
     "hot": false,
     "icon": "alert"
   },
@@ -258,14 +953,50 @@
     "id": "hoc-bong-gia",
     "title": "Học bổng, du học giả đòi phí hồ sơ",
     "group": "Việc làm",
-    "summary": "Thông báo trúng học bổng, suất du học hoặc trao đổi sinh viên; yêu cầu đóng phí hồ sơ, phí giữ chỗ vào tài khoản cá nhân.",
-    "targets": ["Sinh viên", "Học sinh", "Messenger", "SMS"],
-    "steps": ["Gửi thư báo trúng học bổng", "Giục hoàn thiện hồ sơ trong 24h", "Đòi phí giữ chỗ, phí xét duyệt", "Biến mất"],
-    "phrases": ["Bạn đã được chọn nhận học bổng 100%, đóng phí giữ chỗ trong hôm nay", "Phí xét hồ sơ sẽ được hoàn lại"],
-    "signals": ["A5", "B1", "B5"],
-    "verify": "Hỏi trực tiếp phòng công tác sinh viên của trường. Học bổng thật không thu phí vào tài khoản cá nhân.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Giả chương trình học bổng quốc tế, mạo danh trường đại học, đòi đóng phí, đặt cọc hồ sơ, \"chứng minh tài chính\"; có vụ còn thao túng sinh viên rời nhà để tống tiền gia đình.",
+    "targets": [
+      "Sinh viên",
+      "Học sinh",
+      "Messenger",
+      "SMS"
+    ],
+    "steps": [
+      "Gửi thư báo trúng học bổng",
+      "Giục hoàn thiện hồ sơ trong 24h",
+      "Đòi phí giữ chỗ, phí xét duyệt",
+      "Biến mất"
+    ],
+    "phrases": [
+      "Bạn đã được chọn nhận học bổng 100%, đóng phí giữ chỗ trong hôm nay",
+      "Phí xét hồ sơ sẽ được hoàn lại"
+    ],
+    "signals": [
+      "A5",
+      "B1",
+      "B5"
+    ],
+    "verify": "Không chuyển tiền \"đóng học bổng\", \"phí du học\" khi chưa xác minh qua nhà trường hoặc cơ quan có thẩm quyền; tự kiểm tra trên website chính thức của trường, đại sứ quán, Bộ GD&ĐT (Công an TP.HCM).",
+    "tests": [
+      {
+        "say": "Em sẽ xác minh với phòng công tác sinh viên của trường trước.",
+        "ifScam": "Bảo không cần, giục đóng phí trong ngày"
+      },
+      {
+        "say": "Cho em link thông báo trên website chính thức của trường.",
+        "ifScam": "Không có, chỉ gửi ảnh hoặc văn bản"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Phòng Cảnh sát hình sự, Công an TP.HCM (qua Nhà Đầu tư, theo Tuổi Trẻ)",
+        "title": "Công an TP.HCM cảnh báo chiêu lừa 'học bổng du học' chiếm đoạt hàng tỷ đồng",
+        "url": "https://nhadautu.vn/cong-an-tphcm-canh-bao-chieu-lua-hoc-bong-du-hoc-chiem-doat-hang-ty-dong-d100432.html",
+        "date": "2025-11-03"
+      }
+    ],
+    "sourceName": "Phòng Cảnh sát hình sự, Công an TP.HCM (qua Nhà Đầu tư, theo Tuổi Trẻ): Công an TP.HCM cảnh báo chiêu lừa 'học bổng du học' chiếm đoạt hàng tỷ đồng",
+    "sourceUrl": "https://nhadautu.vn/cong-an-tphcm-canh-bao-chieu-lua-hoc-bong-du-hoc-chiem-doat-hang-ty-dong-d100432.html",
+    "warnedAt": "2025-11-03",
     "hot": false,
     "icon": "tutor"
   },
@@ -274,13 +1005,49 @@
     "title": "Cho thuê trọ giả, đòi cọc trước khi xem phòng",
     "group": "Mua bán",
     "summary": "Đăng phòng trọ đẹp giá rẻ gần trường, nói đang ở xa, đòi chuyển cọc giữ phòng rồi chặn liên lạc.",
-    "targets": ["Sinh viên", "Đi làm", "Messenger", "Zalo"],
-    "steps": ["Đăng phòng đẹp, giá rẻ", "Báo nhiều người hỏi, cần cọc giữ phòng", "Không cho xem phòng trực tiếp", "Nhận cọc rồi chặn"],
-    "phrases": ["Nhiều bạn hỏi lắm, em cọc 2 triệu giữ phòng nha", "Chị đang ở quê, chuyển cọc trước rồi chị gửi chìa"],
-    "signals": ["B1", "B4", "B5"],
-    "verify": "Chỉ đặt cọc sau khi xem phòng tận nơi và có giấy tờ. Tra số tài khoản trên nhóm cảnh báo.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "targets": [
+      "Sinh viên",
+      "Đi làm",
+      "Messenger",
+      "Zalo"
+    ],
+    "steps": [
+      "Đăng ảnh phòng đẹp, gần trường, giá rẻ hơn mặt bằng",
+      "Giục chuyển cọc online để giữ phòng",
+      "Giả chủ nhà hoặc môi giới; có khi nhận cọc của nhiều người cho một phòng",
+      "Nhận cọc rồi cắt liên lạc"
+    ],
+    "phrases": [
+      "Nhiều bạn hỏi lắm, em cọc 2 triệu giữ phòng nha",
+      "Chị đang ở quê, chuyển cọc trước rồi chị gửi chìa"
+    ],
+    "signals": [
+      "B1",
+      "B4",
+      "B5"
+    ],
+    "verify": "Không chuyển cọc khi chưa đến tận nơi và gặp trực tiếp chủ nhà; xem giấy tờ quyền sở hữu hoặc quyền cho thuê. Giá quá rẻ kèm giục cọc gấp là dấu hiệu lừa (Công an TP.HCM).",
+    "tests": [
+      {
+        "say": "Mình đến xem phòng, gặp chủ nhà rồi mới cọc nhé.",
+        "ifScam": "Nói ở xa, nhiều người hỏi, phải cọc ngay"
+      },
+      {
+        "say": "Cho mình xem giấy tờ nhà hoặc hợp đồng thuê gốc.",
+        "ifScam": "Không có, né tránh"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Công an TP.HCM (qua VOH)",
+        "title": "Công an TPHCM cảnh báo chiêu lừa thuê trọ nhắm vào sinh viên mùa nhập học",
+        "url": "https://voh.com.vn/phap-luat/cong-an-tphcm-canh-bao-chieu-lua-thue-tro-nham-vao-sinh-vien-mua-nhap-hoc-615671.html",
+        "date": "2025-09-07"
+      }
+    ],
+    "sourceName": "Công an TP.HCM (qua VOH): Công an TPHCM cảnh báo chiêu lừa thuê trọ nhắm vào sinh viên mùa nhập học",
+    "sourceUrl": "https://voh.com.vn/phap-luat/cong-an-tphcm-canh-bao-chieu-lua-thue-tro-nham-vao-sinh-vien-mua-nhap-hoc-615671.html",
+    "warnedAt": "2025-09-07",
     "hot": false,
     "icon": "store"
   },
@@ -289,13 +1056,50 @@
     "title": "\"Dịch vụ lấy lại tiền bị lừa\": lừa lần hai",
     "group": "Chiếm tài khoản",
     "summary": "Sau khi bị lừa, nạn nhân tìm trên mạng và gặp \"luật sư\", \"hacker\" nhận lấy lại tiền, đòi phí trước rồi biến mất.",
-    "targets": ["Suýt bị lừa", "Đã bị lừa", "Người quen bị", "Messenger", "Telegram"],
-    "steps": ["Quảng cáo dịch vụ lấy lại tiền bị lừa", "Tự xưng luật sư, công an, hacker", "Đòi phí hồ sơ, phí xử lý trước", "Đòi thêm phí rồi biến mất"],
-    "phrases": ["Bên em lấy lại được 90% tiền bị lừa, phí hồ sơ 2 triệu", "Đã truy được dòng tiền, cần đóng phí giải phong tỏa"],
-    "signals": ["A5", "C4", "B1"],
-    "verify": "Chỉ làm việc với ngân hàng của bạn và công an nơi cư trú. Không ai lấy lại tiền được bằng cách thu phí trước.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "targets": [
+      "Suýt bị lừa",
+      "Đã bị lừa",
+      "Người quen bị",
+      "Messenger",
+      "Telegram"
+    ],
+    "steps": [
+      "Quảng cáo dịch vụ lấy lại tiền bị lừa",
+      "Tự xưng luật sư, công an, hacker",
+      "Đòi phí hồ sơ, phí xử lý trước",
+      "Đòi thêm phí rồi biến mất"
+    ],
+    "phrases": [
+      "Bên em lấy lại được 90% tiền bị lừa, phí hồ sơ 2 triệu",
+      "Đã truy được dòng tiền, cần đóng phí giải phong tỏa"
+    ],
+    "signals": [
+      "A5",
+      "C4",
+      "B1"
+    ],
+    "verify": "Không chuyển tiền cho yêu cầu đột xuất, không rõ ràng; xác minh người gọi qua kênh tin cậy khác. Chỉ làm việc với ngân hàng của bạn và công an nơi cư trú (Cục An toàn thông tin).",
+    "tests": [
+      {
+        "say": "Lấy lại được tiền rồi tôi mới trả phí.",
+        "ifScam": "Bắt đóng phí trước"
+      },
+      {
+        "say": "Tôi sẽ trình báo với công an nơi cư trú.",
+        "ifScam": "Bảo không cần, nói họ \"chính là công an\""
+      }
+    ],
+    "sources": [
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Lừa đảo dịch vụ lấy lại tiền khi đã bị lừa",
+        "url": "https://special.nhandan.vn/Lua_dao_dich_vu_lay_lai_tien_khi_da_bi_lua/index.html",
+        "date": null
+      }
+    ],
+    "sourceName": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân: Lừa đảo dịch vụ lấy lại tiền khi đã bị lừa",
+    "sourceUrl": "https://special.nhandan.vn/Lua_dao_dich_vu_lay_lai_tien_khi_da_bi_lua/index.html",
+    "warnedAt": null,
     "hot": true,
     "icon": "shield"
   },
@@ -304,29 +1108,141 @@
     "title": "Chuyển nhầm tiền rồi đòi trả kèm lãi",
     "group": "Vay tiền",
     "summary": "Có khoản tiền lạ chuyển vào tài khoản, sau đó người lạ đòi trả lại vào tài khoản khác hoặc nhân viên \"công ty tài chính\" đòi trả kèm lãi vì đó là khoản vay.",
-    "targets": ["Sinh viên", "Đi làm", "SMS"],
-    "steps": ["Chuyển tiền lạ vào tài khoản nạn nhân", "Nhắn nhờ chuyển trả vào tài khoản khác", "Sau đó công ty tài chính đòi nợ kèm lãi"],
-    "phrases": ["Mình chuyển nhầm, bạn chuyển lại vào số này giúp", "Khoản vay của bạn đã giải ngân, thanh toán kèm lãi"],
-    "signals": ["B1", "B5"],
-    "verify": "Không tự chuyển trả. Báo ngân hàng của bạn để ngân hàng xử lý hoàn trả đúng giao dịch gốc.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai của ngân hàng (cần gắn link gốc)",
-    "sourceUrl": null,
+    "targets": [
+      "Sinh viên",
+      "Đi làm",
+      "SMS"
+    ],
+    "steps": [
+      "Chuyển tiền lạ vào tài khoản nạn nhân",
+      "Nhắn nhờ chuyển trả vào tài khoản khác",
+      "Sau đó công ty tài chính đòi nợ kèm lãi"
+    ],
+    "phrases": [
+      "Mình chuyển nhầm, bạn chuyển lại vào số này giúp",
+      "Khoản vay của bạn đã giải ngân, thanh toán kèm lãi"
+    ],
+    "signals": [
+      "B1",
+      "B5"
+    ],
+    "verify": "Không tự chuyển trả cho người lạ hay vào tài khoản khác; chờ ngân hàng giải quyết và đến ngân hàng để xác minh. Không đưa OTP cho ai (Công an TP Hà Nội, qua VOV).",
+    "tests": [
+      {
+        "say": "Bạn liên hệ ngân hàng làm tra soát, ngân hàng sẽ hoàn lại giúp.",
+        "ifScam": "Nhất quyết đòi chuyển vào số khác, giục gấp"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Phòng CSHS Công an TP Hà Nội (qua VOV)",
+        "title": "Cố tình chuyển tiền nhầm - Thủ đoạn tinh vi nhằm lừa đảo, ép vay nặng lãi",
+        "url": "https://vov.vn/phap-luat/co-tinh-chuyen-tien-nham-thu-doan-tinh-vi-nham-lua-dao-ep-vay-nang-lai-872076.vov",
+        "date": "2021-07-08"
+      }
+    ],
+    "sourceName": "Phòng CSHS Công an TP Hà Nội (qua VOV): Cố tình chuyển tiền nhầm - Thủ đoạn tinh vi nhằm lừa đảo, ép vay nặng lãi",
+    "sourceUrl": "https://vov.vn/phap-luat/co-tinh-chuyen-tien-nham-thu-doan-tinh-vi-nham-lua-dao-ep-vay-nang-lai-872076.vov",
+    "warnedAt": "2021-07-08",
     "hot": false,
     "icon": "loan"
   },
   {
     "id": "gia-nhan-vien-dien-nuoc-thue",
-    "title": "Giả nhân viên điện lực, thuế: dọa cắt điện, phạt thuế",
+    "title": "Giả nhân viên điện lực dọa cắt điện",
     "group": "Giả danh cơ quan",
-    "summary": "Gọi cho chủ hộ, chủ shop báo nợ tiền điện, sai hồ sơ thuế, dọa cắt điện hoặc phạt; yêu cầu nộp tiền ngay hoặc cài app giả để \"nộp trực tuyến\".",
-    "targets": ["Tự kinh doanh", "Nghỉ hưu", "Đi làm", "Zalo"],
-    "steps": ["Gọi xưng điện lực hoặc cán bộ thuế", "Báo nợ, sai hồ sơ, dọa phạt", "Gửi link hoặc app để nộp", "Đòi chuyển khoản ngay"],
-    "phrases": ["Hộ kinh doanh của anh chậm nộp thuế, nộp ngay để tránh phạt", "Nhà chị sẽ bị cắt điện trong 2 tiếng nữa"],
-    "signals": ["A3", "A2", "B1"],
-    "verify": "Gọi tổng đài chính thức của điện lực hoặc đến chi cục thuế. Không nộp tiền qua link nhắn tin.",
-    "sourceName": "Tổng hợp từ cảnh báo công khai (cần gắn link gốc)",
-    "sourceUrl": null,
+    "summary": "Gọi xưng nhân viên điện lực, dọa cắt điện, đòi thanh toán qua tài khoản lạ, gửi link hoặc bắt cài phần mềm, khai thông tin cá nhân.",
+    "targets": [
+      "Tự kinh doanh",
+      "Nghỉ hưu",
+      "Đi làm",
+      "Zalo"
+    ],
+    "steps": [
+      "Gọi xưng nhân viên điện lực",
+      "Báo nợ tiền điện, dọa cắt điện",
+      "Gửi link, bắt cài phần mềm",
+      "Đòi chuyển khoản vào tài khoản lạ"
+    ],
+    "phrases": [
+      "Nhà anh chị sẽ bị cắt điện trong 2 tiếng nữa",
+      "Cài phần mềm này để thanh toán tiền điện"
+    ],
+    "signals": [
+      "A2",
+      "B1",
+      "B5"
+    ],
+    "verify": "Gọi tổng đài chăm sóc khách hàng của điện lực (in trên hóa đơn) để kiểm tra. EVNHANOI không dùng điện thoại cá nhân và không yêu cầu chuyển tiền vào tài khoản cá nhân.",
+    "tests": [
+      {
+        "say": "Tôi sẽ gọi tổng đài điện lực in trên hóa đơn để kiểm tra.",
+        "ifScam": "Dọa cắt điện ngay, bắt chuyển khoản"
+      },
+      {
+        "say": "Tôi chỉ thanh toán qua app ngân hàng hoặc ví điện tử.",
+        "ifScam": "Bắt chuyển vào tài khoản cá nhân hoặc cài phần mềm"
+      }
+    ],
+    "sources": [
+      {
+        "org": "EVNHANOI (qua Tuổi Trẻ)",
+        "title": "Cảnh báo cuộc gọi giả mạo nhân viên điện lực dọa cắt điện",
+        "url": "https://tuoitre.vn/canh-bao-cuoc-goi-gia-mao-nhan-vien-dien-luc-doa-cat-dien-20250718115809762.htm",
+        "date": "2025-07-18"
+      }
+    ],
+    "sourceName": "EVNHANOI (qua Tuổi Trẻ): Cảnh báo cuộc gọi giả mạo nhân viên điện lực dọa cắt điện",
+    "sourceUrl": "https://tuoitre.vn/canh-bao-cuoc-goi-gia-mao-nhan-vien-dien-luc-doa-cat-dien-20250718115809762.htm",
+    "warnedAt": "2025-07-18",
     "hot": false,
     "icon": "doc"
+  },
+  {
+    "id": "khoa-sim-chuan-hoa",
+    "title": "Dọa \"khóa SIM\" vì chưa chuẩn hóa thuê bao",
+    "group": "Chiếm tài khoản",
+    "summary": "Mạo danh nhà mạng hoặc cơ quan nhà nước, báo số sẽ bị khóa 2 chiều trong 2 tiếng; hướng dẫn bấm cú pháp chuyển hướng cuộc gọi để chiếm OTP qua cuộc gọi rồi rút tiền.",
+    "targets": [
+      "Đi làm",
+      "Nghỉ hưu",
+      "Sinh viên",
+      "SMS"
+    ],
+    "steps": [
+      "Gọi xưng nhà mạng hoặc cơ quan quản lý",
+      "Báo thuê bao sai thông tin, sắp bị khóa 2 chiều",
+      "Hướng dẫn bấm cú pháp chuyển hướng cuộc gọi",
+      "Đăng nhập app, nhận OTP qua cuộc gọi",
+      "Chiếm ví và tài khoản ngân hàng liên kết"
+    ],
+    "phrases": [
+      "Thuê bao của anh chị sẽ bị khóa 2 chiều trong 2 tiếng",
+      "Bấm cú pháp này để chuẩn hóa thông tin"
+    ],
+    "signals": [
+      "B1",
+      "A1"
+    ],
+    "verify": "Chỉ làm theo thông báo từ kênh chính thức của nhà mạng; gọi tổng đài nhà mạng hoặc đến điểm giao dịch để chuẩn hóa, không bấm cú pháp theo người lạ (Cục An toàn thông tin).",
+    "tests": [
+      {
+        "say": "Tôi sẽ ra cửa hàng nhà mạng để chuẩn hóa trực tiếp.",
+        "ifScam": "Bắt bấm cú pháp ngay, dọa khóa số"
+      }
+    ],
+    "sources": [
+      {
+        "org": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân",
+        "title": "Lừa đảo \"khóa SIM\" vì chưa chuẩn hóa thuê bao",
+        "url": "https://special.nhandan.vn/lua-dao-khoa-SIM-vi-chua-chuan-hoa-thue-bao/index.html",
+        "date": null
+      }
+    ],
+    "sourceName": "Cục An toàn thông tin (24 hình thức lừa đảo trực tuyến), qua Báo Nhân Dân: Lừa đảo \"khóa SIM\" vì chưa chuẩn hóa thuê bao",
+    "sourceUrl": "https://special.nhandan.vn/lua-dao-khoa-SIM-vi-chua-chuan-hoa-thue-bao/index.html",
+    "warnedAt": null,
+    "hot": false,
+    "icon": "phone"
   }
 ]

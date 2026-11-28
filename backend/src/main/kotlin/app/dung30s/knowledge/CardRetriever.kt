@@ -8,6 +8,18 @@ import kotlin.math.ln
 data class Retrieved(val card: ScamCard, val score: Double, val why: List<String>)
 
 /**
+ * When a match is clear enough to name the scam (and cite its sources) to the user: a high score, or a fair score
+ * well ahead of the runner-up. Measured on sample texts: true matches score 36-67, texts with no fitting card ~20.
+ */
+object CardMatch {
+  fun clear(ranked: List<Retrieved>): Retrieved? {
+    val top = ranked.firstOrNull() ?: return null
+    val second = ranked.getOrNull(1)?.score ?: 0.0
+    return top.takeIf { it.score >= 30 || (it.score >= 22 && it.score >= 1.6 * second) }
+  }
+}
+
+/**
  * Retrieval over the published scam cards (the RAG side of the agents).
  *
  * BM25 over tone-mark-free syllables and syllable bigrams (Vietnamese words are mostly two syllables,

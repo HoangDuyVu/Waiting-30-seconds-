@@ -1,5 +1,9 @@
 package app.dung30s.report
 
+import app.dung30s.security.InputGuard
+import app.dung30s.security.Permission
+import app.dung30s.security.Rbac
+import app.dung30s.security.RoleLimits
 import app.dung30s.ai.ExtractResult
 import app.dung30s.ai.IntakeResult
 import app.dung30s.ai.ReportAgent
@@ -33,7 +37,12 @@ data class BatchRequest(val items: List<ReportItem>, val source: String = "form"
  */
 @RestController
 @RequestMapping("/api/reports")
-class ReportController(private val service: ReportService, private val agent: ReportAgent, private val usage: UsageService) {
+class ReportController(
+  private val service: ReportService,
+  private val agent: ReportAgent,
+  private val usage: UsageService,
+  private val guard: InputGuard,
+) {
   @PostMapping
   fun add(@RequestBody body: ReportRequest): ReportLookup = service.add(body.value, currentUserId())
 
@@ -41,12 +50,16 @@ class ReportController(private val service: ReportService, private val agent: Re
   fun lookup(@RequestBody body: ReportRequest): ReportLookup = service.lookup(body.value)
 
   @PostMapping("/intake")
-  fun intake(@RequestBody body: TextRequest): IntakeResult = metered { userId, meter -> agent.intake(userId, body.text, meter, body.force) }
+  fun intake(@RequestBody body: TextRequest): IntakeResult = metered { userId, meter ->
+    service.ensureDailyCap(userId, 1, RoleLimits.reportsPerDay(Rbac.currentRole()))
+    agent.intake(userId, body.text, meter, body.force)
+  }
 
   @PostMapping("/extract")
   fun extract(@RequestBody body: TextRequest): ExtractResult {
     if (body.text.isBlank()) throw BadInput("Dán số, link hoặc đoạn chat nhé")
     if (body.text.length > 4000) throw BadInput("Đoạn chat quá dài, hãy dán phần có số hoặc link")
+    guard.enforce(currentUserId(), "report-form", body.text)
     return metered { _, meter -> agent.extract(body.text, meter, body.ai) }
   }
 
@@ -54,6 +67,8 @@ class ReportController(private val service: ReportService, private val agent: Re
   fun batch(@RequestBody body: BatchRequest): List<SavedReport> {
     if (body.items.isEmpty() || body.items.size > 10) throw BadInput("Chọn từ 1 đến 10 mục")
     val userId = currentUserId()
+    Rbac.require(Permission.REPORT_SCAM)
+    service.ensureDailyCap(userId, body.items.size, RoleLimits.reportsPerDay(Rbac.currentRole()))
     val source = body.source.takeIf { it in setOf("form", "check", "chat") } ?: "form"
     return body.items.map { service.save(userId, it.kind, it.value, it.bank, source) }
   }

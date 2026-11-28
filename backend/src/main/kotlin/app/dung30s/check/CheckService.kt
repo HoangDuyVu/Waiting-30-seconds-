@@ -1,5 +1,6 @@
 package app.dung30s.check
 
+import app.dung30s.security.InputGuard
 import app.dung30s.ai.AdviceWriter
 import app.dung30s.ai.Advice
 import app.dung30s.ai.AgentStep
@@ -12,7 +13,14 @@ import app.dung30s.common.NotFound
 import app.dung30s.common.TtlStore
 import app.dung30s.history.CheckRecord
 import app.dung30s.history.CheckRecordRepository
+import app.dung30s.knowledge.CardMatch
 import app.dung30s.knowledge.CardView
+import app.dung30s.knowledge.CaseStats
+import app.dung30s.knowledge.ReactionTest
+import app.dung30s.knowledge.ScamCard
+import app.dung30s.knowledge.SourceRef
+import app.dung30s.ai.ReactionJudge
+import app.dung30s.ai.ReactionKind
 import app.dung30s.knowledge.ReportLookup
 import app.dung30s.profile.ProfileService
 import app.dung30s.risk.Evidence
@@ -63,9 +71,38 @@ data class CheckResult(
   val mode: String,
   val usage: UsageReport,
   val rejectedQuotes: Int,
+  /** The direct conclusion, built by code from the evidence, the matched card and its checked sources. */
+  val verdict: String = "",
+  /** Official warnings about the matched scam (checked by hand), newest first. */
+  val sources: List<SourceRef> = emptyList(),
+  /** People who shared a case of this scam in the last 30 days. */
+  val seen: Int = 0,
+  /** Messages to send the other person to see how they react, and the note on when that is worth it. */
+  val tests: List<ReactionTest> = emptyList(),
+  val testNote: String = "",
 )
 
-private class Session(val userId: UUID, val inv: Investigation, val meter: UsageMeter, var result: CheckResult? = null)
+data class ReactionResult(
+  val checkId: String,
+  val previousLevel: Int,
+  val level: Int,
+  val label: String,
+  val kind: ReactionKind,
+  val verdict: String,
+  /** Signals found in the other person's reply, each with a quote from it. */
+  val newSignals: List<SignalView>,
+  val mode: String,
+)
+
+private class Session(
+  val userId: UUID,
+  val inv: Investigation,
+  val meter: UsageMeter,
+  var result: CheckResult? = null,
+  var evidence: List<Evidence> = emptyList(),
+  var card: ScamCard? = null,
+  var level: Int = 0,
+)
 
 /**
  * A check has two phases: the agent investigates and picks probe questions (streamed), then the user
@@ -80,6 +117,9 @@ class CheckService(
   private val records: CheckRecordRepository,
   private val claude: ClaudeGateway,
   private val pets: app.dung30s.pet.PetService,
+  private val guard: InputGuard,
+  private val caseStats: CaseStats,
+  private val judge: ReactionJudge,
 ) {
   private val sessions = TtlStore<Session>(Duration.ofMinutes(30))
 
@@ -92,6 +132,7 @@ class CheckService(
 
   fun start(userId: UUID, input: CheckInput, onStep: (AgentStep) -> Unit): CheckStart {
     validate(input)
+    guard.enforce(userId, "check", input.text)
     usage.ensureQuota(userId)
     val meter = UsageMeter()
     val inv = agent.investigate(userId, input, meter, onStep)
@@ -123,7 +164,8 @@ class CheckService(
       safetyNet = "Bộ dò theo luật thấy \"${Signals.get(missedDecisive.first().code)?.name}\" nhưng AI chưa xác nhận. Vẫn nên kiểm chứng."
     }
 
-    val bestCard = inv.cards.firstOrNull()?.card?.takeIf { risk.level >= 2 }
+    // Name a scam (and cite its sources) only on a clear match; a loose match would put a wrong warning in the verdict.
+    val bestCard = CardMatch.clear(inv.cards)?.card?.takeIf { risk.level >= 2 }
     // The advice call is part of the same daily action: its tokens are recorded, the action count is not.
     val adviceMeter = UsageMeter()
     val adv = advice.write(risk, evidence, bestCard, profiles.contextLine(userId), adviceMeter)
@@ -140,17 +182,58 @@ class CheckService(
         inputTokens = s.meter.inputTokens.get(), outputTokens = s.meter.outputTokens.get(),
       ),
     )
+    // The card behind the verdict: the best match when the message looks risky (its sources are the evidence shown).
+    val card = bestCard
+    val seen = card?.let { caseStats.recentByCard()[it.id] } ?: 0
     val result = CheckResult(
       checkId, risk.level, risk.label, risk.points, risk.decisive,
       evidence.sortedBy { Signals.get(it.code)?.group?.ordinal ?: 9 }.map { it.view() },
       // A matched scam card is only shown when the message itself looks risky.
-      if (risk.level >= 2) inv.cards.map { it.card.view(it.score) } else emptyList(), adv, safetyNet, inv.links, inv.reportHits, inv.mode,
+      inv.cards.filter { it.card.id == bestCard?.id }.map { it.card.view(it.score).copy(sources = it.card.sources, tests = it.card.tests) }, adv, safetyNet, inv.links, inv.reportHits, inv.mode,
       UsageReport(s.meter.inputTokens.get(), s.meter.outputTokens.get(), s.meter.calls.get(), usage.costMicros(s.meter.inputTokens.get(), s.meter.outputTokens.get()) / 1_000_000.0),
       inv.rejectedQuotes,
+      verdict = Verdicts.of(risk, evidence, card, seen),
+      sources = card?.sources.orEmpty().sortedByDescending { it.date ?: "" },
+      seen = seen,
+      tests = Verdicts.tests(card, risk.codes),
+      testNote = Verdicts.testNote(risk),
     )
     s.result = result
+    s.evidence = evidence
+    s.card = card
+    s.level = risk.level
     pets.awardCheck(userId, checkId)
     return result
+  }
+
+  /**
+   * "Thử phản ứng": the user sent the other person a test message and pastes their reply. The reaction judge quotes
+   * what the reply shows; the level is recomputed by code from all evidence. A cooperative reply may lower
+   * "Đáng ngờ" to the lowest level only when nothing decisive was ever seen; it never lowers "Rất nguy hiểm".
+   */
+  fun react(userId: UUID, checkId: String, test: String, reply: String): ReactionResult {
+    val s = sessions.get(checkId)?.takeIf { it.userId == userId && it.result != null } ?: throw NotFound("Lượt kiểm tra đã hết hạn, hãy kiểm tra lại")
+    if (reply.isBlank()) throw BadInput("Dán câu trả lời của họ vào nhé")
+    if (reply.length > 4000) throw BadInput("Câu trả lời quá dài, dán phần chính thôi nhé")
+    guard.enforce(userId, "reaction", reply)
+    val meter = UsageMeter()
+    val r = judge.judge(test, reply, s.card?.title, meter)
+    if (meter.calls.get() > 0) usage.record(userId, meter, countAction = false)
+    val before = s.level
+    val all = (s.evidence + r.evidence).distinctBy { it.code }
+    var risk = RiskScorer.score(all)
+    // Avoid a wrong conclusion: a clear "yes, verify me" with nothing new lowers the level one step, but only when no
+    // decisive (group A) signal was ever seen. "Rất nguy hiểm" built on a decisive signal is never lowered.
+    val lowered = r.kind == ReactionKind.COOPERATIVE && r.evidence.isEmpty() && risk.level >= 2 && risk.decisive.isEmpty()
+    if (lowered) risk = risk.copy(level = risk.level - 1)
+    s.evidence = all
+    s.level = risk.level
+    val verdict = when {
+      lowered -> "Họ đồng ý kiểm chứng và chưa lộ dấu hiệu mới, nên Tofu hạ một mức. Vẫn chỉ chuyển tiền sau khi tự xác minh qua kênh chính thức."
+      r.kind == ReactionKind.COOPERATIVE && risk.decisive.isNotEmpty() -> "Họ đồng ý kiểm chứng, nhưng tin ban đầu đã có dấu hiệu nặng (${risk.decisive.mapNotNull { Signals.get(it)?.name?.lowercase() }.first()}), nên vẫn giữ mức cũ."
+      else -> r.explanation
+    }
+    return ReactionResult(checkId, before, risk.level, risk.label, r.kind, verdict, r.evidence.map { it.view() }, r.mode)
   }
 
   fun result(userId: UUID, checkId: String): CheckResult =

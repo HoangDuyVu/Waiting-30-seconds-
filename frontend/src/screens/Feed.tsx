@@ -1,5 +1,6 @@
 import { ExternalLink, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ReactionTests, SourceList } from '../components/Evidence';
 import { QuizSheet, ReadDoneBar } from '../components/Lesson';
 import { api, type Card } from '../api';
 import { MoIcon } from '../components/MoIcon';
@@ -74,9 +75,19 @@ export function CardDetail({ card, onClose }: { card: Card; onClose: () => void 
         <MoIcon name="phone" size={36} />
         <div><small className="text-[12.5px] text-ink-2">Kiểm chứng</small><p className="text-[15px] font-semibold">{card.verify}</p></div>
       </div>
-      <p className="text-[12.5px] text-ink-3 text-center px-4">
-        Nguồn: {card.sourceUrl ? <a className="underline inline-flex items-center gap-1" href={card.sourceUrl} target="_blank" rel="noreferrer">{card.sourceName}<ExternalLink size={12} /></a> : card.sourceName}
-      </p>
+      {(card.tests?.length ?? 0) > 0 && (
+        <div className="card">
+          <b className="block text-[16px] mb-1">Thử phản ứng của họ</b>
+          <ReactionTests tests={card.tests!} note="Gửi một câu dưới đây. Người thật thường đồng ý ngay; kẻ lừa né tránh hoặc giục thêm." />
+        </div>
+      )}
+      {(card.sources?.length ?? 0) > 0 ? (
+        <div className="card"><SourceList sources={card.sources!} max={4} /></div>
+      ) : (
+        <p className="text-[12.5px] text-ink-3 text-center px-4">
+          Nguồn: {card.sourceUrl ? <a className="underline inline-flex items-center gap-1" href={card.sourceUrl} target="_blank" rel="noreferrer">{card.sourceName}<ExternalLink size={12} /></a> : card.sourceName}
+        </p>
+      )}
       <ReadDoneBar lessonId={card.id} onQuiz={() => setQuiz(true)} />
     </section>
     {quiz && <QuizSheet lessonId={card.id} onClose={() => setQuiz(false)} />}

@@ -21,6 +21,7 @@ object Signals {
     Signal("B6", Group.B, "Kéo sang kênh chat riêng", "Rủ chuyển sang Telegram, Zalo, WhatsApp... khác nơi gặp ban đầu."),
     Signal("B7", Group.B, "Đòi ảnh căn cước, khuôn mặt hoặc thông tin tài khoản", "Yêu cầu chụp CCCD, ảnh chân dung, quay mặt, thông tin thẻ/tài khoản."),
     Signal("B8", Group.B, "Đang bị giữ máy, phải làm theo ngay", "Người dùng đang nghe điện thoại với họ trong lúc được bảo chuyển tiền."),
+    Signal("B9", Group.B, "Né tránh kiểm chứng", "Từ chối gặp mặt, gọi điện thường, gọi lại qua kênh chính thức, nhận hàng rồi trả tiền; viện cớ bận, sóng yếu, ở nước ngoài."),
     Signal("C1", Group.C, "Link lạ hoặc tên miền không chính thức", "Có đường link rút gọn, tên miền lạ hoặc giả tên tổ chức."),
     Signal("C2", Group.C, "Số điện thoại lạ, đầu số nước ngoài", "Liên hệ từ số có đầu số nước ngoài hoặc số lạ."),
     Signal("C3", Group.C, "Xưng hô, chính tả bất thường", "Cách xưng hô, chính tả không giống tổ chức họ tự xưng."),

@@ -20,6 +20,7 @@ WORKDIR /app
 COPY --from=api /src/build/libs/*.jar app.jar
 # H2 file database lives here unless DATABASE_URL points at PostgreSQL.
 VOLUME /app/data
-ENV PORT=8787 JAVA_OPTS="-Xmx384m -XX:+UseSerialGC"
+# PUBLIC_DEPLOY: the app refuses to start without its own JWT_SECRET and ADMIN_EMAILS (see StartupChecks).
+ENV PORT=8787 JAVA_OPTS="-Xmx384m -XX:+UseSerialGC" PUBLIC_DEPLOY=true
 EXPOSE 8787
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

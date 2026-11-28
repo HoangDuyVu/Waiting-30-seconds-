@@ -1,5 +1,6 @@
 package app.dung30s.drill
 
+import app.dung30s.security.InputGuard
 import app.dung30s.ai.DrillAgent
 import app.dung30s.ai.DrillView
 import app.dung30s.auth.currentUserId
@@ -20,7 +21,12 @@ data class DrillReplyRequest(val text: String)
 
 @RestController
 @RequestMapping("/api/drills")
-class DrillController(private val agent: DrillAgent, private val usage: UsageService, private val cards: ScamCardRepository) {
+class DrillController(
+  private val agent: DrillAgent,
+  private val usage: UsageService,
+  private val cards: ScamCardRepository,
+  private val guard: InputGuard,
+) {
   @GetMapping("/scenarios")
   fun scenarios() = agent.scenarios.map { mapOf("id" to it.id, "title" to it.title, "icon" to it.icon) }
 
@@ -37,6 +43,7 @@ class DrillController(private val agent: DrillAgent, private val usage: UsageSer
   @PostMapping("/{id}/reply")
   fun reply(@PathVariable id: String, @RequestBody body: DrillReplyRequest): DrillView {
     val userId = currentUserId()
+    guard.enforce(userId, "drill", body.text)
     val meter = UsageMeter()
     val view = agent.reply(id, body.text, meter) ?: throw NotFound("Bài diễn tập đã hết hạn")
     if (meter.calls.get() > 0) usage.record(userId, meter, countAction = false)

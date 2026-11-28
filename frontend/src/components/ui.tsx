@@ -66,8 +66,9 @@ export function CardRow({ card, onClick }: { card: Card; onClick?: () => void })
       <MoIcon name={card.icon} />
       <span className="flex-1">
         <h4>{card.title}</h4>
-        <span className="flex gap-1.5">
-          {card.hot && !p ? <span className="tag tag-hot">Mới</span> : <span className="tag tag-g">{card.group}</span>}
+        <span className="tags">
+          {(card.seen ?? 0) >= 3 ? <span className="tag tag-hot">Đang nổi</span> : card.hot && !p ? <span className="tag tag-hot">Mới</span> : <span className="tag tag-g">{card.group}</span>}
+          {(card.seen ?? 0) > 0 && <span className="tag tag-g">{card.seen} người gặp</span>}
           <ProgressBadge p={p} />
         </span>
       </span>

@@ -1,5 +1,10 @@
 package app.dung30s.ai
 
+import app.dung30s.security.AgentId
+import app.dung30s.security.AgentPolicy
+import app.dung30s.security.Capability
+import app.dung30s.security.Guard
+import app.dung30s.security.InputGuard
 import app.dung30s.common.Json
 import app.dung30s.knowledge.Found
 import app.dung30s.knowledge.ReportExtractor
@@ -30,7 +35,12 @@ data class IntakeResult(val isReport: Boolean, val items: List<SavedReport>, val
  * The chat shows every saved item with an Undo button.
  */
 @Component
-class ReportAgent(private val claude: ClaudeGateway, private val reports: ReportService) {
+class ReportAgent(
+  private val claude: ClaudeGateway,
+  private val reports: ReportService,
+  private val policy: AgentPolicy,
+  private val guard: InputGuard,
+) {
   private val log = LoggerFactory.getLogger(javaClass)
 
   private val intent = Regex(
@@ -67,12 +77,16 @@ class ReportAgent(private val claude: ClaudeGateway, private val reports: Report
   /** Chat: if the message is a report, saves what it names and returns it for the Undo buttons. */
   /** [force]: the user opened the chat to report (the "Báo số lừa" shortcut), so skip the intent check. */
   fun intake(userId: UUID, text: String, meter: UsageMeter, force: Boolean = false): IntakeResult {
+    // Requests aimed at the app itself (SQL, other people's data, secrets) are refused here, before anything runs.
+    val verdict = guard.check(userId, "chat", text)
+    if (verdict.blocked) return IntakeResult(true, emptyList(), verdict.reply!!, "guard")
     if (text.length > 4000 || (!force && !looksLikeReport(text))) return IntakeResult(false, emptyList(), "", "rules")
     val (found, note, mode, isReport) = find(text, meter, forceReport = force)
     if (!isReport) return IntakeResult(false, emptyList(), "", mode)
     if (found.isEmpty()) {
       return IntakeResult(true, emptyList(), "Bạn gửi giúp Tofu số điện thoại, số tài khoản hoặc link của kẻ lừa nhé, mình lưu vào kho cảnh báo chung.", mode)
     }
+    policy.require(AgentId.REPORT_TAKER, Capability.WRITE_OWN_REPORT, userId)
     val saved = found.map { reports.save(userId, it.kind, it.value, it.bank, "chat", note) }
     val others = saved.filter { it.total > 1 }
     val reply = buildString {
@@ -93,7 +107,7 @@ class ReportAgent(private val claude: ClaudeGateway, private val reports: Report
     if (claude.enabled && useAi && !bare) {
       try {
         val params = claude.base(Prompts.reportTaker, 1500, claude.effort("low"), schema)
-          .addUserMessage("<tin_nhan>\n$text\n</tin_nhan>")
+          .addUserMessage(Guard.wrap("tin_nhan", text) + Guard.injectionNote(Guard.inspect(text)))
           .build()
         val out = Json.read<Map<String, Any?>>(claude.text(claude.create(params, meter)))
         val isReport = out["la_bao_cao"] as? Boolean ?: false

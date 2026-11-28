@@ -1,9 +1,10 @@
 import { ArrowLeft, ChevronDown, Lock, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, readImage, type AgentStep, type CheckResult, type CheckStart, type ProbeQuestion, type ReportCandidate, type SavedReport } from '../api';
+import { api, ApiError, readImage, type AgentStep, type CheckResult, type CheckStart, type ProbeQuestion, type ReactionResult, type ReactionTest, type ReportCandidate, type SavedReport } from '../api';
+import { ReactionTests, SourceList } from '../components/Evidence';
 import { MoIcon } from '../components/MoIcon';
 import { MyTofu } from '../components/Pet';
-import { ReportRows } from '../components/Report';
+import { ReportRows, ShareCase } from '../components/Report';
 import { type Mood } from '../components/Tofu';
 import { useApp } from '../store';
 
@@ -14,7 +15,10 @@ type Msg =
   | { id: number; from: 'typing'; label: string }
   | { id: number; from: 'steps'; steps: AgentStep[]; mode: string }
   | { id: number; from: 'result'; result: CheckResult }
-  | { id: number; from: 'report'; items: SavedReport[] };
+  | { id: number; from: 'report'; items: SavedReport[] }
+  | { id: number; from: 'share'; text: string }
+  | { id: number; from: 'tests'; tests: ReactionTest[]; note: string }
+  | { id: number; from: 'reaction'; res: ReactionResult };
 
 const SAMPLES = [
   { label: 'Giả danh công an', text: 'Tôi là cán bộ Công an quận 5. Tài khoản của em liên quan đến đường dây rửa tiền. Em phải chuyển 15.000.000đ vào tài khoản tạm giữ để xác minh trong 30 phút, nếu không sẽ bị khởi tố. Không được nói với gia đình vì đây là bí mật điều tra.' },
@@ -46,6 +50,9 @@ export function Check() {
   const reportMode = useRef(false);
   /** Values found in the last risky message, offered as one-tap report chips. */
   const quick = useRef<ReportCandidate[]>([]);
+  /** "Thử phản ứng": while on, the next message is the other person's reply to the test message copied last. */
+  const [reacting, setReacting] = useState(false);
+  const lastTest = useRef('');
   const threadRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -94,6 +101,21 @@ export function Check() {
     push(payload.preview ? { from: 'me', image: payload.preview, text: payload.text || undefined } : { from: 'me', text: payload.text });
     setMode('busy');
     push({ from: 'typing', label: payload.preview ? 'Đang đọc ảnh chụp màn hình' : 'Đang đọc tin nhắn' });
+    if (reacting && flow.current.start && !payload.imageBase64) {
+      replaceTyping('Đang đọc phản ứng của họ');
+      try {
+        const res = await api.reaction(flow.current.start.checkId, lastTest.current, payload.text);
+        dropTyping();
+        push({ from: 'reaction', res });
+        setChips(['Thử câu khác', 'Tin khác']);
+      } catch (e) {
+        dropTyping();
+        push({ from: 'bot', mood: 'think', text: e instanceof ApiError ? e.message : 'Tofu chưa đọc được, thử lại nhé' });
+      }
+      setReacting(false);
+      setMode('done');
+      return;
+    }
     // A message that reports a scammer ("báo giúp số này lừa mình...") is saved by the report agent, not checked.
     if (!payload.imageBase64 && payload.text) {
       try {
@@ -156,9 +178,10 @@ export function Check() {
       flow.current.result = r;
       dropTyping();
       push({ from: 'result', result: r });
+      if (r.tests.length) push({ from: 'tests', tests: r.tests, note: r.testNote });
       setMode('done');
       loadPet(); // a finished check gives Tofu a few points
-      const base = r.level === 3 ? ['Báo người thân', 'Tôi lỡ chuyển rồi', 'Tin khác'] : ['Hỏi người thân', 'Tin khác'];
+      const base = r.level === 3 ? ['Báo người thân', 'Tôi lỡ chuyển rồi', 'Chia sẻ ẩn danh', 'Tin khác'] : ['Hỏi người thân', 'Chia sẻ ẩn danh', 'Tin khác'];
       setChips(base);
       // Risky message: offer to report the numbers and links in it with one tap (offline extraction, no tokens).
       if (r.level >= 2 && flow.current.text) {
@@ -206,6 +229,18 @@ export function Check() {
       }
       return;
     }
+    if (label === 'Chia sẻ ẩn danh' && flow.current.text) {
+      push({ from: 'me', text: label });
+      setChips((cs) => cs.filter((c) => c !== label));
+      push({ from: 'share', text: flow.current.text });
+      return;
+    }
+    if (label === 'Thử câu khác') {
+      const r = flow.current.result;
+      if (r?.tests.length) push({ from: 'tests', tests: r.tests, note: 'Chọn một câu khác để thử tiếp.' });
+      setChips((cs) => cs.filter((c) => c !== label));
+      return;
+    }
     if (label === 'Tin khác') { push({ from: 'me', text: label }); push({ from: 'bot', mood: 'happy', text: 'Dán tin tiếp theo nhé.' }); setMode('idle'); setChips(SAMPLES.map((s) => s.label)); return; }
     if (label === 'Tôi lỡ chuyển rồi') { go('golden'); return; }
     // Báo / Hỏi người thân: share a short summary through the phone's share sheet.
@@ -241,7 +276,20 @@ export function Check() {
       </div>
 
       <div className="thread" ref={threadRef}>
-        {msgs.map((m) => <Bubble key={m.id} m={m} onDetail={(r) => { setResult(r); go('result'); }} />)}
+        {msgs.map((m) => (
+          <Bubble
+            key={m.id}
+            m={m}
+            onDetail={(r) => { setResult(r); go('result'); }}
+            onTestCopied={(say) => { lastTest.current = say; }}
+            onReplied={() => {
+              setReacting(true);
+              setChips([]);
+              push({ from: 'bot', mood: 'calm', text: 'Dán nguyên văn câu trả lời của họ vào đây, Tofu xem phản ứng.' });
+              setTimeout(() => taRef.current?.focus(), 50);
+            }}
+          />
+        ))}
       </div>
 
       {chips.length > 0 && <div className="quick">{chips.map((c) => <button key={c} className="qr" onClick={() => onChip(c)}>{c}</button>)}</div>}
@@ -254,7 +302,7 @@ export function Check() {
         <textarea
           ref={taRef}
           rows={1}
-          placeholder={reportMode.current ? 'Số, STK hoặc link của kẻ lừa…' : 'Dán tin nhắn hoặc báo số lừa…'}
+          placeholder={reacting ? 'Dán câu trả lời của họ…' : reportMode.current ? 'Số, STK hoặc link của kẻ lừa…' : 'Dán tin nhắn hoặc báo số lừa…'}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -277,7 +325,7 @@ export function Check() {
   );
 }
 
-function Bubble({ m, onDetail }: { m: Msg; onDetail: (r: CheckResult) => void }) {
+function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r: CheckResult) => void; onTestCopied: (say: string) => void; onReplied: () => void }) {
   const [open, setOpen] = useState(false);
   switch (m.from) {
     case 'sys':
@@ -316,6 +364,54 @@ function Bubble({ m, onDetail }: { m: Msg; onDetail: (r: CheckResult) => void })
           </div>
         </div>
       );
+    case 'tests':
+      return (
+        <div className="msg bot wide">
+          <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood="think" size={30} /></span>
+          <div className="bb">
+            <b className="block text-[14.5px] mb-1">Thử phản ứng trước khi kết luận</b>
+            <ReactionTests tests={m.tests} note={m.note} onCopied={onTestCopied} onReplied={onReplied} />
+          </div>
+        </div>
+      );
+    case 'reaction': {
+      const x = m.res;
+      const bg = (l: number) => (l === 3 ? 'bg-danger text-white' : l === 2 ? 'bg-warn text-[#3D2800]' : 'bg-info text-white');
+      return (
+        <div className="msg bot wide">
+          <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood={x.level === 3 ? 'alert' : x.kind === 'COOPERATIVE' ? 'calm' : 'think'} size={30} /></span>
+          <div className="bb">
+            <div className="flex items-center gap-1.5 mb-2 text-[13px] font-bold">
+              <span className={`px-2 py-0.5 rounded-lg ${bg(x.previousLevel)}`}>{['', 'Chưa rõ', 'Đáng ngờ', 'Rất nguy hiểm'][x.previousLevel]}</span>
+              <span className="text-ink-3">→</span>
+              <span className={`px-2 py-0.5 rounded-lg ${bg(x.level)}`}>{x.label}</span>
+            </div>
+            <p className="text-[14.5px] leading-snug">{x.verdict}</p>
+            {x.newSignals.length > 0 && (
+              <ul className="flex flex-col gap-1.5 mt-2">
+                {/* Several signals often rest on the same sentence: show each quote once with every signal it supports. */}
+                {[...new Set(x.newSignals.map((s) => s.quote))].map((q) => (
+                  <li key={q} className="text-[13.5px]">
+                    <q className="block text-ink-2"><mark>{q}</mark></q>
+                    <span className="block text-[12.5px] font-semibold mt-0.5">{x.newSignals.filter((s) => s.quote === q).map((s) => s.name).join(' · ')}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      );
+    }
+    case 'share':
+      return (
+        <div className="msg bot wide">
+          <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood="happy" size={30} /></span>
+          <div className="bb">
+            <p className="mb-2">Tofu sẽ viết lại tin này thành ca ẩn danh (bỏ tên, số, link) để cảnh báo người khác. Bạn đồng ý chứ?</p>
+            <ShareCase text={m.text} source="check" compact />
+          </div>
+        </div>
+      );
     case 'result': {
       const r = m.result;
       const bg = r.level === 3 ? 'bg-danger text-white' : r.level === 2 ? 'bg-warn text-[#3D2800]' : 'bg-info text-white';
@@ -328,11 +424,19 @@ function Bubble({ m, onDetail }: { m: Msg; onDetail: (r: CheckResult) => void })
               <b className="block text-[20px] font-bold">{r.label}</b>
               <span className="text-[14px] font-semibold">{r.advice.headline}</span>
             </div>
+            {r.verdict && <p className="text-[14.5px] leading-snug mb-2.5 mx-0.5 font-medium">{r.verdict}</p>}
             {r.signals.length > 0 && (
               <ul className="flex flex-col gap-2 mb-3 mx-0.5">
-                {r.signals.slice(0, 3).map((s) => <li key={s.code} className="flex gap-2 items-center text-[14px] leading-snug"><span className={`pts ${s.group} !min-w-10 !h-[22px] !text-[11px]`}>{PTS[s.group]}</span>{s.name}</li>)}
+                {r.signals.slice(0, 3).map((s) => (
+                  <li key={s.code} className="flex gap-2 items-start text-[14px] leading-snug">
+                    <span className={`pts ${s.group} !min-w-10 !h-[22px] !text-[11px] mt-0.5`}>{PTS[s.group]}</span>
+                    <span className="min-w-0">{s.name}{s.quote && s.source !== 'rule' && <q className="block text-[13px] text-ink-2 mt-0.5"><mark>{s.quote.length > 90 ? s.quote.slice(0, 90) + '…' : s.quote}</mark></q>}</span>
+                  </li>
+                ))}
               </ul>
             )}
+            {r.sources.length > 0 && <div className="mb-2.5"><SourceList sources={r.sources} compact /></div>}
+            {r.seen > 0 && <p className="text-[12.5px] text-ink-2 mb-2">{r.seen} người dùng đã kể gặp chiêu này trong 30 ngày qua</p>}
             <button className="h-10 rounded-xl bg-brand-soft text-brand-ink font-semibold text-[14px] w-full" onClick={() => onDetail(r)}>Xem chi tiết</button>
           </div>
         </div>

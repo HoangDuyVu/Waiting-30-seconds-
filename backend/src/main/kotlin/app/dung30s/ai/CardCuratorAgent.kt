@@ -1,5 +1,9 @@
 package app.dung30s.ai
 
+import app.dung30s.security.AgentId
+import app.dung30s.security.AgentPolicy
+import app.dung30s.security.Capability
+import app.dung30s.security.Guard
 import app.dung30s.common.BadInput
 import app.dung30s.common.Json
 import app.dung30s.config.AppProperties
@@ -30,6 +34,7 @@ class CardCuratorAgent(
   private val repo: ScamCardRepository,
   private val retriever: CardRetriever,
   private val props: AppProperties,
+  private val policy: AgentPolicy,
 ) {
   private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build()
 
@@ -51,7 +56,9 @@ class CardCuratorAgent(
 
   data class DraftResult(val card: app.dung30s.knowledge.CardView, val possibleDuplicates: List<String>, val mode: String)
 
-  fun draft(text: String?, url: String?, meter: UsageMeter): DraftResult {
+  fun draft(text: String?, url: String?, meter: UsageMeter, agent: AgentId = AgentId.CURATOR): DraftResult {
+    policy.require(agent, Capability.WRITE_DRAFT_CARD, null)
+    if (!url.isNullOrBlank()) policy.require(agent, Capability.WEB_FETCH_ALLOWLIST, null)
     val source = when {
       !url.isNullOrBlank() -> fetch(url)
       !text.isNullOrBlank() -> text
@@ -60,7 +67,7 @@ class CardCuratorAgent(
     var mode = "rules"
     val seed: CardSeed = if (claude.enabled) {
       try {
-        val params = claude.base(Prompts.curator, 3000, claude.effort("low"), schema).addUserMessage("<bai_viet>\n$source\n</bai_viet>").build()
+        val params = claude.base(Prompts.curator, 3000, claude.effort("low"), schema).addUserMessage(Guard.wrap("bai_viet", source) + Guard.injectionNote(Guard.inspect(source))).build()
         val o = Json.read<Map<String, Any?>>(claude.text(claude.create(params, meter)))
         mode = "ai"
         fromModel(o, url)

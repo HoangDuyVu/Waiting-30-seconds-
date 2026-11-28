@@ -1,12 +1,13 @@
 import { Calculator, ChevronRight, Share2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Card } from '../api';
+import { ReactionTests, SourceList } from '../components/Evidence';
 import { MoIcon } from '../components/MoIcon';
 import { Tofu } from '../components/Tofu';
 import { useApp } from '../store';
 
 const PTS: Record<string, string> = { A: 'Nặng', B: '+3', C: '+1' };
-const SOURCE: Record<string, string> = { message: 'Trích từ tin nhắn', image: 'Đọc từ ảnh', answer: 'Bạn trả lời', rule: 'Bộ dò phát hiện' };
+const SOURCE: Record<string, string> = { message: 'Trích từ tin nhắn', image: 'Đọc từ ảnh', answer: 'Bạn trả lời', rule: 'Bộ dò phát hiện', reaction: 'Trong câu trả lời của họ' };
 
 /** The full result: level, matched scam, every signal with its quote, the verification step. */
 export function Result({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
@@ -40,6 +41,7 @@ export function Result({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
         </div>
         <Tofu mood={r.level === 3 ? 'alert' : r.level === 2 ? 'think' : 'calm'} size={92} />
       </div>
+      {r.verdict && <p className="text-[16px] font-semibold leading-snug mx-1 mb-2">{r.verdict}</p>}
       {r.advice.advice && <p className="text-[15px] text-ink-2 mx-1 mb-3">{r.advice.advice}</p>}
 
       {card && (
@@ -69,6 +71,15 @@ export function Result({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
           Điểm tính bằng luật cố định, không phải AI đoán · {r.mode === 'ai' ? `AI ${r.usage.inputTokens + r.usage.outputTokens} token` : 'bộ dò dự phòng'}
         </div>
       </div>
+
+      {r.sources.length > 0 && <div className="card"><SourceList sources={r.sources} /></div>}
+
+      {r.tests.length > 0 && (
+        <div className="card">
+          <b className="block text-[15px] mb-1">Thử phản ứng trước khi kết luận</b>
+          <ReactionTests tests={r.tests} note={r.testNote} />
+        </div>
+      )}
 
       <div className="card flex gap-3 !py-3">
         <MoIcon name="phone" size={36} />

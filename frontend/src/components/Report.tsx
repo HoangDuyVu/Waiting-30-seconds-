@@ -1,6 +1,6 @@
 import { Check, Landmark, Link2, Phone, Sparkles, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, ApiError, type ReportCandidate, type ReportKind, type SavedReport } from '../api';
+import { api, ApiError, type CaseView, type ReportCandidate, type ReportKind, type SavedReport } from '../api';
 import { useApp } from '../store';
 
 export const KIND_LABEL: Record<ReportKind, string> = { PHONE: 'Số điện thoại', ACCOUNT: 'Số tài khoản', LINK: 'Link' };
@@ -155,6 +155,56 @@ export function ReportBox() {
           <ReportRows items={mine.slice(0, 6)} onUndone={(id) => setMine((m) => m.filter((x) => x.id !== id))} />
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * "Chia sẻ ẩn danh": the user taps to share what happened; the case agent rewrites it without names, numbers or links,
+ * matches it to a known scam, and the saved story is shown with an Undo.
+ */
+export function ShareCase({ text, source, compact = false }: { text: string; source: 'golden' | 'check' | 'chat'; compact?: boolean }) {
+  const notify = useApp((s) => s.notify);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<CaseView | null>(null);
+  const [undone, setUndone] = useState(false);
+
+  async function share() {
+    setBusy(true);
+    try {
+      setDone(await api.shareCase(text, source));
+    } catch (e) {
+      notify(e instanceof ApiError ? e.message : 'Chưa chia sẻ được');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function undo() {
+    if (!done) return;
+    try {
+      await api.undoCase(done.id);
+      setUndone(true);
+    } catch {
+      notify('Chưa hoàn tác được');
+    }
+  }
+
+  if (!done) {
+    return (
+      <div className={`share-case ${compact ? 'compact' : ''}`}>
+        {!compact && <p>Kể lại đã ẩn danh giúp người khác nhận ra chiêu này. Tofu tự bỏ tên, số và link.</p>}
+        <button className="btn btn-soft !h-11" disabled={busy || !text.trim()} onClick={share}>
+          <Sparkles size={18} />{busy ? 'Tofu đang ẩn danh…' : 'Chia sẻ ẩn danh'}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={`share-case done ${undone ? 'off' : ''}`}>
+      <small>{undone ? 'Đã bỏ, không lưu' : 'Đã chia sẻ ẩn danh'}{done.cardTitle && !undone ? ` · giống "${done.cardTitle}"` : done.status === 'NEW_PATTERN' && !undone ? ' · chiêu mới, đội sẽ xem' : ''}</small>
+      <q>{done.story}</q>
+      {!undone && <button className="rk-undo self-start" onClick={undo}><Undo2 size={15} />Hoàn tác</button>}
     </div>
   );
 }

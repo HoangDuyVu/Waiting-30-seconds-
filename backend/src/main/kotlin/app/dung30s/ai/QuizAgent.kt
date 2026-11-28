@@ -1,5 +1,6 @@
 package app.dung30s.ai
 
+import app.dung30s.security.Guard
 import app.dung30s.common.Json
 import app.dung30s.knowledge.ScamCard
 import app.dung30s.learn.QuizQuestion
@@ -60,7 +61,7 @@ class QuizAgent(private val claude: ClaudeGateway) {
   private fun ask(card: ScamCard, meter: UsageMeter): List<QuizQuestion> {
     val lesson = lessonText(card)
     val params = claude.base(Prompts.quizWriter, 4000, claude.effort("low"), schema)
-      .addUserMessage("<bai>\n$lesson\n</bai>")
+      .addUserMessage(Guard.wrap("bai", lesson))
       .build()
     val out = Json.read<Map<String, List<Map<String, Any?>>>>(claude.text(claude.create(params, meter)))
     return out["cau_hoi"].orEmpty().mapNotNull { check(it, lesson) }.distinctBy { it.q.lowercase() }.take(Quizzes.SIZE)

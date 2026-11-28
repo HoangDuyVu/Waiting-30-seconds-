@@ -15,6 +15,7 @@ class CardController(
   private val repo: ScamCardRepository,
   private val retriever: CardRetriever,
   private val profiles: ProfileService,
+  private val caseStats: CaseStats,
 ) {
   /** The news feed. `forMe=true` ranks by the signed-in user's profile; `q` searches. */
   @GetMapping
@@ -24,12 +25,15 @@ class CardController(
     @RequestParam(required = false) q: String?,
   ): List<CardView> {
     val tags = currentUserIdOrNull()?.let { profiles.tagsOf(it) }.orEmpty()
-    if (!q.isNullOrBlank()) return retriever.search(q, profileTags = tags, limit = 10).map { it.card.view(it.score) }
-    if (forMe && tags.isNotEmpty()) return retriever.forProfile(tags, 10).map { it.card.view(it.score) }
+    val seen = caseStats.recentByCard()
+    fun CardView.withSeen() = copy(seen = seen[id] ?: 0)
+    if (!q.isNullOrBlank()) return retriever.search(q, profileTags = tags, limit = 10).map { it.card.view(it.score).withSeen() }
+    if (forMe && tags.isNotEmpty()) return retriever.forProfile(tags, 10).map { it.card.view(it.score).withSeen() }
+    // Cards many people met recently ("Đang nổi") come first, then the team's "hot" flag, then the newest.
     return repo.findByStatus("PUBLISHED")
       .filter { group == null || it.group.startsWith(group) || (group == "Sinh viên" && "Sinh viên" in it.targets) }
-      .sortedWith(compareByDescending<ScamCard> { it.hot }.thenByDescending { it.createdAt })
-      .map { it.view() }
+      .sortedWith(compareByDescending<ScamCard> { (seen[it.id] ?: 0) >= CaseStats.TRENDING }.thenByDescending { it.hot }.thenByDescending { it.createdAt })
+      .map { it.view().withSeen() }
   }
 
   @GetMapping("/{id}")

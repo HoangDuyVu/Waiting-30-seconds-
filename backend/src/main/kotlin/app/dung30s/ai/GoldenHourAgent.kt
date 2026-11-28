@@ -1,5 +1,6 @@
 package app.dung30s.ai
 
+import app.dung30s.security.Guard
 import app.dung30s.common.Json
 import app.dung30s.usage.UsageMeter
 import com.anthropic.models.messages.Base64ImageSource
@@ -49,7 +50,7 @@ class GoldenHourAgent(private val claude: ClaudeGateway) {
       try {
         val blocks = buildList {
           if (imageBase64 != null) add(ContentBlockParam.ofImage(Base64ImageSource.builder().data(imageBase64).mediaType(Base64ImageSource.MediaType.of(imageType ?: "image/png")).build()))
-          add(ContentBlockParam.ofText("<du_lieu>\n${text.take(6000)}\n</du_lieu>"))
+          add(ContentBlockParam.ofText(Guard.wrap("du_lieu", text.take(6000)) + Guard.injectionNote(Guard.inspect(text))))
         }
         val params = claude.base(Prompts.recovery, 3000, claude.effort("low"), schema).addUserMessageOfContentBlockParams(blocks).build()
         val o = Json.read<Map<String, Any?>>(claude.text(claude.create(params, meter)))

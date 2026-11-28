@@ -67,7 +67,7 @@ class ClaudeGateway(private val props: AppProperties) {
     else -> OutputConfig.Effort.MEDIUM
   }
 
-  /** A request builder with the model, the cached system prompt and the effort set. */
+  /** A request builder with the model, the cached system prompt (plus the shared guardrails) and the effort set. */
   fun base(system: String, maxTokens: Long, effort: OutputConfig.Effort = effort(), jsonSchema: Map<String, Any>? = null): MessageCreateParams.Builder {
     val output = OutputConfig.builder().effort(effort)
     if (jsonSchema != null) {
@@ -80,7 +80,7 @@ class ClaudeGateway(private val props: AppProperties) {
     return MessageCreateParams.builder()
       .model(model)
       .maxTokens(maxTokens)
-      .systemOfTextBlockParams(listOf(TextBlockParam.builder().text(system).cacheControl(CacheControlEphemeral.builder().build()).build()))
+      .systemOfTextBlockParams(listOf(TextBlockParam.builder().text(system + "\n\n" + Prompts.GUARDRAILS).cacheControl(CacheControlEphemeral.builder().build()).build()))
       .outputConfig(output.build())
   }
 

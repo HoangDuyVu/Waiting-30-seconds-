@@ -1,5 +1,8 @@
 package app.dung30s.ai
 
+import app.dung30s.security.AgentId
+import app.dung30s.security.AgentPolicy
+import app.dung30s.security.Guard
 import app.dung30s.common.Json
 import app.dung30s.config.AppProperties
 import app.dung30s.history.HistoryService
@@ -63,6 +66,8 @@ class InvestigationAgent(
   private val profiles: ProfileService,
   private val history: HistoryService,
   private val props: AppProperties,
+  private val policy: AgentPolicy,
+  private val caseStats: app.dung30s.knowledge.CaseStats,
 ) {
   private val log = LoggerFactory.getLogger(javaClass)
 
@@ -130,7 +135,11 @@ class InvestigationAgent(
         append("Người dùng nhờ kiểm tra")
         append(if (input.imageBase64 != null) " ảnh chụp màn hình dưới đây" else " tin nhắn dưới đây")
         append(" trước khi chuyển tiền.\n")
-        if (input.text.isNotBlank()) append("<tin_nhan>\n").append(input.text.take(6000)).append("\n</tin_nhan>")
+        if (input.text.isNotBlank()) {
+          // User text is data: wrapped so it cannot break out of the tag, plus a note if it tries to steer the AI.
+          append(Guard.wrap("tin_nhan", input.text.take(6000)))
+          append(Guard.injectionNote(Guard.inspect(input.text)))
+        }
       }
       if (input.imageBase64 != null) {
         add(ContentBlockParam.ofImage(Base64ImageSource.builder().data(input.imageBase64).mediaType(Base64ImageSource.MediaType.of(input.imageType ?: "image/png")).build()))
@@ -150,7 +159,10 @@ class InvestigationAgent(
       val uses = message.content().mapNotNull { it.toolUse().orElse(null) }
       if (uses.isEmpty() || message.stopReason().orElse(null) != StopReason.TOOL_USE) break
       val results = uses.map { use ->
-        val (out, isError) = try {
+        // Least privilege: every tool call is checked against this agent's allow-list before it runs.
+        val (out, isError) = if (!policy.checkTool(AgentId.INVESTIGATOR, use.name(), userId)) {
+          "Công cụ này không được phép cho agent điều tra." to true
+        } else try {
           handle(userId, run, use.name(), Tools.input(use._input()), emit) to false
         } catch (e: Exception) {
           ("Lỗi công cụ: ${e.message}") to true
@@ -163,7 +175,7 @@ class InvestigationAgent(
     if (run.ruleEvidence.isEmpty()) run.ruleEvidence = RuleDetector.scan(run.fullText)
 
     val chosen = run.chosenCards?.mapNotNull { run.cards[it] }?.takeIf { it.isNotEmpty() }
-      ?: retriever.search(run.fullText, run.evidence.keys, profiles.tagsOf(userId), 1).filter { it.score > 4 }
+      ?: retriever.search(run.fullText, run.evidence.keys, profiles.tagsOf(userId), 2).filter { it.score > 4 }
     val questions = run.chosenQuestions?.mapNotNull(ProbeQuestions::get)
       ?.filter { q -> q.covers.none { it in run.evidence } }?.take(3)
       ?.takeIf { it.isNotEmpty() } ?: ProbeQuestions.pick(run.evidence.keys)
@@ -196,9 +208,16 @@ class InvestigationAgent(
       if (found.isEmpty()) {
         "Không có thẻ nào đủ giống."
       } else {
+        val seen = caseStats.recentByCard()
         Json.write(found.map { r ->
           val c = r.card
-          mapOf("id" to c.id, "ten" to c.title, "nhom" to c.group, "cac_buoc" to c.steps, "cau_noi" to c.phrases, "dau_hieu" to c.signals, "cach_kiem_chung" to c.verify, "diem" to "%.1f".format(r.score))
+          mapOf(
+            "id" to c.id, "ten" to c.title, "nhom" to c.group, "cac_buoc" to c.steps, "cau_noi" to c.phrases, "dau_hieu" to c.signals,
+            "cach_kiem_chung" to c.verify, "diem" to "%.1f".format(r.score),
+            // Community data (RAG over users' shared, anonymized cases): how many met it lately, and the latest case as data.
+            "so_nguoi_gap_30_ngay" to (seen[c.id] ?: 0),
+            "ca_thuc_te_gan_nhat" to caseStats.latestStory(c.id)?.let { Guard.defang(it).take(300) },
+          )
         })
       }
     }

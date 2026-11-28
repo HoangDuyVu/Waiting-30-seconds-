@@ -39,6 +39,7 @@ interface ReportRepository : JpaRepository<Report, UUID> {
   fun findByUserIdAndKindAndValueNorm(userId: UUID, kind: String, valueNorm: String): Report?
   fun findByUserIdOrderByCreatedAtDesc(userId: UUID): List<Report>
   fun deleteByUserId(userId: UUID)
+  fun countByUserIdAndCreatedAtAfter(userId: UUID, after: Instant): Long
 }
 
 data class ReportLookup(val value: String, val kind: String, val reports: Int, val lastReported: Instant?, val note: String)
@@ -184,6 +185,12 @@ class ReportService(private val repo: ReportRepository) {
     val r = repo.findById(id).orElseThrow { NotFound("Không tìm thấy báo cáo") }
     if (r.userId != userId) throw NotFound("Không tìm thấy báo cáo")
     repo.delete(r)
+  }
+
+  /** Daily cap on reports per user (the cap depends on the role, see RoleLimits). */
+  fun ensureDailyCap(userId: UUID, adding: Int, cap: Int) {
+    val today = repo.countByUserIdAndCreatedAtAfter(userId, Instant.now().minusSeconds(86_400))
+    if (today + adding > cap) throw app.dung30s.common.ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "Hôm nay bạn đã báo nhiều rồi, mai báo tiếp nhé", "quota")
   }
 
   fun mine(userId: UUID): List<SavedReport> = repo.findByUserIdOrderByCreatedAtDesc(userId).map { it.view(already = true) }

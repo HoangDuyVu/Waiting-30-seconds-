@@ -1,5 +1,6 @@
 package app.dung30s.ai
 
+import app.dung30s.security.Guard
 import app.dung30s.common.TtlStore
 import app.dung30s.risk.RuleDetector
 import app.dung30s.risk.Signals
@@ -115,7 +116,7 @@ class DrillAgent(private val claude: ClaudeGateway) {
         val sc = state.scenario
         val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal), 1500, claude.effort("low"))
         builder.addUserMessage("(Bắt đầu mô phỏng. Bạn nhắn tin trước.)")
-        for (l in state.lines) if (l.from == "scammer") builder.addAssistantMessage(l.text) else builder.addUserMessage(l.text)
+        for (l in state.lines) if (l.from == "scammer") builder.addAssistantMessage(l.text) else builder.addUserMessage(Guard.defang(l.text))
         val params = builder.build()
         val line = claude.text(claude.create(params, meter)).trim()
         if (line.isNotBlank()) return line.take(400)

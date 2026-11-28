@@ -18,6 +18,9 @@ data class CheckRequest(val text: String = "", val imageBase64: String? = null, 
 
 data class AnswersRequest(val answers: Map<String, String> = emptyMap())
 
+/** The test message the user sent and the other person's reply. */
+data class ReactionRequest(val test: String = "", val reply: String)
+
 @RestController
 @RequestMapping("/api/checks")
 class CheckController(private val service: CheckService) {
@@ -54,6 +57,9 @@ class CheckController(private val service: CheckService) {
 
   @PostMapping("/{id}/answers")
   fun answer(@PathVariable id: String, @RequestBody body: AnswersRequest) = service.answer(currentUserId(), id, body.answers)
+
+  @PostMapping("/{id}/reaction")
+  fun reaction(@PathVariable id: String, @RequestBody body: ReactionRequest) = service.react(currentUserId(), id, body.test, body.reply)
 
   @GetMapping("/{id}")
   fun result(@PathVariable id: String) = service.result(currentUserId(), id)

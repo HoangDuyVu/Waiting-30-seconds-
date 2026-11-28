@@ -114,7 +114,7 @@ export function Home({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
                 <MoIcon name={g.icon} />
                 <span className="flex-1">
                   <h4>{g.title}</h4>
-                  <span className="flex gap-1.5">
+                  <span className="tags">
                     <span className="tag tag-g">{g.minutes} phút · 5 câu</span>
                     <ProgressBadge p={progress[g.id]} />
                   </span>

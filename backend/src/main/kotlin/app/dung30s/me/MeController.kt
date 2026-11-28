@@ -36,6 +36,8 @@ class MeController(
   private val claude: ClaudeGateway,
   private val learn: LearnService,
   private val pets: app.dung30s.pet.PetService,
+  private val audit: app.dung30s.security.AuditRepository,
+  private val cases: app.dung30s.knowledge.CommunityCaseRepository,
 ) {
   @GetMapping("/me")
   fun me(): MeView {
@@ -54,6 +56,8 @@ class MeController(
     profiles.delete(id)
     learn.deleteFor(id)
     pets.deleteFor(id)
+    audit.deleteByUserId(id)
+    cases.deleteByUserId(id)
     return mapOf("deleted" to true)
   }
 }

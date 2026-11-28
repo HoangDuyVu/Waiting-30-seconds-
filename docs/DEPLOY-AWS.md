@@ -26,10 +26,13 @@ Kiểm tra trước: tài khoản Hackathon có quyền tạo EC2 không (trang 
      -v dung30s-data:/app/data \
      -e JWT_SECRET="$(openssl rand -hex 32)" \
      -e ANTHROPIC_API_KEY=... \
+     -e ADMIN_EMAILS=email-quan-tri-cua-doi@example.com \
      -e QUOTA_GUEST=3 -e QUOTA_USER=20 \
      -e CORS_ORIGINS=https://ten-mien-cua-ban \
      dung30s
    ```
+   Ảnh Docker bật `PUBLIC_DEPLOY=true`: app **không khởi động** nếu thiếu `JWT_SECRET` riêng (ít nhất 32 ký tự) hoặc `ADMIN_EMAILS` riêng, vì giá trị mặc định đã công khai trên GitHub. Đăng ký tài khoản admin ngay sau khi app chạy: email chưa được xác minh, ai đăng ký email đó trước sẽ thành admin.
+
    Muốn dùng Claude qua Bedrock thay cho API key: `-e AI_PROVIDER=bedrock -e AWS_REGION=ap-southeast-2`, và IAM role của máy cần quyền gọi model Claude trên Bedrock (kiểm tra model có ở vùng này không).
 4. Caddy trước app:
    ```

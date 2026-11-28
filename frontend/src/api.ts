@@ -5,7 +5,16 @@ export type Usage = { usedToday: number; limitToday: number; tokensThisMonth: nu
 export type Card = {
   id: string; title: string; group: string; summary: string; targets: string[]; steps: string[]; phrases: string[];
   signals: string[]; verify: string; sourceName: string; sourceUrl: string | null; warnedAt: string | null; hot: boolean; icon: string; status: string; relevance?: number | null;
+  /** People who shared a real case of this scam in the last 30 days. */
+  seen?: number;
+  /** Official warnings this card was checked against, and messages to test the other person. */
+  sources?: SourceRef[];
+  tests?: ReactionTest[];
 };
+/** An official warning (issuing body, article, link, date yyyy-mm-dd). */
+export type SourceRef = { org: string; title: string; url: string; date: string | null };
+/** A message to send the other person, and how a scammer usually reacts to it. */
+export type ReactionTest = { say: string; ifScam: string };
 export type Assessment = { answers: Record<string, string[]>; score: number; level: number; levelLabel: string; reasons: string[]; tags: string[]; topScams: Card[] };
 export type HistoryItem = { id: string; kind: string; level: number; title: string; signals: string[]; at: string };
 export type Me = { user: User; usage: Usage; profile: Assessment | null; history: HistoryItem[]; aiMode: 'ai' | 'rules' };
@@ -24,9 +33,12 @@ export type ReportKind = 'PHONE' | 'ACCOUNT' | 'LINK';
 export type SavedReport = { id: string; kind: ReportKind; value: string; bank: string | null; total: number; already: boolean; at: string };
 export type ReportCandidate = { kind: ReportKind; value: string; bank: string | null; total: number };
 export type IntakeResult = { isReport: boolean; items: SavedReport[]; reply: string; mode: string };
+export type CaseView = { id: string; story: string; signals: string[]; cardId: string | null; cardTitle: string | null; status: string; mode: string; at: string };
+export type ResearchRun = { id: string; startedAt: string; finishedAt: string | null; triggerBy: string; found: number; drafted: number; status: string; note: string | null };
+export type AuditEntry = { id: string; userId: string | null; actor: string; action: string; allowed: boolean; detail: string | null; createdAt: string };
 export type Guide = { id: string; title: string; icon: string; minutes: number; summary: string; sections: { title: string; points: string[] }[] };
 
-export type SignalView = { code: string; group: 'A' | 'B' | 'C'; name: string; quote: string; source: 'message' | 'image' | 'answer' | 'rule'; note: string | null };
+export type SignalView = { code: string; group: 'A' | 'B' | 'C'; name: string; quote: string; source: 'message' | 'image' | 'answer' | 'rule' | 'reaction'; note: string | null };
 export type ProbeQuestion = { id: string; text: string; why: string; covers: string[]; options: { id: string; label: string; signal: string | null }[] };
 export type LinkReport = { url: string; host: string; suspicious: boolean; reasons: string[]; officialMatch: string | null };
 export type AgentStep = { tool: string; label: string; detail: string | null };
@@ -36,6 +48,12 @@ export type CheckResult = {
   checkId: string; level: 1 | 2 | 3; label: string; points: number; decisive: string[]; signals: SignalView[]; cards: Card[]; advice: Advice;
   safetyNet: string | null; links: LinkReport[]; reports: { value: string; kind: string; reports: number; note: string }[]; mode: string;
   usage: { inputTokens: number; outputTokens: number; llmCalls: number; costUsd: number }; rejectedQuotes: number;
+  /** The direct conclusion (built from the evidence and the cited sources), the sources, community count, reaction tests. */
+  verdict: string; sources: SourceRef[]; seen: number; tests: ReactionTest[]; testNote: string;
+};
+export type ReactionResult = {
+  checkId: string; previousLevel: 1 | 2 | 3; level: 1 | 2 | 3; label: string; kind: 'EVASIVE' | 'PRESSURE' | 'COOPERATIVE' | 'UNCLEAR';
+  verdict: string; newSignals: SignalView[]; mode: string;
 };
 export type RecoveryFacts = {
   amount: string; time: string; receiverAccount: string; receiverName: string; receiverBank: string; transactionId: string;
@@ -138,6 +156,8 @@ export const api = {
   },
   check: streamCheck,
   answer: (id: string, answers: Record<string, string>) => req<CheckResult>('POST', `/checks/${id}/answers`, { answers }),
+  /** "Thử phản ứng": the test message the user sent and the other person's reply. */
+  reaction: (id: string, test: string, reply: string) => req<ReactionResult>('POST', `/checks/${id}/reaction`, { test, reply }),
   recover: (body: { text: string; imageBase64?: string; imageType?: string }) => req<RecoveryCase>('POST', '/recover', body),
   evidenceZip: async (caseId: string) => {
     const res = await fetch(`/api/recover/${caseId}/evidence.zip`, { headers: { Authorization: `Bearer ${tokenStore.get()}` } });
@@ -155,6 +175,19 @@ export const api = {
   reportBatch: (items: { kind: ReportKind; value: string; bank?: string | null }[], source: 'form' | 'check' | 'chat') => req<SavedReport[]>('POST', '/reports/batch', { items, source }),
   reportUndo: (id: string) => req<{ removed: boolean }>('DELETE', `/reports/${id}`),
   myReports: () => req<SavedReport[]>('GET', '/reports/mine'),
+  /** Shares an anonymized account of a scam (only on the user's tap); Undo deletes it. */
+  shareCase: (text: string, source: 'golden' | 'check' | 'chat') => req<CaseView>('POST', '/cases', { text, source }),
+  undoCase: (id: string) => req<{ removed: boolean }>('DELETE', `/cases/${id}`),
+  admin: {
+    drafts: () => req<Card[]>('GET', '/admin/cards/drafts'),
+    draft: (body: { url?: string; text?: string }) => req<{ card: Card; possibleDuplicates: string[]; mode: string }>('POST', '/admin/cards/draft', body),
+    publish: (id: string) => req<Card>('POST', `/admin/cards/${id}/publish`),
+    research: () => req<ResearchRun[]>('GET', '/admin/research'),
+    runResearch: () => req<ResearchRun>('POST', '/admin/research/run'),
+    audit: () => req<{ total24h: number; blocked24h: number; recent: AuditEntry[] }>('GET', '/admin/audit'),
+    newCases: () => req<{ id: string; story: string; signals: string[]; at: string }[]>('GET', '/admin/cases/new'),
+    caseToDraft: (id: string) => req<{ card: Card; possibleDuplicates: string[] }>('POST', `/admin/cases/${id}/draft`),
+  },
   stats: () => req<AiStats>('GET', '/stats/ai'),
   guides: () => req<Guide[]>('GET', '/guides'),
   /** A lesson's quiz. Cached per lesson: the first call for a new card can take a while (Claude writes it), so screens prefetch. */
