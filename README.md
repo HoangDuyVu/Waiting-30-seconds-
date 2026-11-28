@@ -38,6 +38,70 @@ Tài khoản quản trị (duyệt thẻ chiêu trò): đăng ký bằng email t
 | Diễn tập | AI đóng vai kẻ lừa theo kịch bản đã công khai, cuối bài chỉ ra dấu hiệu |
 | Tài khoản | Lượt AI hôm nay, token tháng này, lịch sử (chỉ kết quả), báo số điện thoại/STK/link lừa (dán cả đoạn chat, Tofu tự tìm, tick chọn rồi báo; danh sách "Bạn đã báo" có hoàn tác), xóa dữ liệu, đăng xuất |
 
+## Ảnh chụp theo tình huống sử dụng
+
+Chụp tự động ở kích thước **iPhone 16 Pro Max** (440×956 điểm ảnh, độ nét x2), chế độ bộ dò dự phòng (chưa bật AI). Chụp lại: chạy backend và web, rồi `cd frontend; npm run screenshots` (dùng Edge hoặc Chrome có sẵn trên máy). Font: trên iPhone dùng SF Pro của máy; nơi khác dùng **Inter**, font mở gần SF Pro nhất.
+
+### 1. Lần đầu mở app
+
+Đăng nhập hoặc dùng thử không cần tài khoản, trả lời 5 câu để Tofu hiểu bạn, nhận hồ sơ "mức dễ bị nhắm".
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/01-dang-nhap.png" width="250" alt="Đăng nhập · slogan dạng logo"/><br/><sub>Đăng nhập · slogan dạng logo</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/02-lam-quen.png" width="250" alt="Làm quen 5 câu"/><br/><sub>Làm quen 5 câu</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/03-ho-so.png" width="250" alt="Hồ sơ và 3 chiêu dễ gặp"/><br/><sub>Hồ sơ và 3 chiêu dễ gặp</sub></td></tr></table>
+
+### 2. Trang chủ và nuôi Tofu
+
+Tofu lớn lên theo kinh nghiệm; bong bóng trên đầu nhắc bài hôm nay (x2 KN), chiêu mới, bài chưa đọc.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/04-trang-chu.png" width="250" alt="Trang chủ · Tofu · bài hôm nay"/><br/><sub>Trang chủ · Tofu · bài hôm nay</sub></td></tr></table>
+
+### 3. Nhận một tin nhắn lạ: hỏi Tofu
+
+Dán tin nhắn; agent điều tra chạy từng bước, hỏi thêm vài câu, rồi đưa kết luận trực tiếp kèm câu trích và nguồn cảnh báo chính thức.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/05-kiem-tra-hoi-do.png" width="250" alt="Agent hỏi thêm bằng nút"/><br/><sub>Agent hỏi thêm bằng nút</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/06-ket-qua.png" width="250" alt="Kết luận · câu trích · nguồn"/><br/><sub>Kết luận · câu trích · nguồn</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/07-thu-phan-ung.png" width="250" alt="Gợi ý câu thử phản ứng"/><br/><sub>Gợi ý câu thử phản ứng</sub></td></tr></table>
+
+### 4. Chưa chắc: thử phản ứng của họ
+
+Gửi câu thử, dán câu trả lời của họ; Tofu chỉ ra họ né tránh hay giục giã, trích nguyên văn, rồi tính lại mức.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/08-phan-ung.png" width="250" alt="Đánh giá phản ứng"/><br/><sub>Đánh giá phản ứng</sub></td></tr></table>
+
+### 5. Báo số, STK, link lừa ngay trong chat
+
+Nhắn như nói chuyện; agent tách từng mục, tự lưu, mỗi mục có nút hoàn tác.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/09-bao-so-lua.png" width="250" alt="Báo số lừa · hoàn tác"/><br/><sub>Báo số lừa · hoàn tác</sub></td></tr></table>
+
+### 6. Học chiêu mới
+
+Kho 23 thẻ đã kiểm chứng nguồn, nhãn "Đang nổi" theo số người gặp, câu thử phản ứng cho từng chiêu.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/10-chieu-moi.png" width="250" alt="Kho chiêu mới"/><br/><sub>Kho chiêu mới</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/11-chi-tiet-the.png" width="250" alt="Chi tiết một chiêu"/><br/><sub>Chi tiết một chiêu</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/12-nguon-va-cau-thu.png" width="250" alt="Câu thử và nguồn chính thức"/><br/><sub>Câu thử và nguồn chính thức</sub></td></tr></table>
+
+### 7. Đọc xong thì làm trắc nghiệm
+
+5 câu; sai thì giải thích ngay; xong được tích hoàn thành và KN cho Tofu.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/13-trac-nghiem.png" width="250" alt="Trắc nghiệm có giải thích"/><br/><sub>Trắc nghiệm có giải thích</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/14-ket-qua-trac-nghiem.png" width="250" alt="Điểm và KN"/><br/><sub>Điểm và KN</sub></td></tr></table>
+
+### 8. Lỡ chuyển tiền: Giờ vàng
+
+AI đọc lời kể, soạn sẵn câu nói với ngân hàng và đơn trình báo, 6 bước theo thứ tự.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/15-gio-vang.png" width="250" alt="Giờ vàng · câu nói với ngân hàng"/><br/><sub>Giờ vàng · câu nói với ngân hàng</sub></td></tr></table>
+
+### 9. Luyện phản xạ: diễn tập
+
+AI đóng vai kẻ lừa theo kịch bản đã được cảnh báo; từ chối hoặc đòi kiểm chứng thì thắng.
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/16-dien-tap.png" width="250" alt="Diễn tập với kẻ lừa giả lập"/><br/><sub>Diễn tập với kẻ lừa giả lập</sub></td></tr></table>
+
+### 10. Quản trị (chỉ admin)
+
+Duyệt thẻ nháp, chạy agent nghiên cứu, xem ca cộng đồng và nhật ký kiểm toán (lệnh bị chặn, công cụ bị từ chối).
+
+<table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/17-quan-tri-nhat-ky.png" width="250" alt="Nhật ký kiểm toán"/><br/><sub>Nhật ký kiểm toán</sub></td></tr></table>
+
 ## Sơ đồ kiến trúc
 
 ### 1. Toàn hệ thống
@@ -403,5 +467,6 @@ Xem [docs/DEPLOY-AWS.md](docs/DEPLOY-AWS.md).
 
 - Backend: Kotlin 2.4, Spring Boot 4.1 (Web MVC, Data JPA, Flyway, Security + JWT), H2/PostgreSQL, SDK Java chính thức của Anthropic (`anthropic-java`, `anthropic-java-bedrock`).
 - Frontend: React 19, TypeScript, Vite 8, Tailwind CSS 4, zustand, lucide-react.
+- Font: SF Pro của máy trên iPhone; Inter (SIL Open Font License) ở nơi khác; Baloo 2 (SIL OFL) cho slogan và số điểm.
 - Mèo Tofu: tài sản tự vẽ của đội (dự án Tofu Lingo). Icon kiểu MoMo: tự vẽ bằng SVG. Không dùng logo hay tài sản của MoMo.
 - Công cụ AI đã dùng khi làm bài: Claude Code (viết code, thiết kế giao diện); Claude (Anthropic API) trong sản phẩm.

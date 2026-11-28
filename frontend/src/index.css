@@ -23,7 +23,8 @@
   --color-info: #64748b;
   --color-info-soft: #eef1f5;
   --color-done: #1fa463;
-  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Roboto, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  /* iPhone and Mac: the system SF Pro. Elsewhere: Inter, the closest open font to SF Pro, with Vietnamese. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable", "Inter", Roboto, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
   --radius-card: 18px;
   --radius-sheet: 24px;
   --radius-btn: 14px;
@@ -43,6 +44,7 @@ body {
   color: var(--color-ink);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
@@ -54,7 +56,8 @@ body {
 
 /* ===== Phone frame: full screen on phones, a device frame on desktop for demos ===== */
 .phone { width: 100%; height: 100vh; height: 100dvh; }
-.screen { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--color-bg); }
+/* clip, not just hidden: a hidden box can still be scrolled by focus or scrollIntoView, which would slide screens and show the tab bar. */
+.screen { position: relative; width: 100%; height: 100%; overflow: hidden; overflow: clip; background: var(--color-bg); }
 .statusbar { display: none; }
 @media (min-width: 600px) {
   body { background: #e6e7ee; display: grid; place-items: center; min-height: 100%; }

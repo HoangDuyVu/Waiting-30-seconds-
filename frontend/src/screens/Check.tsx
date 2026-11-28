@@ -98,6 +98,7 @@ export function Check() {
     if (mode === 'busy') return;
     setChips([]);
     setText('');
+    if (taRef.current) taRef.current.style.height = ''; // shrink back after a long paste
     push(payload.preview ? { from: 'me', image: payload.preview, text: payload.text || undefined } : { from: 'me', text: payload.text });
     setMode('busy');
     push({ from: 'typing', label: payload.preview ? 'Đang đọc ảnh chụp màn hình' : 'Đang đọc tin nhắn' });
@@ -436,7 +437,6 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
               </ul>
             )}
             {r.sources.length > 0 && <div className="mb-2.5"><SourceList sources={r.sources} compact /></div>}
-            {r.seen > 0 && <p className="text-[12.5px] text-ink-2 mb-2">{r.seen} người dùng đã kể gặp chiêu này trong 30 ngày qua</p>}
             <button className="h-10 rounded-xl bg-brand-soft text-brand-ink font-semibold text-[14px] w-full" onClick={() => onDetail(r)}>Xem chi tiết</button>
           </div>
         </div>

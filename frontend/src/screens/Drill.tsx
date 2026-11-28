@@ -43,7 +43,8 @@ export function Drill() {
 
   const reply = (t: string) => { if (!t.trim() || busy) return; setText(''); run(() => api.replyDrill(d.id, t.trim())); };
   return (
-    <section className="view flow !p-0 overflow-hidden">
+    // A focused chat: it covers the tab bar like the Tofu chat, so the reply box and quick replies stay visible.
+    <section className="view flow over !p-0 overflow-hidden !z-40">
       <div className="chat-h">
         <button className="iconbtn flat" aria-label="Quay lại" onClick={() => setD(null)}><ArrowLeft size={20} /></button>
         <div className="flex-1 leading-tight"><b className="block text-[16px]">{d.title}</b><small className="text-[12.5px] text-danger font-semibold">Mô phỏng · kẻ lừa giả lập</small></div>
