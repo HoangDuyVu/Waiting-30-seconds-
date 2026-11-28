@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    # e.g. jdbc:postgresql://host:5432/dung30s
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}

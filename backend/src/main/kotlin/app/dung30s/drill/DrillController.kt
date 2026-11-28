@@ -1,0 +1,46 @@
+package app.dung30s.drill
+
+import app.dung30s.ai.DrillAgent
+import app.dung30s.ai.DrillView
+import app.dung30s.auth.currentUserId
+import app.dung30s.common.NotFound
+import app.dung30s.knowledge.ScamCardRepository
+import app.dung30s.usage.UsageMeter
+import app.dung30s.usage.UsageService
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+data class DrillStartRequest(val scenarioId: String)
+
+data class DrillReplyRequest(val text: String)
+
+@RestController
+@RequestMapping("/api/drills")
+class DrillController(private val agent: DrillAgent, private val usage: UsageService, private val cards: ScamCardRepository) {
+  @GetMapping("/scenarios")
+  fun scenarios() = agent.scenarios.map { mapOf("id" to it.id, "title" to it.title, "icon" to it.icon) }
+
+  @PostMapping
+  fun start(@RequestBody body: DrillStartRequest): DrillView {
+    val userId = currentUserId()
+    usage.ensureQuota(userId)
+    val meter = UsageMeter()
+    val view = agent.start(body.scenarioId, meter)
+    usage.record(userId, meter)
+    return view
+  }
+
+  @PostMapping("/{id}/reply")
+  fun reply(@PathVariable id: String, @RequestBody body: DrillReplyRequest): DrillView {
+    val userId = currentUserId()
+    val meter = UsageMeter()
+    val view = agent.reply(id, body.text, meter) ?: throw NotFound("Bài diễn tập đã hết hạn")
+    if (meter.calls.get() > 0) usage.record(userId, meter, countAction = false)
+    val scenario = agent.scenarios.first { it.id == view.scenarioId }
+    return view.debrief?.let { d -> view.copy(debrief = d.copy(verify = cards.findById(scenario.cardId).map { it.verify }.orElse(""))) } ?: view
+  }
+}

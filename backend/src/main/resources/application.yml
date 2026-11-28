@@ -1,0 +1,60 @@
+server:
+  port: ${PORT:8787}
+  # SSE: the investigation streams its steps, so the response must not be buffered.
+  compression:
+    enabled: false
+
+spring:
+  application:
+    name: dung30s
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./data/dung30s;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 10MB
+  mvc:
+    async:
+      request-timeout: 180s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  ai:
+    # auto = Claude when ANTHROPIC_API_KEY is set, otherwise the rule-based fallback ("mock").
+    provider: ${AI_PROVIDER:auto}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-opus-5-5}
+    # Investigation effort; advice and extraction run one level lower.
+    effort: ${AI_EFFORT:medium}
+    max-agent-steps: ${AI_MAX_STEPS:6}
+    # USD per million tokens, for the cost shown on the stats page. Claude Opus 5.5 list price.
+    input-price-per-mtok: ${AI_INPUT_PRICE:4.0}
+    output-price-per-mtok: ${AI_OUTPUT_PRICE:20.0}
+  auth:
+    jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+    token-days: 30
+    admin-emails: ${ADMIN_EMAILS:admin@dung30s.app}
+  quota:
+    guest-per-day: ${QUOTA_GUEST:3}
+    user-per-day: ${QUOTA_USER:20}
+    guests-per-ip-per-day: 20
+  cors-origins: ${CORS_ORIGINS:http://localhost:5180,http://127.0.0.1:5180}
+  curator:
+    # The card-curator agent may only read pages on these hosts.
+    allowed-hosts: ${CURATOR_HOSTS:bocongan.gov.vn,congan.com.vn,sbv.gov.vn,vnba.org.vn,chinhphu.vn,tienphong.vn,lsvn.vn,htv.vn,cafef.vn}

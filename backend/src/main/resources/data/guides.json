@@ -1,0 +1,111 @@
+[
+  {
+    "id": "g-gio-vang",
+    "title": "30 phút đầu sau khi lỡ chuyển tiền",
+    "icon": "siren",
+    "minutes": 2,
+    "summary": "Làm đúng thứ tự, càng sớm càng tốt.",
+    "sections": [
+      { "title": "Ngay lập tức", "points": [
+        "Ngừng chuyển thêm, kể cả khi họ hứa trả lại.",
+        "Gọi tổng đài ngân hàng hoặc ví của bạn (số in trên thẻ hoặc trong app chính thức), yêu cầu tạm khóa và tra soát giao dịch.",
+        "Báo ngân hàng số tài khoản đã nhận tiền."
+      ]},
+      { "title": "Trong ngày", "points": [
+        "Giữ toàn bộ tin nhắn, cuộc gọi, biên lai. Không xóa gì cả.",
+        "Đến công an phường, xã nơi bạn ở để trình báo, mang theo bằng chứng.",
+        "Kể cho người thân để có người cùng xử lý."
+      ]},
+      { "title": "Đừng", "points": [
+        "Trả phí cho bất kỳ ai hứa lấy lại tiền.",
+        "Tự liên lạc thương lượng với kẻ lừa."
+      ]}
+    ],
+    "quiz": [
+      { "q": "Vừa phát hiện bị lừa, việc nên làm đầu tiên là gì?", "options": ["Gọi tổng đài ngân hàng hoặc ví để khóa và tra soát", "Chuyển thêm theo yêu cầu để lấy lại tiền", "Chờ vài ngày xem họ có trả không", "Đăng bài lên mạng trước rồi tính"], "answer": 0, "why": "Gọi càng sớm, ngân hàng càng có cơ hội tạm giữ tiền ở tài khoản nhận." },
+      { "q": "Lấy số tổng đài ngân hàng ở đâu cho đúng?", "options": ["Mặt sau thẻ hoặc trong app chính thức", "Số trong tin nhắn kẻ lừa gửi", "Số ai đó bình luận trên mạng", "Số trong quảng cáo \"lấy lại tiền\""], "answer": 0, "why": "Số do người khác đưa có thể là số giả của chính kẻ lừa." },
+      { "q": "Kẻ lừa hứa hoàn tiền nếu bạn chuyển thêm \"phí\". Bạn làm gì?", "options": ["Không chuyển, đó là cách lừa thêm lần nữa", "Chuyển nếu phí nhỏ", "Chuyển một nửa để thử", "Vay bạn bè để chuyển cho nhanh"], "answer": 0, "why": "Đòi nộp thêm để lấy lại tiền là dấu hiệu lừa đảo rõ ràng." },
+      { "q": "Nên làm gì với tin nhắn, cuộc gọi với kẻ lừa?", "options": ["Giữ lại hết, chụp màn hình làm bằng chứng", "Xóa hết cho đỡ lo", "Chặn rồi xóa cuộc trò chuyện", "Chỉ giữ tin nhắn cuối"], "answer": 0, "why": "Bằng chứng đầy đủ giúp ngân hàng và công an xử lý nhanh hơn." },
+      { "q": "Nên trình báo ở đâu?", "options": ["Công an phường, xã nơi bạn ở", "Nhóm mạng xã hội \"hỗ trợ lấy lại tiền\"", "Người tự xưng công an gọi đến", "Không cần trình báo"], "answer": 0, "why": "Tự đến trụ sở công an, không làm việc qua người lạ gọi đến." }
+    ]
+  },
+  {
+    "id": "g-bang-chung",
+    "title": "Giữ bằng chứng đúng cách",
+    "icon": "folder",
+    "minutes": 2,
+    "summary": "Bằng chứng đủ thì trình báo nhanh hơn.",
+    "sections": [
+      { "title": "Cần giữ", "points": [
+        "Ảnh chụp màn hình cả cuộc trò chuyện, thấy rõ tên, số điện thoại, thời gian.",
+        "Biên lai chuyển khoản: số tài khoản, tên người nhận, số tiền, mã giao dịch.",
+        "Đường link, tên tài khoản mạng xã hội, số điện thoại đã gọi.",
+        "Diễn biến ghi theo thứ tự thời gian."
+      ]},
+      { "title": "Cách giữ", "points": [
+        "Không xóa tin nhắn, không gỡ ứng dụng đã dùng.",
+        "Lưu thêm một bản ở máy khác hoặc trên đám mây.",
+        "Dùng mục Giờ vàng trong app để gom thành gói .zip."
+      ]}
+    ],
+    "quiz": [
+      { "q": "Ảnh chụp màn hình cần thấy rõ gì?", "options": ["Tên, số điện thoại và thời gian", "Chỉ cần ảnh đại diện", "Chỉ cần tin nhắn cuối", "Không cần, kể lại là đủ"], "answer": 0, "why": "Thời gian và danh tính người gửi giúp xác minh vụ việc." },
+      { "q": "Trên biên lai, thông tin nào quan trọng?", "options": ["Số tài khoản, tên người nhận, số tiền, mã giao dịch", "Màu giao diện app", "Hình nền điện thoại", "Mức pin lúc chuyển"], "answer": 0, "why": "Ngân hàng tra soát dựa trên mã giao dịch và tài khoản nhận." },
+      { "q": "Có nên xóa app hoặc cuộc chat kẻ lừa đã dùng?", "options": ["Không, giữ nguyên để làm bằng chứng", "Có, cho an toàn", "Xóa rồi cài lại", "Chỉ xóa ảnh"], "answer": 0, "why": "Xóa đi là mất bằng chứng." },
+      { "q": "Vì sao nên lưu thêm một bản ở nơi khác?", "options": ["Phòng khi mất máy hoặc xóa nhầm", "Để gửi cho kẻ lừa xem", "Để đăng lên mạng ngay", "Không cần thiết"], "answer": 0, "why": "Một bản dự phòng giữ bằng chứng an toàn." },
+      { "q": "Ghi diễn biến thế nào cho dễ trình báo?", "options": ["Theo thứ tự thời gian, từ lần liên lạc đầu", "Chỉ ghi số tiền mất", "Ghi theo trí nhớ, lộn xộn cũng được", "Để công an tự đoán"], "answer": 0, "why": "Một dòng thời gian rõ ràng giúp người xử lý nắm vụ việc nhanh." }
+    ]
+  },
+  {
+    "id": "g-lua-lan-hai",
+    "title": "Cẩn thận bị lừa lần hai",
+    "icon": "alert",
+    "minutes": 2,
+    "summary": "Người vừa mất tiền là mục tiêu tiếp theo.",
+    "sections": [
+      { "title": "Chiêu hay gặp", "points": [
+        "Nhận \"lấy lại tiền bị lừa\", đòi phí trước.",
+        "Giả công an, luật sư, ngân hàng gọi đến hứa hoàn tiền.",
+        "Nhóm mạng xã hội \"hỗ trợ nạn nhân\" xin thông tin tài khoản."
+      ]},
+      { "title": "Nhớ", "points": [
+        "Ai bắt nộp phí trước để lấy lại tiền đều là dấu hiệu lừa.",
+        "Công an không thu phí và không gọi điện đòi tiền để hoàn tiền cho bạn.",
+        "Không đưa OTP, mật khẩu cho bất kỳ ai."
+      ]}
+    ],
+    "quiz": [
+      { "q": "Có người nhắn: \"Lấy lại tiền bị lừa, phí 10%\". Đây là gì?", "options": ["Dấu hiệu lừa lần hai", "Dịch vụ của công an", "Cách nhanh nhất để lấy lại tiền", "Ngân hàng hỗ trợ"], "answer": 0, "why": "Đòi phí trước để lấy lại tiền là chiêu lừa người vừa mất tiền." },
+      { "q": "Người tự xưng công an gọi, bảo nộp phí để hoàn tiền. Bạn làm gì?", "options": ["Cúp máy, tự đến trụ sở công an", "Nộp phí cho nhanh", "Gửi ảnh căn cước để họ xác minh", "Hỏi số tài khoản để chuyển"], "answer": 0, "why": "Công an không thu phí qua điện thoại." },
+      { "q": "Nhóm \"hỗ trợ nạn nhân\" xin mật khẩu ngân hàng. Bạn làm gì?", "options": ["Không đưa và rời nhóm", "Đưa để họ kiểm tra", "Đưa OTP thay cho mật khẩu", "Đưa nếu nhóm đông thành viên"], "answer": 0, "why": "Có mật khẩu hoặc OTP là họ lấy được tiền còn lại." },
+      { "q": "Vì sao người vừa bị lừa dễ bị lừa tiếp?", "options": ["Đang hoảng và muốn lấy lại tiền gấp", "Vì đã quen kẻ lừa", "Vì ngân hàng chia sẻ thông tin", "Vì đã đổi số điện thoại"], "answer": 0, "why": "Kẻ lừa nhắm vào lúc bạn hoảng và nóng ruột." },
+      { "q": "Câu nào đúng?", "options": ["Công an không thu phí để lấy lại tiền", "Nộp phí càng sớm càng được ưu tiên", "Hacker lấy lại được tiền nếu trả đủ phí", "Luật sư online cần OTP để làm hồ sơ"], "answer": 0, "why": "Mọi lời hứa lấy lại tiền kèm phí trước đều nên coi là lừa đảo." }
+    ]
+  },
+  {
+    "id": "g-lo-dua-otp",
+    "title": "Lỡ đưa OTP, mật khẩu hoặc cài app lạ",
+    "icon": "lock",
+    "minutes": 2,
+    "summary": "Khóa trước, đổi mật khẩu sau.",
+    "sections": [
+      { "title": "Ngay lập tức", "points": [
+        "Gọi tổng đài ngân hàng hoặc ví để khóa tài khoản, khóa thẻ.",
+        "Đổi mật khẩu ngân hàng, ví, email bằng một máy khác chưa cài app lạ.",
+        "Đăng xuất khỏi các thiết bị lạ, bật lại xác thực hai lớp."
+      ]},
+      { "title": "Nếu đã cài app lạ", "points": [
+        "Bật chế độ máy bay để ngắt mạng.",
+        "Gỡ app lạ. Không gỡ được thì mang máy ra cửa hàng uy tín để cài lại.",
+        "Kiểm tra quyền trợ năng và quyền chia sẻ màn hình, tắt những gì lạ."
+      ]}
+    ],
+    "quiz": [
+      { "q": "Lỡ đọc OTP cho người lạ. Việc đầu tiên là gì?", "options": ["Gọi ngân hàng hoặc ví để khóa tài khoản", "Chờ xem có mất tiền không", "Gọi lại người lạ xin hủy", "Xóa tin nhắn OTP"], "answer": 0, "why": "Có OTP là họ có thể giao dịch ngay, phải khóa trước." },
+      { "q": "Nên đổi mật khẩu bằng máy nào?", "options": ["Một máy khác chưa cài app lạ", "Chính máy đã cài app lạ", "Máy của người vừa gọi", "Không cần đổi"], "answer": 0, "why": "App lạ có thể đọc được mật khẩu mới gõ trên máy đó." },
+      { "q": "Lỡ cài app qua link lạ. Làm gì trước?", "options": ["Bật chế độ máy bay để ngắt mạng", "Mở app ra xem thử", "Cấp thêm quyền cho app", "Gửi link cho bạn bè hỏi"], "answer": 0, "why": "Ngắt mạng để app không gửi dữ liệu hay điều khiển máy." },
+      { "q": "App lạ hay xin quyền nào để điều khiển máy?", "options": ["Trợ năng, chia sẻ màn hình", "Đèn pin", "Đồng hồ báo thức", "Lịch"], "answer": 0, "why": "Hai quyền này cho phép xem và bấm thay bạn." },
+      { "q": "Còn email và mạng xã hội thì sao?", "options": ["Đổi mật khẩu, đăng xuất thiết bị lạ", "Giữ nguyên vì không liên quan", "Xóa tài khoản ngay", "Đăng mật khẩu mới lên mạng"], "answer": 0, "why": "Kẻ lừa có thể dùng email để đặt lại mật khẩu ví, ngân hàng." }
+    ]
+  }
+]

@@ -1,0 +1,51 @@
+package app.dung30s.history
+
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.stereotype.Service
+import java.time.Instant
+import java.util.UUID
+
+/** The outcome of a check or a Giờ vàng case. Never the message itself. */
+@Entity
+@Table(name = "check_records")
+class CheckRecord(
+  @Id val id: UUID = UUID.randomUUID(),
+  @Column(name = "user_id") val userId: UUID,
+  val kind: String,
+  @Column(name = "risk_level") val level: Int,
+  val score: Int,
+  @Column(name = "signal_codes") val signalCodes: String,
+  @Column(name = "card_id") val cardId: String?,
+  val title: String,
+  @Column(name = "input_tokens") val inputTokens: Long,
+  @Column(name = "output_tokens") val outputTokens: Long,
+  @Column(name = "created_at") val createdAt: Instant = Instant.now(),
+)
+
+interface CheckRecordRepository : JpaRepository<CheckRecord, UUID> {
+  fun findTop20ByUserIdOrderByCreatedAtDesc(userId: UUID): List<CheckRecord>
+
+  fun deleteByUserId(userId: UUID)
+
+  fun findByKind(kind: String): List<CheckRecord>
+}
+
+data class HistoryItem(val id: UUID, val kind: String, val level: Int, val title: String, val signals: List<String>, val at: Instant)
+
+@Service
+class HistoryService(private val repo: CheckRecordRepository) {
+  fun recent(userId: UUID): List<HistoryItem> = repo.findTop20ByUserIdOrderByCreatedAtDesc(userId).map {
+    HistoryItem(it.id, it.kind, it.level, it.title, it.signalCodes.split(',').filter(String::isNotBlank), it.createdAt)
+  }
+
+  /** For the agent's user-context tool: what this user ran into before. */
+  fun summary(userId: UUID): String {
+    val items = recent(userId).take(5)
+    if (items.isEmpty()) return "Chưa có lần kiểm tra nào trước đây."
+    return items.joinToString("\n") { "- ${it.title}: mức ${it.level}, dấu hiệu ${it.signals.joinToString().ifEmpty { "không" }}" }
+  }
+}
