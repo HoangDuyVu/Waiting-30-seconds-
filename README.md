@@ -38,6 +38,263 @@ Tài khoản quản trị (duyệt thẻ chiêu trò): đăng ký bằng email t
 | Diễn tập | AI đóng vai kẻ lừa theo kịch bản đã công khai, cuối bài chỉ ra dấu hiệu |
 | Tài khoản | Lượt AI hôm nay, token tháng này, lịch sử (chỉ kết quả), báo số điện thoại/STK/link lừa (dán cả đoạn chat, Tofu tự tìm, tick chọn rồi báo; danh sách "Bạn đã báo" có hoàn tác), xóa dữ liệu, đăng xuất |
 
+## Sơ đồ kiến trúc
+
+### 1. Toàn hệ thống
+
+```mermaid
+flowchart TB
+  U(["Người dùng<br/>trên điện thoại"]) --> FE["Web app<br/>React 19 + Tailwind 4<br/>Vite, PWA"]
+  FE -- "REST + SSE /api" --> SEC["Spring Boot 4 · Kotlin<br/>JWT · RBAC · InputGuard"]
+  SEC --> SVC["Dịch vụ<br/>kiểm tra · báo cáo · bài học<br/>Tofu · Giờ vàng · diễn tập"]
+  SVC --> AG["10 agent AI"]
+  SCH(["Lịch 6h sáng"]) --> AG
+  AG --> GW["ClaudeGateway<br/>quy tắc an toàn chung<br/>cache prompt · đếm token"]
+  GW --> CL["Claude Opus 5.5<br/>Anthropic API hoặc Bedrock"]
+  CL -. "web search<br/>chỉ trang được phép" .-> WEB["Trang chính thức<br/>và báo chí"]
+  AG --> RAG["RAG · CardRetriever<br/>BM25 tiếng Việt"]
+  RAG --> DB[("H2 / PostgreSQL<br/>Flyway V1–V6")]
+  SVC --> DB
+  SVC --> AUD["Nhật ký kiểm toán"]
+```
+
+Không có API key hoặc model lỗi: mọi agent tự chuyển sang **đường dự phòng theo luật**, app vẫn chạy đủ luồng.
+
+### 2. Cấu trúc web (màn hình)
+
+Lần đầu mở app: **Đăng nhập hoặc dùng thử → làm quen 5 câu → hồ sơ "mức dễ bị nhắm"**, rồi vào 5 tab:
+
+```mermaid
+flowchart LR
+  H["Trang chủ<br/>Tofu thú nuôi<br/>bài hôm nay x2"]
+  F["Chiêu mới<br/>kho 23 thẻ · tìm kiếm"]
+  C["Kiểm tra<br/>chat với Tofu"]
+  G["Giờ vàng<br/>6 bước"]
+  D["Diễn tập<br/>AI đóng vai kẻ lừa"]
+  H --> LB["Lỡ bị lừa<br/>4 bài hướng dẫn"]
+  H --> ACC["Tài khoản<br/>lượt AI · báo cáo<br/>xóa dữ liệu"]
+  ACC --> ADM["Quản trị · chỉ admin<br/>nháp · nghiên cứu · nhật ký"]
+  F --> CD["Chi tiết thẻ<br/>nguồn · câu thử"]
+  CD --> QZ["Trắc nghiệm 5 câu"]
+  LB --> QZ
+  QZ --> PET["KN · Tofu lớn lên"]
+  C --> RES["Kết quả · câu trích · nguồn<br/>thử phản ứng"]
+  C --> RP["Báo số lừa<br/>có hoàn tác"]
+  C --> SH["Chia sẻ ẩn danh"]
+  G --> SH
+  G --> ZIP["Gói chứng cứ .zip<br/>đơn trình báo nháp"]
+```
+
+Mã nguồn:
+
+| Thư mục | Nội dung |
+|---|---|
+| `frontend/src/screens` | 5 tab và các màn con (Login, Onboarding, Home, Feed, Check, Result, Golden, Drill, Account) |
+| `frontend/src/components` | Tofu và thú nuôi, icon kiểu MoMo, bài học và trắc nghiệm, báo cáo, dẫn chứng |
+| `backend/.../ai` | 10 agent, `ClaudeGateway`, `Prompts` |
+| `backend/.../security` | `Guard`, `InputGuard`, `Rbac`, `AgentPolicy`, `AuditService`, `StartupChecks` |
+| `backend/.../risk` | bảng dấu hiệu A/B/C, bộ dò theo luật, kiểm tra link, chấm điểm |
+| `backend/.../knowledge` | thẻ chiêu trò, RAG, báo cáo cộng đồng, ca thực tế |
+| `backend/.../check`, `learn`, `pet`, `report`, `recover`, `drill` | dịch vụ và API cho từng tính năng |
+
+### 3. Một tin nhắn đi qua agent như thế nào
+
+```mermaid
+flowchart TB
+  IN["Tin nhắn hoặc ảnh<br/>người dùng gửi"] --> G1{"InputGuard<br/>SQL? dữ liệu người khác?<br/>dò bí mật?"}
+  G1 -- "có" --> RF["Tofu từ chối lịch sự<br/>ghi nhật ký · không gọi AI"]
+  G1 -- "không" --> G2["Bọc trong thẻ dữ liệu<br/>vô hiệu thẻ giả · đánh dấu câu chen lệnh"]
+  G2 --> AG["Agent tự chọn công cụ<br/>trong danh sách được cấp"]
+  AG --> POL{"AgentPolicy<br/>công cụ có trong quyền?"}
+  POL -- "không" --> DENY["Từ chối · ghi nhật ký"]
+  DENY --> AG
+  POL -- "có" --> TOOL["Công cụ chạy bằng code<br/>chỉ đọc dữ liệu"]
+  TOOL --> AG
+  AG --> EV["Bằng chứng<br/>mã dấu hiệu + câu trích"]
+  EV --> QV{"Câu trích có thật<br/>trong tin nhắn?"}
+  QV -- "không" --> DROP["Loại"]
+  QV -- "có" --> SC["RiskScorer<br/>tính mức bằng luật A/B/C"]
+  SC --> NET["Lưới an toàn<br/>dấu hiệu nặng từ luật không bị bỏ"]
+  NET --> MATCH{"RAG khớp rõ<br/>một thẻ?"}
+  MATCH -- "có" --> OUT1["Kết luận nêu tên chiêu<br/>+ nguồn chính thức + câu thử"]
+  MATCH -- "không" --> OUT2["Kết luận chỉ nêu dấu hiệu<br/>+ câu thử chung"]
+```
+
+### 4. Agent điều tra (kiểm tra tin nhắn)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Người dùng
+  participant FE as Chat Tofu
+  participant CS as Dịch vụ<br/>kiểm tra
+  participant IA as Agent<br/>điều tra
+  participant C as Claude
+  participant T as Công cụ<br/>chạy bằng code
+  U->>FE: dán tin nhắn hoặc ảnh
+  FE->>CS: POST /api/checks · SSE
+  CS->>CS: InputGuard<br/>hạn mức trong ngày
+  CS->>IA: điều tra
+  loop tối đa 6 lượt
+    IA->>C: tin nhắn đã bọc<br/>+ 8 công cụ
+    C-->>IA: chọn công cụ
+    IA->>T: AgentPolicy<br/>kiểm tra rồi chạy
+    T-->>IA: kết quả
+    IA-->>FE: từng bước<br/>hiện trong chat
+  end
+  IA-->>CS: bằng chứng · thẻ<br/>câu hỏi dò
+  CS-->>FE: hỏi tối đa 3 câu dò
+  U->>FE: trả lời bằng nút
+  FE->>CS: POST /answers
+  CS->>CS: RiskScorer<br/>lưới an toàn · khớp rõ
+  CS->>C: agent lời khuyên
+  CS-->>FE: kết luận · câu trích<br/>nguồn · câu thử
+  U->>FE: dán câu trả lời<br/>của người kia
+  FE->>CS: POST /reaction
+  CS->>C: agent đánh giá<br/>phản ứng
+  CS-->>FE: mức mới<br/>câu trích từ câu trả lời
+```
+
+8 công cụ của agent điều tra: chép chữ trong ảnh, quét dấu hiệu, tìm thẻ chiêu trò (RAG), kiểm tra link, tra báo cáo cộng đồng, xem hồ sơ người dùng, ghi bằng chứng, kết thúc điều tra. Chi tiết ở mục **Phần AI** bên dưới.
+
+### 5. Các agent và quyền của từng agent
+
+```mermaid
+flowchart LR
+  subgraph TRG ["Khi nào chạy"]
+    t1["Kiểm tra tin nhắn"]
+    t2["Dán câu trả lời của họ"]
+    t3["Nhắn báo số lừa"]
+    t4["Lỡ bị lừa · Giờ vàng"]
+    t5["Bấm chia sẻ ẩn danh"]
+    t6["Đọc xong bài"]
+    t7["Diễn tập"]
+    t8["6h sáng · admin bấm chạy"]
+    t9["Admin dán bài cảnh báo"]
+  end
+  subgraph AGS ["Agent"]
+    a1["Điều tra<br/>+ Lời khuyên"]
+    a2["Đánh giá phản ứng"]
+    a3["Nhận báo cáo"]
+    a4["Giờ vàng"]
+    a5["Ca thực tế"]
+    a6["Soạn trắc nghiệm"]
+    a7["Đóng vai kẻ lừa"]
+    a8["Nghiên cứu"]
+    a9["Biên tập thẻ"]
+  end
+  subgraph OUT ["Được phép làm"]
+    o1["Đọc RAG · hồ sơ của chính người dùng<br/>· báo cáo cộng đồng · ghi bằng chứng"]
+    o2["Chỉ trả về đánh giá · code tính mức"]
+    o3["Lưu báo cáo của chính người dùng<br/>có hoàn tác"]
+    o4["Chỉ trích thông tin · kịch bản do code soạn"]
+    o5["Lưu ca đã ẩn danh"]
+    o6["Đọc thẻ · câu hỏi được lưu dùng chung"]
+    o7["Chỉ hội thoại · không đưa số thật"]
+    o8["Tìm web trang được phép<br/>→ tạo thẻ nháp"]
+    o9["Đọc trang được phép<br/>→ tạo thẻ nháp"]
+  end
+  t1 --> a1 --> o1
+  t2 --> a2 --> o2
+  t3 --> a3 --> o3
+  t4 --> a4 --> o4
+  t5 --> a5 --> o5
+  t6 --> a6 --> o6
+  t7 --> a7 --> o7
+  t8 --> a8 --> o8
+  t9 --> a9 --> o9
+  o8 --> PUB{{"Người duyệt đăng thẻ<br/>không agent nào được đăng"}}
+  o9 --> PUB
+```
+
+### 6. Từng agent
+
+**Nhận báo cáo** (`ReportAgent`): người dùng chỉ cần nhắn trong chat.
+
+```mermaid
+flowchart TB
+  M["Tin nhắn trong chat"] --> I{"Luật đoán<br/>đây là lời báo?"}
+  I -- "không" --> CHK["Kiểm tra tin nhắn<br/>như bình thường"]
+  I -- "có" --> X["Claude trích SĐT · STK + ngân hàng · link<br/>phân biệt của kẻ lừa với của người dùng"]
+  X --> V{"Có thật trong tin nhắn<br/>và đúng định dạng?"}
+  V -- "không" --> D["Loại"]
+  V -- "có" --> S["Lưu báo cáo<br/>giới hạn mỗi ngày theo vai trò"]
+  S --> UN["Thẻ đã lưu<br/>nút Hoàn tác từng mục"]
+```
+
+**Đánh giá phản ứng** (`ReactionJudge`): thử trước khi kết luận.
+
+```mermaid
+flowchart TB
+  T["Câu thử<br/>VD: gặp trực tiếp, COD,<br/>gọi lại tổng đài"] --> R["Câu trả lời<br/>của người kia"]
+  R --> J["Claude phân loại<br/>né tránh · giục giã · hợp tác<br/>+ câu trích"]
+  J --> V{"Câu trích có thật?"}
+  V -- "có" --> SIG["B9 né kiểm chứng<br/>B1 giục gấp · A6 giữ bí mật"]
+  SIG --> SC["RiskScorer tính lại mức"]
+  J -- "hợp tác, không dấu hiệu mới" --> LOW{"Đã từng có<br/>dấu hiệu nặng?"}
+  LOW -- "chưa" --> DOWN["Hạ một mức"]
+  LOW -- "rồi" --> KEEP["Giữ nguyên"]
+```
+
+**Soạn trắc nghiệm** (`QuizAgent`) và **ca thực tế** (`CaseAgent`):
+
+```mermaid
+flowchart TB
+  subgraph QZ ["Soạn trắc nghiệm"]
+    direction TB
+    q1["Thẻ chiêu trò"] --> q2["Claude soạn 5 câu<br/>mỗi câu kèm dẫn chứng"]
+    q2 --> q3{"Dẫn chứng có trong bài?<br/>4 lựa chọn khác nhau?"}
+    q3 -- "thiếu" --> q4["Bù bằng câu soạn theo mẫu<br/>đáp án lấy từ chính thẻ"]
+    q3 -- "đủ" --> q5["Trộn đáp án · lưu dùng chung"]
+    q4 --> q5
+  end
+  subgraph CA ["Ca thực tế"]
+    direction TB
+    c1["Lời kể người dùng<br/>bấm chia sẻ"] --> c2["Code bỏ số · link · email · tên"]
+    c2 --> c3["Claude viết lại 2–4 câu"]
+    c3 --> c4["Code ẩn danh lần nữa<br/>bỏ câu chen lệnh"]
+    c4 --> c5{"RAG khớp rõ thẻ nào?"}
+    c5 -- "có" --> c6["Đếm vào N người gặp<br/>nhãn Đang nổi"]
+    c5 -- "không" --> c7["Chiêu mới chờ đội duyệt"]
+  end
+```
+
+**Nghiên cứu** (`ResearchAgent`) và **biên tập thẻ** (`CardCuratorAgent`): tri thức mới luôn qua người duyệt.
+
+```mermaid
+flowchart TB
+  S(["6h sáng hoặc admin bấm chạy"]) --> CAP{"Còn lượt chạy<br/>trong ngày?"}
+  CAP -- "hết" --> SKIP["Bỏ qua"]
+  CAP -- "còn" --> WS["Claude web search<br/>chỉ trên trang được phép"]
+  WS --> PICK["Chọn bài có chiêu mới<br/>bỏ chiêu đã có trong kho"]
+  PICK --> CUR["Biên tập thẻ<br/>đọc bài · Claude lập thẻ<br/>báo thẻ có thể trùng"]
+  ADM["Admin dán link hoặc nội dung"] --> CUR
+  CASES["Ca thực tế chưa khớp thẻ"] --> CUR
+  CUR --> DRAFT["Thẻ nháp"]
+  DRAFT --> HUMAN{{"Người duyệt đăng"}}
+  HUMAN --> KB["Kho thẻ · RAG cập nhật"]
+```
+
+**Giờ vàng** (`GoldenHourAgent`) và **đóng vai kẻ lừa** (`DrillAgent`):
+
+```mermaid
+flowchart TB
+  subgraph GH ["Giờ vàng"]
+    direction TB
+    g1["Lời kể · ảnh biên lai"] --> g2["Claude trích thông tin<br/>số tiền · giờ · tài khoản nhận"]
+    g2 --> g3["Code điền mẫu<br/>câu nói với ngân hàng · đơn trình báo"]
+    g3 --> g4["6 bước · gói chứng cứ .zip"]
+  end
+  subgraph DR ["Diễn tập"]
+    direction TB
+    d1["Chọn kịch bản<br/>đã được cảnh báo công khai"] --> d2["Claude đóng vai kẻ lừa<br/>không đưa số, link thật"]
+    d2 --> d3{"Người dùng từ chối<br/>hoặc đòi kiểm chứng?"}
+    d3 -- "có" --> d4["Kẻ lừa bỏ cuộc"]
+    d3 -- "chưa" --> d2
+    d4 --> d5["Nhận xét bằng bộ dò theo luật"]
+  end
+```
+
 ## Phần AI (điểm chính)
 
 Chi tiết: [docs/KE-HOACH-CODE.md](docs/KE-HOACH-CODE.md).
