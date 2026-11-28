@@ -1,0 +1,20 @@
+# Backend
+backend/build/
+backend/.gradle/
+backend/data/
+backend/src/main/resources/static/
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+# Secrets
+.env
+*.env
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+.claude/settings.local.json
+backend/.kotlin/
+frontend/*.tsbuildinfo
+*.log
