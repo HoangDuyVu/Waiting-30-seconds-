@@ -60,7 +60,7 @@ class QuizAgent(private val claude: ClaudeGateway) {
 
   private fun ask(card: ScamCard, meter: UsageMeter): List<QuizQuestion> {
     val lesson = lessonText(card)
-    val params = claude.base(Prompts.quizWriter, 4000, claude.effort("low"), schema)
+    val params = claude.base(Prompts.quizWriter, 4000, claude.effort("low"), schema, ClaudeGateway.Tier.FAST)
       .addUserMessage(Guard.wrap("bai", lesson))
       .build()
     val out = Json.read<Map<String, List<Map<String, Any?>>>>(claude.text(claude.create(params, meter)))

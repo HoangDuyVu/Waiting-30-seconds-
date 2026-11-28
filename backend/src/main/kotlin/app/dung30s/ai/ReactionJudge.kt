@@ -54,7 +54,7 @@ class ReactionJudge(private val claude: ClaudeGateway) {
           append(Guard.wrap("cau_tra_loi_cua_ho", reply.take(3000)))
           append(Guard.injectionNote(Guard.inspect(reply)))
         }
-        val out = Json.read<Map<String, Any?>>(claude.text(claude.create(claude.base(Prompts.reactionJudge, 1500, claude.effort("low"), schema).addUserMessage(prompt).build(), meter)))
+        val out = Json.read<Map<String, Any?>>(claude.text(claude.create(claude.base(Prompts.reactionJudge, 1500, claude.effort("low"), schema, ClaudeGateway.Tier.FAST).addUserMessage(prompt).build(), meter)))
         val kind = runCatching { ReactionKind.valueOf(out["phan_ung"] as String) }.getOrDefault(ReactionKind.UNCLEAR)
         val ev = (out["dau_hieu"] as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> }.mapNotNull { m ->
           val code = m["ma"] as? String ?: return@mapNotNull null
@@ -121,10 +121,10 @@ class ReactionJudge(private val claude: ClaudeGateway) {
         else -> ReactionKind.UNCLEAR
       }
       val explanation = when (kind) {
-        ReactionKind.EVASIVE -> "Họ né kiểm chứng. Người thật thường đồng ý ngay khi được hỏi như vậy."
-        ReactionKind.PRESSURE -> "Họ giục giã hoặc đe dọa thêm thay vì trả lời câu kiểm chứng."
-        ReactionKind.COOPERATIVE -> "Họ đồng ý kiểm chứng. Vẫn chỉ chuyển tiền sau khi tự xác minh qua kênh chính thức."
-        ReactionKind.UNCLEAR -> "Câu trả lời chưa cho thấy rõ. Hãy hỏi thẳng lại câu kiểm chứng."
+        ReactionKind.EVASIVE -> "Họ né kiểm chứng. Người thật thường đồng ý ngay."
+        ReactionKind.PRESSURE -> "Họ giục, dọa thêm thay vì trả lời."
+        ReactionKind.COOPERATIVE -> "Họ đồng ý kiểm chứng. Vẫn tự xác minh trước khi chuyển."
+        ReactionKind.UNCLEAR -> "Chưa rõ. Hỏi lại thẳng câu kiểm chứng."
       }
       return Reaction(kind, ev.distinctBy { it.code }, explanation, "rules")
     }

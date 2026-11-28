@@ -51,7 +51,7 @@ class ReactionTest {
 
   @Test fun `verdict is direct and never calls a message safe`() {
     val v = Verdicts.of(RiskResult(1, 0, emptyList(), emptyList()), emptyList(), null, 0)
-    assertTrue("chưa đủ để nói là an toàn" in v, v)
+    assertTrue("chưa thể nói là an toàn" in v, v)
     assertEquals(3, Verdicts.tests(null, listOf("B5", "B2")).size)
   }
 }

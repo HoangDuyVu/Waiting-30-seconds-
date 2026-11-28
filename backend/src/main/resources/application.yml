@@ -7,6 +7,9 @@ server:
 spring:
   application:
     name: dung30s
+  config:
+    # Local secrets: backend/.env (KEY=value lines, git-ignored), e.g. ANTHROPIC_API_KEY. Real env vars win.
+    import: optional:file:.env[.properties]
   threads:
     virtual:
       enabled: true
@@ -39,13 +42,16 @@ app:
     # auto = Claude when ANTHROPIC_API_KEY is set, otherwise the rule-based fallback ("mock").
     provider: ${AI_PROVIDER:auto}
     api-key: ${ANTHROPIC_API_KEY:}
-    model: ${AI_MODEL:claude-opus-5-5}
+    model: ${AI_MODEL:claude-sonnet-5-5}
+    # Light agents: extraction, classification, short writing. Haiku is 20x cheaper than Sonnet.
+    fast-model: ${AI_MODEL_FAST:claude-haiku-5-5}
+    research-model: ${AI_MODEL_RESEARCH:}
     # Investigation effort; advice and extraction run one level lower.
     effort: ${AI_EFFORT:medium}
     max-agent-steps: ${AI_MAX_STEPS:6}
-    # USD per million tokens, for the cost shown on the stats page. Claude Opus 5.5 list price.
-    input-price-per-mtok: ${AI_INPUT_PRICE:4.0}
-    output-price-per-mtok: ${AI_OUTPUT_PRICE:20.0}
+    # USD per million tokens, for the cost shown on the stats page. Fallback for a model not in ClaudeGateway.PRICES (Sonnet 5.5 list price).
+    input-price-per-mtok: ${AI_INPUT_PRICE:2.0}
+    output-price-per-mtok: ${AI_OUTPUT_PRICE:10.0}
   auth:
     jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     token-days: 30
@@ -67,3 +73,13 @@ app:
     max-searches: ${RESEARCH_MAX_SEARCHES:5}
     max-drafts: ${RESEARCH_MAX_DRAFTS:3}
     max-runs-per-day: ${RESEARCH_MAX_RUNS:3}
+  chat:
+    # One message: at most this many characters and screenshots. One session: at most max-turns messages.
+    max-chars: ${CHAT_MAX_CHARS:1000}
+    max-images: ${CHAT_MAX_IMAGES:3}
+    max-image-kb: ${CHAT_MAX_IMAGE_KB:2048}
+    max-turns: ${CHAT_MAX_TURNS:20}
+    # Session memory: the last context-turns messages as notes, older ones merged; never more than context-chars.
+    context-turns: ${CHAT_CONTEXT_TURNS:3}
+    context-chars: ${CHAT_CONTEXT_CHARS:800}
+    session-minutes: ${CHAT_SESSION_MINUTES:60}

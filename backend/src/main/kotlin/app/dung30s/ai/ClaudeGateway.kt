@@ -41,8 +41,31 @@ class ClaudeGateway(private val props: AppProperties) {
     else -> props.ai.apiKey.isNotBlank() || !System.getenv("ANTHROPIC_API_KEY").isNullOrBlank()
   }
 
+  /** Which model an agent runs on. MAIN: the investigation agent. FAST: light agents. RESEARCH: research and curation. */
+  enum class Tier { MAIN, FAST, RESEARCH }
+
+  private fun id(m: String) = if (bedrock && !m.startsWith("anthropic.")) "anthropic.$m" else m
+
   /** Bedrock model ids carry an "anthropic." prefix. */
-  val model: String = if (bedrock && !props.ai.model.startsWith("anthropic.")) "anthropic." + props.ai.model else props.ai.model
+  val model: String = id(props.ai.model)
+  val fastModel: String = id(props.ai.fastModel.ifBlank { props.ai.model })
+  val researchModel: String = id(props.ai.researchModel.ifBlank { props.ai.model })
+
+  fun modelFor(tier: Tier) = when (tier) { Tier.MAIN -> model; Tier.FAST -> fastModel; Tier.RESEARCH -> researchModel }
+
+  companion object {
+    /**
+     * USD per million tokens: input, output, cache read (from the official model list). Cache writes cost 1.25x input.
+     * Haiku's cache-read price is not listed in our reference; 0.1x input is assumed.
+     */
+    val PRICES: Map<String, Triple<Double, Double, Double>> = mapOf(
+      "opus-5-5" to Triple(4.0, 20.0, 0.20),
+      "sonnet-5-5" to Triple(2.0, 10.0, 0.10),
+      "haiku-5-5" to Triple(0.10, 0.50, 0.01),
+    )
+
+    fun priceOf(model: String): Triple<Double, Double, Double>? = PRICES.entries.firstOrNull { model.contains(it.key) }?.value
+  }
 
   private val client: AnthropicClient by lazy {
     if (bedrock) {
@@ -56,7 +79,7 @@ class ClaudeGateway(private val props: AppProperties) {
   }
 
   init {
-    LoggerFactory.getLogger(javaClass).info("AI provider: {} (model {})", if (!enabled) "rule-based fallback" else if (bedrock) "bedrock" else "anthropic", model)
+    LoggerFactory.getLogger(javaClass).info("AI provider: {} (models: main {}, fast {}, research {})", if (!enabled) "rule-based fallback" else if (bedrock) "bedrock" else "anthropic", model, fastModel, researchModel)
   }
 
   fun effort(level: String = props.ai.effort): OutputConfig.Effort = when (level.lowercase()) {
@@ -68,7 +91,7 @@ class ClaudeGateway(private val props: AppProperties) {
   }
 
   /** A request builder with the model, the cached system prompt (plus the shared guardrails) and the effort set. */
-  fun base(system: String, maxTokens: Long, effort: OutputConfig.Effort = effort(), jsonSchema: Map<String, Any>? = null): MessageCreateParams.Builder {
+  fun base(system: String, maxTokens: Long, effort: OutputConfig.Effort = effort(), jsonSchema: Map<String, Any>? = null, tier: Tier = Tier.MAIN): MessageCreateParams.Builder {
     val output = OutputConfig.builder().effort(effort)
     if (jsonSchema != null) {
       output.format(
@@ -78,7 +101,7 @@ class ClaudeGateway(private val props: AppProperties) {
       )
     }
     return MessageCreateParams.builder()
-      .model(model)
+      .model(modelFor(tier))
       .maxTokens(maxTokens)
       .systemOfTextBlockParams(listOf(TextBlockParam.builder().text(system + "\n\n" + Prompts.GUARDRAILS).cacheControl(CacheControlEphemeral.builder().build()).build()))
       .outputConfig(output.build())
@@ -98,7 +121,11 @@ class ClaudeGateway(private val props: AppProperties) {
       throw AiUnavailable("call failed", e)
     }
     val u = message.usage()
-    meter.add(u.inputTokens() + (u.cacheCreationInputTokens().orElse(0L)) + (u.cacheReadInputTokens().orElse(0L)), u.outputTokens(), u.cacheReadInputTokens().orElse(0L))
+    val write = u.cacheCreationInputTokens().orElse(0L)
+    val read = u.cacheReadInputTokens().orElse(0L)
+    val (pin, pout, pread) = priceOf(params.model().asString()) ?: Triple(props.ai.inputPricePerMtok, props.ai.outputPricePerMtok, props.ai.inputPricePerMtok * 0.1)
+    val cost = (u.inputTokens() * pin + write * pin * 1.25 + read * pread + u.outputTokens() * pout).toLong()
+    meter.add(u.inputTokens() + write + read, u.outputTokens(), read, cost)
     if (message.stopReason().orElse(null) == StopReason.REFUSAL) throw AiUnavailable("refusal")
     return message
   }

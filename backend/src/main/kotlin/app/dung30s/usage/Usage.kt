@@ -48,11 +48,14 @@ class UsageMeter {
   val outputTokens = AtomicLong()
   val cachedTokens = AtomicLong()
   val calls = AtomicInteger()
+  /** Cost in millionths of a dollar, priced per call with that call's model (see ClaudeGateway.PRICES). */
+  val costMicros = AtomicLong()
 
-  fun add(input: Long, output: Long, cached: Long) {
+  fun add(input: Long, output: Long, cached: Long, cost: Long = 0) {
     inputTokens.addAndGet(input)
     outputTokens.addAndGet(output)
     cachedTokens.addAndGet(cached)
+    costMicros.addAndGet(cost)
     calls.incrementAndGet()
   }
 }
@@ -96,7 +99,7 @@ class UsageService(
     row.outputTokens += meter.outputTokens.get()
     row.cachedTokens += meter.cachedTokens.get()
     row.llmCalls += meter.calls.get()
-    row.costMicros += costMicros(meter.inputTokens.get(), meter.outputTokens.get())
+    row.costMicros += if (meter.costMicros.get() > 0) meter.costMicros.get() else costMicros(meter.inputTokens.get(), meter.outputTokens.get())
     repo.save(row)
   }
 

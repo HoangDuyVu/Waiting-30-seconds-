@@ -26,6 +26,7 @@ class DrillController(
   private val usage: UsageService,
   private val cards: ScamCardRepository,
   private val guard: InputGuard,
+  private val chats: app.dung30s.chat.ChatSessions,
 ) {
   @GetMapping("/scenarios")
   fun scenarios() = agent.scenarios.map { mapOf("id" to it.id, "title" to it.title, "icon" to it.icon) }
@@ -43,6 +44,7 @@ class DrillController(
   @PostMapping("/{id}/reply")
   fun reply(@PathVariable id: String, @RequestBody body: DrillReplyRequest): DrillView {
     val userId = currentUserId()
+    chats.checkMessage(body.text)
     guard.enforce(userId, "drill", body.text)
     val meter = UsageMeter()
     val view = agent.reply(id, body.text, meter) ?: throw NotFound("Bài diễn tập đã hết hạn")

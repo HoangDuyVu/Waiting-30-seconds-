@@ -114,7 +114,7 @@ class DrillAgent(private val claude: ClaudeGateway) {
     if (claude.enabled) {
       try {
         val sc = state.scenario
-        val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal), 1500, claude.effort("low"))
+        val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal), 1500, claude.effort("low"), tier = ClaudeGateway.Tier.FAST)
         builder.addUserMessage("(Bắt đầu mô phỏng. Bạn nhắn tin trước.)")
         for (l in state.lines) if (l.from == "scammer") builder.addAssistantMessage(l.text) else builder.addUserMessage(Guard.defang(l.text))
         val params = builder.build()

@@ -66,7 +66,7 @@ class CaseAgent(
     var mode = "rules"
     if (claude.enabled) {
       try {
-        val params = claude.base(Prompts.caseWriter, 1200, claude.effort("low"), schema)
+        val params = claude.base(Prompts.caseWriter, 1200, claude.effort("low"), schema, ClaudeGateway.Tier.FAST)
           .addUserMessage(Guard.wrap("loi_ke", pre) + Guard.injectionNote(Guard.inspect(pre)))
           .build()
         val out = Json.read<Map<String, Any?>>(claude.text(claude.create(params, meter)))

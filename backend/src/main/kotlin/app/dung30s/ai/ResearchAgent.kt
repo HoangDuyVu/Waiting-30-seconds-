@@ -144,10 +144,8 @@ class ResearchAgent(
   private fun search(meter: UsageMeter): List<Map<String, String>> {
     val known = cards.findByStatus("PUBLISHED").joinToString("\n") { "- ${it.title}" }
     val drafts = cards.findByStatus("DRAFT").joinToString("\n") { "- ${it.title}" }
-    val webSearch = WebSearchTool20260209.builder()
-      .maxUses(props.research.maxSearches)
-      .allowedDomains(props.curator.allowedHosts)
-      .build()
+    // The newer web search (dynamic filtering) exists on Opus/Sonnet 5.x; Haiku 5.5 gets the basic version.
+    val basicSearch = claude.researchModel.contains("haiku")
     val history = mutableListOf(
       MessageParam.ofUserOfContentBlockParams(
         listOf(
@@ -160,7 +158,13 @@ class ResearchAgent(
     )
     var turns = 0
     while (turns++ < 6) {
-      val params = claude.base(Prompts.researcher, 6000, claude.effort("low")).messages(history).addTool(webSearch).addTool(saveTool).build()
+      val b = claude.base(Prompts.researcher, 6000, claude.effort("low"), tier = ClaudeGateway.Tier.RESEARCH).messages(history)
+      if (basicSearch) {
+        b.addTool(com.anthropic.models.messages.WebSearchTool20250305.builder().maxUses(props.research.maxSearches).allowedDomains(props.curator.allowedHosts).build())
+      } else {
+        b.addTool(WebSearchTool20260209.builder().maxUses(props.research.maxSearches).allowedDomains(props.curator.allowedHosts).build())
+      }
+      val params = b.addTool(saveTool).build()
       val msg = claude.create(params, meter)
       history += msg.toParam()
       val uses = msg.content().mapNotNull { it.toolUse().orElse(null) }

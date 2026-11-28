@@ -42,6 +42,7 @@ class ReportController(
   private val agent: ReportAgent,
   private val usage: UsageService,
   private val guard: InputGuard,
+  private val chats: app.dung30s.chat.ChatSessions,
 ) {
   @PostMapping
   fun add(@RequestBody body: ReportRequest): ReportLookup = service.add(body.value, currentUserId())
@@ -51,6 +52,7 @@ class ReportController(
 
   @PostMapping("/intake")
   fun intake(@RequestBody body: TextRequest): IntakeResult = metered { userId, meter ->
+    chats.checkMessage(body.text)
     service.ensureDailyCap(userId, 1, RoleLimits.reportsPerDay(Rbac.currentRole()))
     agent.intake(userId, body.text, meter, body.force)
   }

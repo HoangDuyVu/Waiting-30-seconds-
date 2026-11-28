@@ -1,6 +1,9 @@
 package app.dung30s.check
 
 import app.dung30s.security.InputGuard
+import app.dung30s.chat.ChatSessions
+import app.dung30s.chat.SessionView
+import app.dung30s.chat.TurnNote
 import app.dung30s.ai.AdviceWriter
 import app.dung30s.ai.Advice
 import app.dung30s.ai.AgentStep
@@ -51,6 +54,8 @@ data class CheckStart(
   val questions: List<ProbeQuestion>,
   val transcript: String?,
   val links: List<LinkReport>,
+  /** How much of this chat session Tofu remembers (compressed). */
+  val session: SessionView? = null,
 )
 
 data class UsageReport(val inputTokens: Long, val outputTokens: Long, val llmCalls: Int, val costUsd: Double)
@@ -96,6 +101,9 @@ data class ReactionResult(
 
 private class Session(
   val userId: UUID,
+  val chatId: String?,
+  /** The message text, for the session note (masked and cut to 80 characters there). */
+  val text: String,
   val inv: Investigation,
   val meter: UsageMeter,
   var result: CheckResult? = null,
@@ -120,26 +128,29 @@ class CheckService(
   private val guard: InputGuard,
   private val caseStats: CaseStats,
   private val judge: ReactionJudge,
+  private val chats: ChatSessions,
 ) {
   private val sessions = TtlStore<Session>(Duration.ofMinutes(30))
 
   fun validate(input: CheckInput) {
-    if (input.text.isBlank() && input.imageBase64 == null) throw BadInput("Dán tin nhắn hoặc gửi ảnh chụp màn hình nhé")
-    if (input.text.length > 8000) throw BadInput("Tin nhắn quá dài, hãy dán phần quan trọng nhất")
-    if (input.imageBase64 != null && input.imageBase64.length > 7_000_000) throw BadInput("Ảnh quá lớn (tối đa khoảng 5MB)")
-    if (input.imageBase64 != null && input.text.isBlank() && !claude.enabled) throw BadInput("Bản chạy thử chưa đọc được ảnh. Hãy dán chữ trong tin nhắn.")
+    if (input.text.isBlank() && input.images.isEmpty()) throw BadInput("Dán tin nhắn hoặc gửi ảnh chụp màn hình nhé")
+    chats.checkMessage(input.text, input.images)
+    if (input.images.isNotEmpty() && input.text.isBlank() && !claude.enabled) throw BadInput("Bản chạy thử chưa đọc được ảnh. Hãy dán chữ trong tin nhắn.")
   }
 
-  fun start(userId: UUID, input: CheckInput, onStep: (AgentStep) -> Unit): CheckStart {
+  fun start(userId: UUID, input: CheckInput, chatId: String? = null, onStep: (AgentStep) -> Unit): CheckStart {
     validate(input)
     guard.enforce(userId, "check", input.text)
     usage.ensureQuota(userId)
+    chats.countTurn(userId, chatId)
+    // Earlier messages of this session reach the model only as the compressed memory, never in full.
+    val withContext = input.copy(context = chats.context(userId, chatId))
     val meter = UsageMeter()
-    val inv = agent.investigate(userId, input, meter, onStep)
+    val inv = agent.investigate(userId, withContext, meter, onStep)
     usage.record(userId, meter, countAction = true)
     val id = UUID.randomUUID().toString()
-    sessions.put(id, Session(userId, inv, meter))
-    return CheckStart(id, inv.mode, inv.summary, inv.evidence.map { it.view() }, inv.cards.map { it.card.view(it.score) }, inv.questions, inv.transcript, inv.links)
+    sessions.put(id, Session(userId, chatId, input.text.ifBlank { inv.transcript.orEmpty() }, inv, meter))
+    return CheckStart(id, inv.mode, inv.summary, inv.evidence.map { it.view() }, inv.cards.map { it.card.view(it.score) }, inv.questions, inv.transcript, inv.links, chats.view(userId, chatId))
   }
 
   /** [answers]: question id -> option id. Unknown ids are ignored. */
@@ -190,7 +201,7 @@ class CheckService(
       evidence.sortedBy { Signals.get(it.code)?.group?.ordinal ?: 9 }.map { it.view() },
       // A matched scam card is only shown when the message itself looks risky.
       inv.cards.filter { it.card.id == bestCard?.id }.map { it.card.view(it.score).copy(sources = it.card.sources, tests = it.card.tests) }, adv, safetyNet, inv.links, inv.reportHits, inv.mode,
-      UsageReport(s.meter.inputTokens.get(), s.meter.outputTokens.get(), s.meter.calls.get(), usage.costMicros(s.meter.inputTokens.get(), s.meter.outputTokens.get()) / 1_000_000.0),
+      UsageReport(s.meter.inputTokens.get(), s.meter.outputTokens.get(), s.meter.calls.get(), s.meter.costMicros.get() / 1_000_000.0),
       inv.rejectedQuotes,
       verdict = Verdicts.of(risk, evidence, card, seen),
       sources = card?.sources.orEmpty().sortedByDescending { it.date ?: "" },
@@ -202,6 +213,7 @@ class CheckService(
     s.evidence = evidence
     s.card = card
     s.level = risk.level
+    chats.remember(userId, s.chatId, TurnNote("check", risk.label, card?.title, evidence.mapNotNull { Signals.get(it.code)?.name }, s.text, risk.level))
     pets.awardCheck(userId, checkId)
     return result
   }
@@ -214,8 +226,9 @@ class CheckService(
   fun react(userId: UUID, checkId: String, test: String, reply: String): ReactionResult {
     val s = sessions.get(checkId)?.takeIf { it.userId == userId && it.result != null } ?: throw NotFound("Lượt kiểm tra đã hết hạn, hãy kiểm tra lại")
     if (reply.isBlank()) throw BadInput("Dán câu trả lời của họ vào nhé")
-    if (reply.length > 4000) throw BadInput("Câu trả lời quá dài, dán phần chính thôi nhé")
+    chats.checkMessage(reply)
     guard.enforce(userId, "reaction", reply)
+    chats.countTurn(userId, s.chatId)
     val meter = UsageMeter()
     val r = judge.judge(test, reply, s.card?.title, meter)
     if (meter.calls.get() > 0) usage.record(userId, meter, countAction = false)
@@ -229,10 +242,11 @@ class CheckService(
     s.evidence = all
     s.level = risk.level
     val verdict = when {
-      lowered -> "Họ đồng ý kiểm chứng và chưa lộ dấu hiệu mới, nên Tofu hạ một mức. Vẫn chỉ chuyển tiền sau khi tự xác minh qua kênh chính thức."
-      r.kind == ReactionKind.COOPERATIVE && risk.decisive.isNotEmpty() -> "Họ đồng ý kiểm chứng, nhưng tin ban đầu đã có dấu hiệu nặng (${risk.decisive.mapNotNull { Signals.get(it)?.name?.lowercase() }.first()}), nên vẫn giữ mức cũ."
+      lowered -> "Họ hợp tác, chưa thấy dấu hiệu mới: hạ một mức. Vẫn tự xác minh trước khi chuyển."
+      r.kind == ReactionKind.COOPERATIVE && risk.decisive.isNotEmpty() -> "Họ đồng ý, nhưng tin đầu đã có dấu hiệu nặng: giữ mức."
       else -> r.explanation
     }
+    chats.remember(userId, s.chatId, TurnNote("reaction", risk.label, s.card?.title, r.evidence.mapNotNull { Signals.get(it.code)?.name }, reply, risk.level))
     return ReactionResult(checkId, before, risk.level, risk.label, r.kind, verdict, r.evidence.map { it.view() }, r.mode)
   }
 

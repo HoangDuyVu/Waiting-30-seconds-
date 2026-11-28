@@ -38,7 +38,7 @@ class AdviceWriter(private val claude: ClaudeGateway) {
             "nguoi_dung" to profileLine,
           ),
         )
-        val params = claude.base(Prompts.advisor, 1500, claude.effort("low"), schema).addUserMessage(facts).build()
+        val params = claude.base(Prompts.advisor, 1500, claude.effort("low"), schema, ClaudeGateway.Tier.FAST).addUserMessage(facts).build()
         val out = Json.read<Map<String, String>>(claude.text(claude.create(params, meter)))
         val headline = out["tieu_de"].orEmpty()
         if (headline.isNotBlank() && !headline.contains("an toàn", ignoreCase = true)) {
@@ -56,9 +56,9 @@ class AdviceWriter(private val claude: ClaudeGateway) {
   fun template(risk: RiskResult, card: ScamCard?): Advice {
     val verify = card?.verify ?: "Gọi lại cho người đó hoặc tổ chức đó bằng số bạn đã lưu hay số trên trang chính thức, không dùng số trong tin nhắn."
     return when (risk.level) {
-      3 -> Advice("Đừng chuyển tiền", "Tin nhắn có dấu hiệu lừa đảo rõ. Dừng lại và báo người thân ngay.", verify, "template")
-      2 -> Advice("Kiểm chứng trước đã", "Có vài điểm đáng ngờ. Làm bước kiểm chứng rồi mới quyết định.", verify, "template")
-      else -> Advice("Vẫn nên kiểm chứng", "Chưa thấy dấu hiệu rõ, nhưng điều đó không có nghĩa là an toàn.", verify, "template")
+      3 -> Advice("Đừng chuyển tiền", "Dừng lại và báo người thân ngay.", verify, "template")
+      2 -> Advice("Kiểm chứng trước đã", "Kiểm chứng xong rồi mới quyết định.", verify, "template")
+      else -> Advice("Vẫn nên kiểm chứng", "Chưa có dấu hiệu rõ không có nghĩa là an toàn.", verify, "template")
     }
   }
 }

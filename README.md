@@ -19,7 +19,7 @@ cd frontend; npm install; npm run dev
 Mở http://localhost:5180 (backend ở cổng 8787, Vite tự chuyển `/api` sang backend).
 
 - **Không có API key:** app vẫn chạy hết luồng bằng **bộ dò dự phòng theo luật** (`AI_PROVIDER=auto` → `mock`). Trong chat có dòng "Đang chạy bộ dò dự phòng".
-- **Bật Claude:** đặt `ANTHROPIC_API_KEY` trước khi chạy backend. Model mặc định `claude-opus-5-5` (đổi bằng `AI_MODEL`), độ sâu suy nghĩ `AI_EFFORT=medium`.
+- **Bật Claude:** chép `backend/.env.example` thành `backend/.env`, điền `ANTHROPIC_API_KEY`, chạy lại backend. Các bước đầy đủ: [Bắt đầu dùng AI](#bắt-đầu-dùng-ai). Model mặc định `claude-sonnet-5-5` cho agent điều tra và `claude-haiku-5-5` cho agent nhẹ.
 - **Claude qua Amazon Bedrock** (tính tiền vào tài khoản AWS được tài trợ): `AI_PROVIDER=bedrock`, `AWS_REGION=...`, cùng thông tin đăng nhập AWS mặc định (IAM role của máy chủ). Cần bật quyền dùng model Claude trong Bedrock cho tài khoản.
 
 Tài khoản quản trị (duyệt thẻ chiêu trò): đăng ký bằng email trong `ADMIN_EMAILS` (mặc định `admin@dung30s.app`).
@@ -114,7 +114,7 @@ flowchart TB
   SVC --> AG["10 agent AI"]
   SCH(["Lịch 6h sáng"]) --> AG
   AG --> GW["ClaudeGateway<br/>quy tắc an toàn chung<br/>cache prompt · đếm token"]
-  GW --> CL["Claude Opus 5.5<br/>Anthropic API hoặc Bedrock"]
+  GW --> CL["Claude Sonnet 5.5 + Haiku 5.5<br/>Anthropic API hoặc Bedrock"]
   CL -. "web search<br/>chỉ trang được phép" .-> WEB["Trang chính thức<br/>và báo chí"]
   AG --> RAG["RAG · CardRetriever<br/>BM25 tiếng Việt"]
   RAG --> DB[("H2 / PostgreSQL<br/>Flyway V1–V6")]
@@ -359,9 +359,101 @@ flowchart TB
   end
 ```
 
-## Phần AI (điểm chính)
+## Phần AI và các agent
 
-Chi tiết: [docs/KE-HOACH-CODE.md](docs/KE-HOACH-CODE.md).
+### Bắt đầu dùng AI
+
+Không có key thì app chạy bằng bộ dò dự phòng theo luật. Để bật Claude:
+
+1. **Lấy API key:** vào [console.anthropic.com](https://console.anthropic.com), mục **API Keys**, bấm **Create Key** trong tổ chức có credit. Key chỉ hiện một lần; chép lại ngay.
+2. **Đặt hạn mức chi tiêu** trong phần Limits của Console (ví dụ 20 $/tháng), để lỡ có lỗi vòng lặp hay bị spam cũng không tiêu quá số đó.
+3. **Tạo file key:** chép `backend/.env.example` thành `backend/.env` và điền:
+   ```
+   ANTHROPIC_API_KEY=sk-ant-...
+   ```
+   File `.env` đã nằm trong `.gitignore`, **không bao giờ commit**. Biến môi trường thật (trên máy chủ) được ưu tiên hơn file này.
+4. **Chạy lại backend** (`.\gradlew.bat bootRun`). Log phải có dòng:
+   ```
+   AI provider: anthropic (models: main claude-sonnet-5-5, fast claude-haiku-5-5, research claude-sonnet-5-5)
+   ```
+   Trong chat, dòng "Đang chạy bộ dò dự phòng" biến mất.
+5. **Chạy bộ đo 40 tin nhắn** để có số thật về độ chính xác và chi phí (khoảng 1,8 $ với Sonnet):
+   ```powershell
+   cd backend; .\gradlew.bat test -Peval -PevalProvider=anthropic
+   ```
+6. **Theo dõi chi phí:** tab Tài khoản (token và tiền tháng này) và `GET /api/stats/ai` (trung bình mỗi lượt). Mỗi lần gọi đều được tính theo giá của đúng model đó.
+
+Muốn rẻ hơn nữa: `AI_MODEL=claude-haiku-5-5` (tất cả chạy Haiku, khoảng 0,003 $/lượt; nên chạy bộ đo trước). Trên AWS: `AI_PROVIDER=bedrock` (xem [docs/DEPLOY-AWS.md](docs/DEPLOY-AWS.md)).
+
+### 10 agent: ai làm gì, chạy model nào
+
+| # | Agent | Việc | Model | Chạy khi | Giới hạn | Không có AI thì |
+|---|---|---|---|---|---|---|
+| 1 | `InvestigationAgent` | Điều tra tin nhắn: đọc ảnh, dùng 8 công cụ, ghi bằng chứng kèm câu trích | **Sonnet** | Mỗi tin nhắn hoặc ảnh gửi Tofu | ≤ 6 vòng, ≤ 8.000 token ra mỗi vòng, suy nghĩ `medium` | Bộ dò theo luật + RAG |
+| 2 | `AdviceWriter` | Lời khuyên: tiêu đề ≤ 6 chữ, 1 câu, bám bước kiểm chứng của thẻ | Haiku | Sau khi trả lời câu hỏi dò | ≤ 1.500 token ra, JSON có cấu trúc | Mẫu viết sẵn theo thẻ |
+| 3 | `ReactionJudge` | Đọc câu trả lời của người kia: né tránh, giục giã hay hợp tác | Haiku | Người dùng dán câu trả lời sau câu thử | ≤ 1.000 ký tự vào | Luật nhận câu né, câu giục |
+| 4 | `ReportAgent` | Lấy SĐT, STK + ngân hàng, link của kẻ lừa từ lời báo | Haiku | Chỉ khi luật đoán tin là lời báo | 10 / 30 / 500 báo cáo mỗi ngày (khách / tài khoản / admin) | Bộ trích offline `ReportExtractor` |
+| 5 | `QuizAgent` | Soạn 5 câu trắc nghiệm có dẫn chứng từ bài | Haiku | Lần đầu có người mở bài | Một lần mỗi thẻ, lưu dùng chung | Câu soạn theo mẫu `RuleQuiz` |
+| 6 | `CaseAgent` | Viết lại lời kể thành ca thực tế ẩn danh 2–4 câu | Haiku | Bấm "Chia sẻ ẩn danh" | 3 / 10 / 100 ca mỗi ngày | Cắt câu và ẩn danh theo luật |
+| 7 | `GoldenHourAgent` | Trích số tiền, giờ, tài khoản nhận từ lời kể và ảnh biên lai | Haiku | Màn Giờ vàng | 1 ảnh, ≤ 3.000 token ra | Regex |
+| 8 | `DrillAgent` | Đóng vai kẻ lừa để luyện phản xạ | Haiku | Màn Diễn tập | ≤ 5 lượt người dùng, mỗi câu ≤ 400 ký tự | Kịch bản viết sẵn |
+| 9 | `CardCuratorAgent` | Đọc bài cảnh báo, lập **thẻ nháp**, báo thẻ có thể trùng | Sonnet | Admin dán link, hoặc agent 10 giao | Chỉ đọc trang trong danh sách cho phép | Không chạy |
+| 10 | `ResearchAgent` | Tìm chiêu mới trên web mỗi ngày | Sonnet | 6h sáng hoặc admin bấm | ≤ 5 lần tìm, ≤ 3 nháp, ≤ 3 lần chạy mỗi ngày | Bỏ qua |
+
+Không agent nào được đăng thẻ, xóa dữ liệu hay chuyển tiền: quyền của từng agent nằm trong `AgentPolicy` (xem sơ đồ 5). Model của nhóm 1 đổi bằng `AI_MODEL`, nhóm 2–8 bằng `AI_MODEL_FAST`, nhóm 9–10 bằng `AI_MODEL_RESEARCH`.
+
+### Giới hạn khi chat
+
+Mỗi tin gửi Tofu bị chặn trước khi gọi AI, nên một tin không thể tốn quá nhiều token:
+
+| Giới hạn | Mặc định | Biến môi trường | Ghi chú |
+|---|---|---|---|
+| Ký tự mỗi tin | **1.000** | `CHAT_MAX_CHARS` | Khoảng 450–550 token. Ô nhập hiện bộ đếm từ 800 ký tự; dán quá thì phần thừa bị cắt và có thông báo |
+| Ảnh mỗi tin | **3** | `CHAT_MAX_IMAGES` | Chọn nhiều ảnh cùng lúc, xem trước, bỏ từng ảnh trước khi gửi |
+| Kích thước ảnh | ≤ 1.568 px cạnh dài, ≤ 2 MB | `CHAT_MAX_IMAGE_KB` | App tự thu nhỏ trước khi gửi: mỗi ảnh tối đa khoảng 1.600 token. Chỉ nhận JPG, PNG, WebP, GIF |
+| Tin mỗi phiên | **20** | `CHAT_MAX_TURNS` | Hết thì Tofu mời mở phiên mới (nút "Phiên mới" hoặc ↻) |
+| Bộ nhớ phiên | 3 tin gần nhất + 1 dòng gộp, ≤ 800 ký tự | `CHAT_CONTEXT_TURNS`, `CHAT_CONTEXT_CHARS` | Xem phần nén ngữ cảnh bên dưới |
+| Phiên tự quên | 60 phút sau tin cuối | `CHAT_SESSION_MINUTES` | Chỉ nằm trong RAM, không ghi database |
+| Lượt kiểm tra mỗi ngày | Khách 3, tài khoản 20 | `QUOTA_GUEST`, `QUOTA_USER` | Chống spam và giữ chi phí |
+| Vòng của agent điều tra | 6 | `AI_MAX_STEPS` | |
+| Câu trả lời của người kia, lời báo, câu trong diễn tập | 1.000 ký tự | `CHAT_MAX_CHARS` | Cùng giới hạn với tin nhắn |
+
+Một tin lớn nhất (1.000 ký tự + 3 ảnh + bộ nhớ phiên) vào khoảng 6.000 token đầu vào ở vòng đầu, chưa tính lệnh hệ thống (đã cache). Server kiểm tra lại mọi giới hạn, kể cả khi ai đó gọi API trực tiếp, và trả lỗi rõ ràng ngay trong luồng chat.
+
+### Nén ngữ cảnh trong một phiên
+
+Tofu nhớ các tin trước trong cùng phiên, để tin "nó lại nhắn thêm cái này" được hiểu đúng bối cảnh. Nhưng **không gửi lại nguyên văn tin cũ hay ảnh cũ**. Sau mỗi tin, code (không tốn token) ghi một dòng ghi chú; phần cũ được gộp dần:
+
+```mermaid
+flowchart TB
+  M["Tin mới"] --> AG["Agent điều tra"]
+  MEM[("Bộ nhớ phiên<br/>trong RAM · 60 phút")] -- "≤ 800 ký tự<br/>bọc trong boi_canh_phien" --> AG
+  AG --> RES["Kết quả: mức · chiêu · dấu hiệu"]
+  RES --> NOTE["Code ghi 1 dòng<br/>mức · chiêu · 3 dấu hiệu<br/>80 ký tự đầu, che số"]
+  NOTE --> MEM
+  MEM --> FOLD{"Hơn 3 dòng<br/>hoặc quá 800 ký tự?"}
+  FOLD -- "có" --> OLD["Gộp dòng cũ nhất vào<br/>'Trước đó: N tin, cao nhất …, chiêu …'"]
+  OLD --> MEM
+```
+
+Ví dụ bộ nhớ mà agent nhận ở tin thứ 6 (5 tin trước: 2 tin cũ đã gộp, 3 tin gần nhất giữ một dòng):
+
+```
+Trước đó: 2 tin, cao nhất Rất nguy hiểm, chiêu: Giả danh công an.
+Tin · Đáng ngờ · dấu hiệu: Người lạ, chưa từng gặp ngoài đời · "Chào bạn, mình thấy hồ sơ của bạn trên nhóm tìm việc…"
+Tin · Rất nguy hiểm · Việc nhẹ lương cao · dấu hiệu: Thu nhập hoặc lợi nhuận cao bất thường; Đòi nộp phí trước để nhận tiền · "Chị bên tuyển CTV sàn TMĐT nè, làm nhiệm vụ like đơn hưởng hoa hồng 300-500k/ngày…"
+Thử phản ứng · Rất nguy hiểm · Việc nhẹ lương cao · dấu hiệu: Né tránh kiểm chứng · "Thôi em không gặp được đâu, chị bận lắm"
+```
+
+- **Bộ nhớ không lớn dần:** tin thứ 20 mang theo bối cảnh gần bằng tin thứ 4, nên chi phí mỗi tin gần như không đổi.
+- **Riêng tư:** số điện thoại, số tài khoản trong đoạn trích bị che (`•••789`); bộ nhớ chỉ nằm trong RAM và tự quên.
+- **An toàn:** bộ nhớ là dữ liệu, bọc trong thẻ `<boi_canh_phien>`. Bằng chứng chỉ được ghi khi câu trích có trong **tin hiện tại**, nên tin cũ không thể làm sai kết quả tin mới.
+- **Người dùng thấy:** dưới các bước của agent có dòng "Tofu nhớ 5 tin trước, đã nén 2 · còn 14 tin trong phiên".
+- **Trong một lượt điều tra** cũng giữ ngữ cảnh gọn: lệnh hệ thống được cache, kết quả công cụ tìm thẻ bị cắt ngắn (3 bước, 3 câu nói, 220 ký tự), vì chúng bị gửi lại ở mọi vòng sau.
+
+### Chi tiết từng phần
+
+Kế hoạch gốc: [docs/KE-HOACH-CODE.md](docs/KE-HOACH-CODE.md).
 
 **1. Agent điều tra** (`backend/.../ai/InvestigationAgent.kt`): vòng lặp tool-use trên Claude Messages API, tối đa 6 lượt. Claude tự chọn công cụ; code của mình chạy công cụ trên dữ liệu của mình:
 
@@ -400,7 +492,9 @@ Chi tiết: [docs/KE-HOACH-CODE.md](docs/KE-HOACH-CODE.md).
 
 **11. Ca thực tế từ người dùng (RAG trên dữ liệu người dùng)** (`CaseAgent`): khi người dùng bấm "Chia sẻ ẩn danh" (Giờ vàng, hoặc trong chat sau một tin đáng ngờ), Claude viết lại lời kể thành 2–4 câu, code bỏ tên, số, link, email trước và sau, bỏ câu cố ra lệnh cho AI, rồi RAG ghép vào thẻ giống nhất. Khớp rõ (điểm ≥ 30, hoặc ≥ 22 và hơn hẳn thẻ thứ hai) thì tính vào "N người gặp" của thẻ; không khớp thì thành **ứng viên chiêu mới** cho đội tạo nháp. Số người gặp được đưa vào agent điều tra (`so_nguoi_gap_30_ngay`) và trang Chiêu mới ("Đang nổi"). Người dùng hoàn tác được.
 
-**12. Đếm token và chi phí:** mỗi lần gọi model ghi token; trang Tài khoản và `GET /api/stats/ai` hiện token và chi phí trung bình mỗi lượt. Hạn mức theo ngày chống spam.
+**12. Model theo nhóm agent:** agent điều tra dùng `AI_MODEL` (mặc định **Sonnet 5.5**, không dùng Opus); 7 agent nhẹ dùng `AI_MODEL_FAST` (mặc định **Haiku 5.5**, rẻ hơn Sonnet 20 lần); nghiên cứu và biên tập thẻ dùng `AI_MODEL_RESEARCH` (mặc định như `AI_MODEL`). Ước tính: một lượt kiểm tra khoảng 33.000 token; **khoảng 0,045 $ với cấu hình mặc định** (100 $ được khoảng 2.200 lượt), khoảng 0,003 $ nếu tất cả dùng Haiku. Chi tiết và giả định: [docs/CHI-PHI-AI.md](docs/CHI-PHI-AI.md).
+
+**13. Đếm token và chi phí:** mỗi lần gọi model ghi token; trang Tài khoản và `GET /api/stats/ai` hiện token và chi phí trung bình mỗi lượt. Hạn mức theo ngày chống spam.
 
 Không có API key hoặc model từ chối/lỗi → mọi agent tự chuyển sang đường dự phòng theo luật, người dùng vẫn nhận kết quả.
 

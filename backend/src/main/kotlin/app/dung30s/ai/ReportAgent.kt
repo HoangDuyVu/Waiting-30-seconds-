@@ -84,16 +84,12 @@ class ReportAgent(
     val (found, note, mode, isReport) = find(text, meter, forceReport = force)
     if (!isReport) return IntakeResult(false, emptyList(), "", mode)
     if (found.isEmpty()) {
-      return IntakeResult(true, emptyList(), "Bạn gửi giúp Tofu số điện thoại, số tài khoản hoặc link của kẻ lừa nhé, mình lưu vào kho cảnh báo chung.", mode)
+      return IntakeResult(true, emptyList(), "Gửi Tofu số điện thoại, STK hoặc link của kẻ lừa nhé.", mode)
     }
     policy.require(AgentId.REPORT_TAKER, Capability.WRITE_OWN_REPORT, userId)
     val saved = found.map { reports.save(userId, it.kind, it.value, it.bank, "chat", note) }
     val others = saved.filter { it.total > 1 }
-    val reply = buildString {
-      append("Cảm ơn bạn! Tofu đã lưu ${saved.size} mục vào kho cảnh báo chung. ")
-      if (others.isNotEmpty()) append("Có ${others.size} mục đã từng bị người khác báo. ")
-      append("Ai kiểm tra trúng sẽ được cảnh báo ngay.")
-    }
+    val reply = "Đã lưu ${saved.size} mục, cảm ơn bạn!" + if (others.isNotEmpty()) " ${others.size} mục đã có người báo trước." else ""
     return IntakeResult(true, saved, reply, mode)
   }
 
@@ -106,7 +102,7 @@ class ReportAgent(
     val bare = offline.size == 1 && text.trim().length <= offline.first().value.length + 12
     if (claude.enabled && useAi && !bare) {
       try {
-        val params = claude.base(Prompts.reportTaker, 1500, claude.effort("low"), schema)
+        val params = claude.base(Prompts.reportTaker, 1500, claude.effort("low"), schema, ClaudeGateway.Tier.FAST)
           .addUserMessage(Guard.wrap("tin_nhan", text) + Guard.injectionNote(Guard.inspect(text)))
           .build()
         val out = Json.read<Map<String, Any?>>(claude.text(claude.create(params, meter)))

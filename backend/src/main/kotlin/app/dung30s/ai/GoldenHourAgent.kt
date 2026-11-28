@@ -52,7 +52,7 @@ class GoldenHourAgent(private val claude: ClaudeGateway) {
           if (imageBase64 != null) add(ContentBlockParam.ofImage(Base64ImageSource.builder().data(imageBase64).mediaType(Base64ImageSource.MediaType.of(imageType ?: "image/png")).build()))
           add(ContentBlockParam.ofText(Guard.wrap("du_lieu", text.take(6000)) + Guard.injectionNote(Guard.inspect(text))))
         }
-        val params = claude.base(Prompts.recovery, 3000, claude.effort("low"), schema).addUserMessageOfContentBlockParams(blocks).build()
+        val params = claude.base(Prompts.recovery, 3000, claude.effort("low"), schema, ClaudeGateway.Tier.FAST).addUserMessageOfContentBlockParams(blocks).build()
         val o = Json.read<Map<String, Any?>>(claude.text(claude.create(params, meter)))
         fun s(k: String) = (o[k] as? String).orEmpty().trim()
 

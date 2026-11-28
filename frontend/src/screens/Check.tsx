@@ -1,7 +1,7 @@
-import { ArrowLeft, ChevronDown, Lock, RotateCcw, Send } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Lock, RotateCcw, Send, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, readImage, type AgentStep, type CheckResult, type CheckStart, type ProbeQuestion, type ReactionResult, type ReactionTest, type ReportCandidate, type SavedReport } from '../api';
-import { ReactionTests, SourceList } from '../components/Evidence';
+import { ReactionTests, SourceLine } from '../components/Evidence';
 import { MoIcon } from '../components/MoIcon';
 import { MyTofu } from '../components/Pet';
 import { ReportRows, ShareCase } from '../components/Report';
@@ -10,7 +10,7 @@ import { useApp } from '../store';
 
 type Msg =
   | { id: number; from: 'sys'; text: string }
-  | { id: number; from: 'me'; text?: string; image?: string }
+  | { id: number; from: 'me'; text?: string; images?: string[] }
   | { id: number; from: 'bot'; text: string; mood?: Mood; sub?: string }
   | { id: number; from: 'typing'; label: string }
   | { id: number; from: 'steps'; steps: AgentStep[]; mode: string }
@@ -31,6 +31,11 @@ const PTS: Record<string, string> = { A: 'Nặng', B: '+3', C: '+1' };
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 let seq = 1;
 
+type Img = { base64: string; type: string; preview: string };
+const DEFAULT_LIMITS = { maxChars: 1000, maxImages: 3, maxImageKb: 2048, maxTurns: 20 };
+/** A chat session id (crypto.randomUUID needs https, so a plain fallback for phones on the LAN). */
+const newChatId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+
 /** Short chip text for a value found in a risky message: "Báo STK …7788", "Báo link abc.xyz". */
 function chipFor(c: ReportCandidate): string {
   const d = c.value.replace(/\D/g, '');
@@ -45,6 +50,11 @@ export function Check() {
   const [chips, setChips] = useState<string[]>([]);
   const [mode, setMode] = useState<'idle' | 'busy' | 'ask' | 'done' | 'limit'>('idle');
   const [text, setText] = useState('');
+  /** Screenshots picked for the next message (at most `limits.maxImages`). */
+  const [pending, setPending] = useState<Img[]>([]);
+  const lim = me?.limits ?? DEFAULT_LIMITS;
+  /** This chat session: Tofu remembers earlier messages of it, compressed; ↻ starts a new one. */
+  const chatId = useRef(newChatId());
   const flow = useRef<{ start?: CheckStart; qi: number; answers: Record<string, string>; result?: CheckResult; text?: string }>({ qi: 0, answers: {} });
   /** True when the user came to report (the "Báo số lừa" shortcut): the next message is taken as a report. */
   const reportMode = useRef(false);
@@ -66,11 +76,14 @@ export function Check() {
 
   function reset(asReport = false) {
     flow.current = { qi: 0, answers: {} };
+    chatId.current = newChatId();
+    setPending([]);
+    setReacting(false);
     quick.current = [];
     if (asReport) {
       reportMode.current = true;
       setMsgs([
-        { id: seq++, from: 'bot', mood: 'calm', text: 'Gửi Tofu số điện thoại, số tài khoản hoặc link của kẻ lừa nhé. Có thể dán cả đoạn chat.', sub: 'Mình lưu vào kho cảnh báo chung, bạn hoàn tác được' },
+        { id: seq++, from: 'bot', mood: 'calm', text: 'Gửi số, STK hoặc link của kẻ lừa. Dán cả đoạn chat cũng được.', sub: 'Lưu vào kho chung · hoàn tác được' },
       ]);
       setChips([]);
       setMode('idle');
@@ -94,15 +107,17 @@ export function Check() {
   }, []);
   useEffect(() => { threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, chips]);
 
-  async function send(payload: { text: string; imageBase64?: string; imageType?: string; preview?: string }) {
+  async function send(payload: { text: string; images?: Img[] }) {
     if (mode === 'busy') return;
+    const imgs = payload.images ?? [];
     setChips([]);
     setText('');
+    setPending([]);
     if (taRef.current) taRef.current.style.height = ''; // shrink back after a long paste
-    push(payload.preview ? { from: 'me', image: payload.preview, text: payload.text || undefined } : { from: 'me', text: payload.text });
+    push(imgs.length ? { from: 'me', images: imgs.map((i) => i.preview), text: payload.text || undefined } : { from: 'me', text: payload.text });
     setMode('busy');
-    push({ from: 'typing', label: payload.preview ? 'Đang đọc ảnh chụp màn hình' : 'Đang đọc tin nhắn' });
-    if (reacting && flow.current.start && !payload.imageBase64) {
+    push({ from: 'typing', label: imgs.length ? (imgs.length > 1 ? `Đang đọc ${imgs.length} ảnh` : 'Đang đọc ảnh chụp màn hình') : 'Đang đọc tin nhắn' });
+    if (reacting && flow.current.start && !imgs.length) {
       replaceTyping('Đang đọc phản ứng của họ');
       try {
         const res = await api.reaction(flow.current.start.checkId, lastTest.current, payload.text);
@@ -112,13 +127,14 @@ export function Check() {
       } catch (e) {
         dropTyping();
         push({ from: 'bot', mood: 'think', text: e instanceof ApiError ? e.message : 'Tofu chưa đọc được, thử lại nhé' });
+        if (e instanceof ApiError && e.code === 'session_full') setChips(['Phiên mới']);
       }
       setReacting(false);
       setMode('done');
       return;
     }
     // A message that reports a scammer ("báo giúp số này lừa mình...") is saved by the report agent, not checked.
-    if (!payload.imageBase64 && payload.text) {
+    if (!imgs.length && payload.text) {
       try {
         const intake = await api.reportIntake(payload.text, reportMode.current);
         if (intake.isReport) {
@@ -138,13 +154,16 @@ export function Check() {
     }
     const steps: AgentStep[] = [];
     try {
-      const start = await api.check({ text: payload.text, imageBase64: payload.imageBase64, imageType: payload.imageType }, (s) => {
+      const start = await api.check({ text: payload.text, images: imgs.map((i) => ({ data: i.base64, type: i.type })), sessionId: chatId.current }, (s) => {
         steps.push(s);
         replaceTyping(s.label);
       });
       dropTyping();
       flow.current = { start, qi: 0, answers: {}, text: payload.text };
       push({ from: 'steps', steps, mode: start.mode });
+      const ss = start.session;
+      // Earlier messages of this session reach the AI only as a short compressed note.
+      if (ss && ss.remembered > 0) push({ from: 'sys', text: `Tofu nhớ ${ss.remembered} tin trước${ss.compressed ? `, đã nén ${ss.compressed}` : ''} · còn ${ss.maxTurns - ss.turns} tin trong phiên` });
       const n = start.evidence.length;
       push({ from: 'bot', mood: n ? 'think' : 'calm', text: n ? `Mình thấy ${n} dấu hiệu đáng chú ý.${start.questions.length ? ' Hỏi thêm vài câu nhé.' : ''}` : start.questions.length ? 'Chưa thấy dấu hiệu rõ. Hỏi thêm vài câu nhé.' : 'Chưa thấy dấu hiệu rõ trong tin này.' });
       if (start.questions.length) ask(start.questions[0]!, 0, start.questions.length);
@@ -157,6 +176,9 @@ export function Check() {
       if (e instanceof ApiError && e.code === 'quota') {
         setMode('limit');
         setChips(me?.user.guest ? ['Tạo tài khoản'] : []);
+      } else if (e instanceof ApiError && e.code === 'session_full') {
+        setMode('done');
+        setChips(['Phiên mới']);
       } else {
         setMode('idle');
         setChips(SAMPLES.map((s) => s.label));
@@ -199,6 +221,7 @@ export function Check() {
   }
 
   async function onChip(label: string) {
+    if (label === 'Phiên mới') { reset(); return; }
     if (mode === 'idle') {
       const s = SAMPLES.find((x) => x.label === label);
       if (s) send({ text: s.text });
@@ -254,15 +277,25 @@ export function Check() {
     } catch { /* cancelled */ }
   }
 
-  async function onFile(f: File | undefined) {
-    if (!f) return;
-    try {
-      const img = await readImage(f);
-      send({ text: text.trim(), imageBase64: img.base64, imageType: img.type, preview: img.preview });
-    } catch {
-      notify('Không đọc được ảnh');
+  /** Adds picked screenshots to the next message, up to the per-message limit; the user sends them with the text. */
+  async function onFiles(files: FileList | null) {
+    if (!files?.length) return;
+    const room = lim.maxImages - pending.length;
+    if (files.length > room) notify(`Tối đa ${lim.maxImages} ảnh mỗi lần gửi`);
+    const picked: Img[] = [];
+    for (const f of Array.from(files).slice(0, Math.max(0, room))) {
+      try {
+        const img = await readImage(f);
+        if (img.base64.length > lim.maxImageKb * 1024 * 4 / 3) { notify('Ảnh quá lớn, chọn ảnh khác nhé'); continue; }
+        picked.push(img);
+      } catch {
+        notify('Không đọc được ảnh');
+      }
     }
+    if (picked.length) setPending((p) => [...p, ...picked].slice(0, lim.maxImages));
   }
+  const canSend = (text.trim().length > 0 || pending.length > 0) && mode !== 'busy' && mode !== 'ask';
+  const submit = () => { if (canSend) send({ text: text.trim(), images: pending }); };
 
   return (
     <section className="view flow !p-0 overflow-hidden">
@@ -286,7 +319,7 @@ export function Check() {
             onReplied={() => {
               setReacting(true);
               setChips([]);
-              push({ from: 'bot', mood: 'calm', text: 'Dán nguyên văn câu trả lời của họ vào đây, Tofu xem phản ứng.' });
+              push({ from: 'bot', mood: 'calm', text: 'Dán câu trả lời của họ vào đây.' });
               setTimeout(() => taRef.current?.focus(), 50);
             }}
           />
@@ -295,29 +328,47 @@ export function Check() {
 
       {chips.length > 0 && <div className="quick">{chips.map((c) => <button key={c} className="qr" onClick={() => onChip(c)}>{c}</button>)}</div>}
 
+      {pending.length > 0 && (
+        <div className="attach">
+          {pending.map((p, i) => (
+            <div key={i} className="att">
+              <img src={p.preview} alt={`Ảnh ${i + 1}`} />
+              <button aria-label={`Bỏ ảnh ${i + 1}`} onClick={() => setPending((ps) => ps.filter((_, j) => j !== i))}><X size={14} strokeWidth={3} /></button>
+            </div>
+          ))}
+          <small>{pending.length}/{lim.maxImages} ảnh</small>
+        </div>
+      )}
+
       <div className="composer">
-        <button className="w-11 h-11 grid place-items-center flex-none" aria-label="Gửi ảnh chụp màn hình" onClick={() => fileRef.current?.click()} disabled={mode === 'busy'}>
+        <button className="w-11 h-11 grid place-items-center flex-none disabled:opacity-40" aria-label="Thêm ảnh chụp màn hình" onClick={() => fileRef.current?.click()} disabled={mode === 'busy' || reacting || pending.length >= lim.maxImages}>
           <MoIcon name="image" size={30} />
         </button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
         <textarea
           ref={taRef}
           rows={1}
           placeholder={reacting ? 'Dán câu trả lời của họ…' : reportMode.current ? 'Số, STK hoặc link của kẻ lừa…' : 'Dán tin nhắn hoặc báo số lừa…'}
           value={text}
+          maxLength={lim.maxChars}
+          onPaste={(e) => {
+            const room = lim.maxChars - text.length;
+            if (e.clipboardData.getData('text').length > room) notify(`Tối đa ${lim.maxChars} ký tự, phần thừa đã bị cắt`);
+          }}
           onChange={(e) => {
             setText(e.target.value);
             const ta = e.target;
             ta.style.height = 'auto';
             ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
           }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (text.trim() && mode !== 'busy' && mode !== 'ask') send({ text: text.trim() }); } }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}
         />
+        {text.length > lim.maxChars * 0.8 && <span className={`count${text.length >= lim.maxChars ? ' full' : ''}`}>{text.length}/{lim.maxChars}</span>}
         <button
           className="w-11 h-11 rounded-full bg-brand text-white grid place-items-center flex-none disabled:bg-lip transition-colors"
           aria-label="Gửi"
-          disabled={!text.trim() || mode === 'busy' || mode === 'ask'}
-          onClick={() => send({ text: text.trim() })}
+          disabled={!canSend}
+          onClick={submit}
         >
           <Send size={20} />
         </button>
@@ -332,7 +383,7 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
     case 'sys':
       return <div className="self-center flex gap-1.5 items-center text-[12.5px] text-ink-3 px-2.5"><Lock size={13} />{m.text}</div>;
     case 'me':
-      return <div className="msg me">{m.image && <img src={m.image} alt="Ảnh bạn gửi" />}{m.text && <div className="bb">{m.text}</div>}</div>;
+      return <div className="msg me">{m.images && <div className={`imgs n${m.images.length}`}>{m.images.map((src, i) => <img key={i} src={src} alt={`Ảnh ${i + 1} bạn gửi`} />)}</div>}{m.text && <div className="bb">{m.text}</div>}</div>;
     case 'bot':
       return (
         <div className="msg bot">
@@ -370,8 +421,8 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
         <div className="msg bot wide">
           <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood="think" size={30} /></span>
           <div className="bb">
-            <b className="block text-[14.5px] mb-1">Thử phản ứng trước khi kết luận</b>
-            <ReactionTests tests={m.tests} note={m.note} onCopied={onTestCopied} onReplied={onReplied} />
+            <b className="block text-[14.5px] mb-1">Thử phản ứng</b>
+            <ReactionTests tests={m.tests.slice(0, 2)} note={m.note} onCopied={onTestCopied} onReplied={onReplied} short />
           </div>
         </div>
       );
@@ -383,9 +434,15 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
           <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood={x.level === 3 ? 'alert' : x.kind === 'COOPERATIVE' ? 'calm' : 'think'} size={30} /></span>
           <div className="bb">
             <div className="flex items-center gap-1.5 mb-2 text-[13px] font-bold">
-              <span className={`px-2 py-0.5 rounded-lg ${bg(x.previousLevel)}`}>{['', 'Chưa rõ', 'Đáng ngờ', 'Rất nguy hiểm'][x.previousLevel]}</span>
-              <span className="text-ink-3">→</span>
-              <span className={`px-2 py-0.5 rounded-lg ${bg(x.level)}`}>{x.label}</span>
+              {x.previousLevel === x.level ? (
+                <span className={`px-2 py-0.5 rounded-lg ${bg(x.level)}`}>Vẫn: {x.label}</span>
+              ) : (
+                <>
+                  <span className={`px-2 py-0.5 rounded-lg ${bg(x.previousLevel)}`}>{['', 'Chưa rõ', 'Đáng ngờ', 'Rất nguy hiểm'][x.previousLevel]}</span>
+                  <span className="text-ink-3">→</span>
+                  <span className={`px-2 py-0.5 rounded-lg ${bg(x.level)}`}>{x.label}</span>
+                </>
+              )}
             </div>
             <p className="text-[14.5px] leading-snug">{x.verdict}</p>
             {x.newSignals.length > 0 && (
@@ -425,18 +482,21 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
               <b className="block text-[20px] font-bold">{r.label}</b>
               <span className="text-[14px] font-semibold">{r.advice.headline}</span>
             </div>
-            {r.verdict && <p className="text-[14.5px] leading-snug mb-2.5 mx-0.5 font-medium">{r.verdict}</p>}
+            {r.verdict && <p className="text-[14.5px] leading-snug mb-2 mx-0.5 font-medium">{r.verdict}</p>}
             {r.signals.length > 0 && (
               <ul className="flex flex-col gap-2 mb-3 mx-0.5">
-                {r.signals.slice(0, 3).map((s) => (
+                {/* The two main signals; a quote already shown for the first one is not repeated. */}
+                {r.signals.slice(0, 2).map((s, i, arr) => (
                   <li key={s.code} className="flex gap-2 items-start text-[14px] leading-snug">
                     <span className={`pts ${s.group} !min-w-10 !h-[22px] !text-[11px] mt-0.5`}>{PTS[s.group]}</span>
-                    <span className="min-w-0">{s.name}{s.quote && s.source !== 'rule' && <q className="block text-[13px] text-ink-2 mt-0.5"><mark>{s.quote.length > 90 ? s.quote.slice(0, 90) + '…' : s.quote}</mark></q>}</span>
+                    <span className="min-w-0">{s.name}{s.quote && s.source !== 'rule' && (i === 0 || s.quote !== arr[0]!.quote) && <q className="block text-[13px] text-ink-2 mt-0.5"><mark>{s.quote.length > 60 ? s.quote.slice(0, 60) + '…' : s.quote}</mark></q>}</span>
                   </li>
                 ))}
               </ul>
             )}
-            {r.sources.length > 0 && <div className="mb-2.5"><SourceList sources={r.sources} compact /></div>}
+            {(r.cards[0] || r.sources.length > 0) && (
+              <SourceLine title={r.cards[0]?.title} source={r.sources[0]} seen={r.seen} />
+            )}
             <button className="h-10 rounded-xl bg-brand-soft text-brand-ink font-semibold text-[14px] w-full" onClick={() => onDetail(r)}>Xem chi tiết</button>
           </div>
         </div>

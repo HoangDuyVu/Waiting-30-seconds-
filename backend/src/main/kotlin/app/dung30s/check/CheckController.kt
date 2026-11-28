@@ -2,6 +2,7 @@ package app.dung30s.check
 
 import app.dung30s.ai.CheckInput
 import app.dung30s.auth.currentUserId
+import app.dung30s.chat.ImageIn
 import app.dung30s.common.ApiException
 import org.slf4j.LoggerFactory
 import org.springframework.http.MediaType
@@ -14,7 +15,14 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import java.util.concurrent.Executors
 
-data class CheckRequest(val text: String = "", val imageBase64: String? = null, val imageType: String? = null)
+/** [images]: up to `app.chat.max-images` screenshots; [imageBase64] is the older one-image form. [sessionId]: the chat session. */
+data class CheckRequest(
+  val text: String = "",
+  val images: List<ImageIn> = emptyList(),
+  val imageBase64: String? = null,
+  val imageType: String? = null,
+  val sessionId: String? = null,
+)
 
 data class AnswersRequest(val answers: Map<String, String> = emptyMap())
 
@@ -30,17 +38,26 @@ class CheckController(private val service: CheckService) {
   /**
    * Runs the investigation and streams it as server-sent events:
    * `step` for each tool the agent uses, then `ready` with the evidence and the probe questions,
-   * or `error`. Input and quota errors are plain HTTP errors before the stream starts.
+   * or `error` (input, quota and session limits included).
    */
   @PostMapping(produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
   fun start(@RequestBody body: CheckRequest): SseEmitter {
     val userId = currentUserId()
-    val input = CheckInput(body.text.trim(), body.imageBase64?.substringAfter("base64,"), body.imageType)
-    service.validate(input)
+    val images = (body.images + listOfNotNull(body.imageBase64?.let { ImageIn(it, body.imageType) }))
+      .map { it.copy(data = it.data.substringAfter("base64,")) }.filter { it.data.isNotBlank() }
+    val input = CheckInput(body.text.trim(), images)
     val emitter = SseEmitter(180_000L)
+    // The client asked for an event stream, so input errors go out as an `error` event (a JSON error body would not be acceptable).
+    try {
+      service.validate(input)
+    } catch (e: ApiException) {
+      emitter.send(SseEmitter.event().name("error").data(mapOf("code" to e.code, "message" to e.message)))
+      emitter.complete()
+      return emitter
+    }
     pool.submit {
       try {
-        val start = service.start(userId, input) { step -> emitter.send(SseEmitter.event().name("step").data(step)) }
+        val start = service.start(userId, input, body.sessionId) { step -> emitter.send(SseEmitter.event().name("step").data(step)) }
         emitter.send(SseEmitter.event().name("ready").data(start))
         emitter.complete()
       } catch (e: ApiException) {

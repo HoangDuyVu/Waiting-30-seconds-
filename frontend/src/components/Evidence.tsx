@@ -27,11 +27,31 @@ export function SourceList({ sources, max = 3, compact = false }: { sources: Sou
   );
 }
 
+/** Short name of the issuing body: "Cục An toàn thông tin (24 hình thức…), qua Báo Nhân Dân" -> "Cục An toàn thông tin". */
+export const shortOrg = (org: string) => org.split(' (')[0]!.split(', qua')[0]!.trim();
+
+/** One line under a chat verdict: the matched scam, who warned about it (link), and how many people met it. */
+export function SourceLine({ title, source, seen }: { title?: string; source?: SourceRef; seen?: number }) {
+  return (
+    <div className="src-line">
+      {title && <b className="truncate">{title}</b>}
+      <span className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
+        {source && (
+          <a href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand-ink font-semibold">
+            {shortOrg(source.org)}{source.date ? ` · ${fmtDate(source.date)}` : ''}<ExternalLink size={12} />
+          </a>
+        )}
+        {!!seen && <span>· {seen} người gặp</span>}
+      </span>
+    </div>
+  );
+}
+
 /**
  * "Thử phản ứng": messages to send the other person before concluding. Copying one remembers it, so the reply
  * the user pastes next is judged against the right question.
  */
-export function ReactionTests({ tests, note, onCopied, onReplied }: { tests: ReactionTest[]; note?: string; onCopied?: (say: string) => void; onReplied?: () => void }) {
+export function ReactionTests({ tests, note, onCopied, onReplied, short = false }: { tests: ReactionTest[]; note?: string; onCopied?: (say: string) => void; onReplied?: () => void; short?: boolean }) {
   const notify = useApp((s) => s.notify);
   const [copied, setCopied] = useState<string | null>(null);
   if (!tests.length) return null;
@@ -55,11 +75,11 @@ export function ReactionTests({ tests, note, onCopied, onReplied }: { tests: Rea
               {copied === t.say ? <Check size={15} strokeWidth={3} /> : <Copy size={15} />}
             </button>
           </div>
-          <small>Nếu là lừa đảo: {t.ifScam}</small>
+          <small>{short ? 'Kẻ lừa: ' : 'Nếu là lừa đảo: '}{t.ifScam}</small>
         </div>
       ))}
       {onReplied && (
-        <button className="btn btn-soft !h-11 mt-1" onClick={onReplied}><MessageCircleReply size={18} />Họ trả lời rồi, dán vào đây</button>
+        <button className="btn btn-soft !h-11 mt-1" onClick={onReplied}><MessageCircleReply size={18} />Họ trả lời rồi</button>
       )}
     </div>
   );

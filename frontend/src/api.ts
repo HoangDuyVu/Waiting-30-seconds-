@@ -17,7 +17,9 @@ export type SourceRef = { org: string; title: string; url: string; date: string 
 export type ReactionTest = { say: string; ifScam: string };
 export type Assessment = { answers: Record<string, string[]>; score: number; level: number; levelLabel: string; reasons: string[]; tags: string[]; topScams: Card[] };
 export type HistoryItem = { id: string; kind: string; level: number; title: string; signals: string[]; at: string };
-export type Me = { user: User; usage: Usage; profile: Assessment | null; history: HistoryItem[]; aiMode: 'ai' | 'rules' };
+/** Per-message chat limits (characters, screenshots, image size) and messages per session. */
+export type ChatLimits = { maxChars: number; maxImages: number; maxImageKb: number; maxTurns: number };
+export type Me = { user: User; usage: Usage; profile: Assessment | null; history: HistoryItem[]; aiMode: 'ai' | 'rules'; limits?: ChatLimits };
 export type OnboardingQuestion = { key: string; text: string; hint: string; multi: boolean; options: { label: string; icon: string | null; weight: number }[]; more: string[] };
 
 export type QuizQuestion = { q: string; options: string[]; answer: number; why: string; evidence: string | null };
@@ -42,7 +44,10 @@ export type SignalView = { code: string; group: 'A' | 'B' | 'C'; name: string; q
 export type ProbeQuestion = { id: string; text: string; why: string; covers: string[]; options: { id: string; label: string; signal: string | null }[] };
 export type LinkReport = { url: string; host: string; suspicious: boolean; reasons: string[]; officialMatch: string | null };
 export type AgentStep = { tool: string; label: string; detail: string | null };
-export type CheckStart = { checkId: string; mode: string; summary: string; evidence: SignalView[]; cards: Card[]; questions: ProbeQuestion[]; transcript: string | null; links: LinkReport[] };
+/** How much of the chat session Tofu remembers: `compressed` older messages are merged into one line. */
+export type SessionView = { turns: number; maxTurns: number; remembered: number; compressed: number; contextChars: number };
+export type CheckStart = { checkId: string; mode: string; summary: string; evidence: SignalView[]; cards: Card[]; questions: ProbeQuestion[]; transcript: string | null; links: LinkReport[]; session: SessionView | null };
+export type ImageIn = { data: string; type: string };
 export type Advice = { headline: string; advice: string; verifyStep: string; mode: string };
 export type CheckResult = {
   checkId: string; level: 1 | 2 | 3; label: string; points: number; decisive: string[]; signals: SignalView[]; cards: Card[]; advice: Advice;
@@ -97,7 +102,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 }
 
 /** POST /api/checks streams server-sent events: `step` per agent tool call, then `ready` or `error`. */
-async function streamCheck(body: { text: string; imageBase64?: string; imageType?: string }, onStep: (s: AgentStep) => void): Promise<CheckStart> {
+async function streamCheck(body: { text: string; images?: ImageIn[]; sessionId?: string }, onStep: (s: AgentStep) => void): Promise<CheckStart> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream' };
   const t = tokenStore.get();
   if (t) headers.Authorization = `Bearer ${t}`;
@@ -106,8 +111,9 @@ async function streamCheck(body: { text: string; imageBase64?: string; imageType
   });
   if (!res.ok || !res.body) {
     let msg = 'Có lỗi, thử lại nhé';
-    try { msg = (await res.json()).message ?? msg; } catch { /* not JSON */ }
-    throw new ApiError(res.status, res.status === 401 ? 'auth' : 'error', msg);
+    let code = 'error';
+    try { const j = await res.json(); msg = j.message ?? msg; code = j.code ?? code; } catch { /* not JSON */ }
+    throw new ApiError(res.status, res.status === 401 ? 'auth' : code, msg);
   }
   const reader = res.body.getReader();
   const dec = new TextDecoder();
@@ -211,7 +217,8 @@ export const api = {
 const quizCache = new Map<string, Promise<Quiz>>();
 
 /** Reads an image file as base64 (without the data: prefix), shrinking big photos first to save tokens. */
-export async function readImage(file: File, maxSide = 1600): Promise<{ base64: string; type: string; preview: string }> {
+/** Shrinks a screenshot to at most 1568 px on the long side (about 1,600 image tokens) and re-encodes it as JPEG. */
+export async function readImage(file: File, maxSide = 1568): Promise<{ base64: string; type: string; preview: string }> {
   const url = URL.createObjectURL(file);
   const img = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; });
   const scale = Math.min(1, maxSide / Math.max(img.width, img.height));

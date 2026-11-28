@@ -27,7 +27,8 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.util.UUID
 
-data class CheckInput(val text: String, val imageBase64: String? = null, val imageType: String? = null)
+/** [context]: the compressed memory of earlier messages in the same chat session (see ChatMemory), or null. */
+data class CheckInput(val text: String, val images: List<app.dung30s.chat.ImageIn> = emptyList(), val context: String? = null)
 
 /** One visible step of the agent, streamed to the chat as "Tofu đang …". */
 data class AgentStep(val tool: String, val label: String, val detail: String? = null)
@@ -75,7 +76,7 @@ class InvestigationAgent(
   private val questionIds = ProbeQuestions.all.map { it.id }
 
   private val tools = listOf(
-    Tools.tool("ghi_noi_dung_anh", "Chép lại nguyên văn toàn bộ chữ đọc được trong ảnh chụp màn hình (tin nhắn, tên người gửi, số tài khoản, link). Gọi trước tiên khi có ảnh.",
+    Tools.tool("ghi_noi_dung_anh", "Chép lại nguyên văn toàn bộ chữ đọc được trong ảnh chụp màn hình (tin nhắn, tên người gửi, số tài khoản, link). Nhiều ảnh thì ghi lần lượt \"Ảnh 1:\", \"Ảnh 2:\". Gọi trước tiên khi có ảnh.",
       mapOf("noi_dung" to Tools.str("Chữ trong ảnh, giữ nguyên văn, mỗi tin nhắn một dòng"))),
     Tools.tool("quet_dau_hieu", "Chạy bộ dò theo luật trên tin nhắn: trả về các dấu hiệu nghi ngờ kèm câu trích. Là gợi ý, cần tự xác nhận theo ngữ cảnh."),
     Tools.tool("tim_the_chieu_tro", "Tìm trong kho chiêu trò lừa đảo đã được cảnh báo các thẻ giống tin nhắn nhất. Trả về id, tên, các bước, câu nói điển hình, cách kiểm chứng.",
@@ -133,21 +134,33 @@ class InvestigationAgent(
     val firstTurn = buildList {
       val intro = buildString {
         append("Người dùng nhờ kiểm tra")
-        append(if (input.imageBase64 != null) " ảnh chụp màn hình dưới đây" else " tin nhắn dưới đây")
+        append(
+          when {
+            input.images.size > 1 -> " ${input.images.size} ảnh chụp màn hình dưới đây (cùng một cuộc trò chuyện)"
+            input.images.isNotEmpty() -> " ảnh chụp màn hình dưới đây"
+            else -> " tin nhắn dưới đây"
+          },
+        )
         append(" trước khi chuyển tiền.\n")
+        if (input.context != null) {
+          // Earlier messages of this session, compressed by code. Context only: evidence must quote the current message.
+          append("Tóm tắt các tin trước trong cùng phiên (đã nén, chỉ để hiểu bối cảnh; chỉ ghi bằng chứng từ tin hiện tại):\n")
+          append(Guard.wrap("boi_canh_phien", input.context))
+          append("\n")
+        }
         if (input.text.isNotBlank()) {
           // User text is data: wrapped so it cannot break out of the tag, plus a note if it tries to steer the AI.
           append(Guard.wrap("tin_nhan", input.text.take(6000)))
           append(Guard.injectionNote(Guard.inspect(input.text)))
         }
       }
-      if (input.imageBase64 != null) {
-        add(ContentBlockParam.ofImage(Base64ImageSource.builder().data(input.imageBase64).mediaType(Base64ImageSource.MediaType.of(input.imageType ?: "image/png")).build()))
+      input.images.forEach { img ->
+        add(ContentBlockParam.ofImage(Base64ImageSource.builder().data(img.data).mediaType(Base64ImageSource.MediaType.of(img.type ?: "image/jpeg")).build()))
       }
       add(ContentBlockParam.ofText(intro))
     }
     val history = mutableListOf(MessageParam.ofUserOfContentBlockParams(firstTurn))
-    emit(AgentStep("start", if (input.imageBase64 != null) "Đang đọc ảnh chụp màn hình" else "Đang đọc tin nhắn"))
+    emit(AgentStep("start", if (input.images.isNotEmpty()) "Đang đọc ${if (input.images.size > 1) "${input.images.size} ảnh" else "ảnh chụp màn hình"}" else "Đang đọc tin nhắn"))
 
     var finished = false
     var turns = 0
@@ -212,11 +225,12 @@ class InvestigationAgent(
         Json.write(found.map { r ->
           val c = r.card
           mapOf(
-            "id" to c.id, "ten" to c.title, "nhom" to c.group, "cac_buoc" to c.steps, "cau_noi" to c.phrases, "dau_hieu" to c.signals,
-            "cach_kiem_chung" to c.verify, "diem" to "%.1f".format(r.score),
+            // Kept short: this result is re-sent on every later turn of the loop, so each extra line costs tokens again.
+            "id" to c.id, "ten" to c.title, "nhom" to c.group, "cac_buoc" to c.steps.take(3), "cau_noi" to c.phrases.take(3), "dau_hieu" to c.signals,
+            "cach_kiem_chung" to c.verify.take(220), "diem" to "%.1f".format(r.score),
             // Community data (RAG over users' shared, anonymized cases): how many met it lately, and the latest case as data.
             "so_nguoi_gap_30_ngay" to (seen[c.id] ?: 0),
-            "ca_thuc_te_gan_nhat" to caseStats.latestStory(c.id)?.let { Guard.defang(it).take(300) },
+            "ca_thuc_te_gan_nhat" to caseStats.latestStory(c.id)?.let { Guard.defang(it).take(200) },
           )
         })
       }

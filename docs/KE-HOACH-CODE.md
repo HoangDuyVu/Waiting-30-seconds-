@@ -8,7 +8,7 @@ Viết ngày 28/11/2026, trong lúc chủ dự án vắng. Bám theo `b50b61e0-p
 |---|---|---|
 | Backend | Kotlin 2.4 + Spring Boot 4.1 (webmvc, data-jpa, flyway, security JWT) | Giống Tofu Lingo, đội đã quen |
 | CSDL | H2 (file) khi chạy máy; PostgreSQL khi deploy (`SPRING_PROFILES_ACTIVE=prod`) | Chạy ngay không cần cài gì |
-| AI | Claude qua SDK Java chính thức `com.anthropic:anthropic-java`, model mặc định `claude-opus-5-5` | Đọc ảnh, gọi công cụ, trả JSON có cấu trúc |
+| AI | Claude qua SDK Java chính thức `com.anthropic:anthropic-java`, model mặc định `claude-sonnet-5-5` (agent nhẹ: `claude-haiku-5-5`) | Đọc ảnh, gọi công cụ, trả JSON có cấu trúc |
 | AI khi không có key | `AI_PROVIDER=mock`: bộ dò theo luật + các agent chạy bằng luật | App vẫn chạy hết luồng; test chạy được, không tốn tiền |
 | Frontend | React 19 + TypeScript + Vite + Tailwind v4 + zustand + lucide-react | Giống Tofu Lingo |
 

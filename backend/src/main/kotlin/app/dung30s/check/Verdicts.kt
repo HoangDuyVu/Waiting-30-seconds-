@@ -13,29 +13,14 @@ import app.dung30s.risk.Signals
  */
 object Verdicts {
   fun of(risk: RiskResult, evidence: List<Evidence>, card: ScamCard?, seen: Int): String {
-    val ordered = evidence.sortedBy { Signals.get(it.code)?.group?.ordinal ?: 9 }
-    val top = ordered.firstOrNull()?.let { Signals.get(it.code)?.name?.lowercase() }
+    val top = evidence.sortedBy { Signals.get(it.code)?.group?.ordinal ?: 9 }.firstOrNull()?.let { Signals.get(it.code)?.name?.lowercase() }
     val decisive = evidence.count { Signals.get(it.code)?.group == Group.A }
-    val src = card?.sources?.firstOrNull()?.org?.substringBefore(" (")
-    val main = when (risk.level) {
-      3 -> buildString {
-        append(if (decisive >= 2 || card != null) "Gần như chắc chắn là lừa đảo" else "Nhiều khả năng là lừa đảo")
-        top?.let { append(": ").append(it) }
-        if (card != null) {
-          append(". Khớp kịch bản \"").append(card.title).append("\"")
-          src?.let { append(" mà ").append(it).append(" đã cảnh báo") }
-        }
-        append(".")
-      }
-      2 -> buildString {
-        append("Đáng ngờ: ").append(evidence.size).append(" dấu hiệu")
-        top?.let { append(", rõ nhất là ").append(it) }
-        card?.let { append(". Giống chiêu \"").append(it.title).append("\"") }
-        append(". Thử phản ứng của họ trước khi kết luận.")
-      }
-      else -> "Chưa thấy dấu hiệu rõ, nhưng chưa đủ để nói là an toàn. Thử một câu kiểm chứng trước khi chuyển tiền."
+    // One short sentence. The matched scam, its official source and the community count are shown on their own line.
+    return when (risk.level) {
+      3 -> (if (decisive >= 2 || card != null) "Gần như chắc chắn là lừa đảo" else "Nhiều khả năng là lừa đảo") + (top?.let { ": $it." } ?: ".")
+      2 -> "Đáng ngờ" + (top?.let { ": $it." } ?: ".") + " Thử phản ứng của họ trước."
+      else -> "Chưa thấy dấu hiệu rõ, nhưng chưa thể nói là an toàn."
     }
-    return if (seen > 0 && risk.level >= 2) "$main $seen người dùng đã kể gặp chiêu này trong 30 ngày qua." else main
   }
 
   /** Reaction tests: the card's own, else generic ones picked by the signals seen. */
@@ -50,6 +35,6 @@ object Verdicts {
   }
 
   fun testNote(risk: RiskResult): String =
-    if (risk.level == 3 && risk.decisive.isNotEmpty()) "Dấu hiệu đã rõ: không cần thử, dừng liên lạc là đủ. Nếu vẫn muốn chắc, gửi một câu dưới đây rồi dán câu trả lời của họ."
-    else "Gửi họ một câu dưới đây, rồi dán câu trả lời vào chat. Người thật thường đồng ý ngay; kẻ lừa né tránh hoặc giục thêm."
+    if (risk.level == 3 && risk.decisive.isNotEmpty()) "Đã rõ, dừng liên lạc là đủ. Muốn chắc thì gửi thử một câu."
+    else "Gửi thử một câu, rồi dán câu trả lời của họ vào đây."
 }

@@ -67,7 +67,7 @@ class CardCuratorAgent(
     var mode = "rules"
     val seed: CardSeed = if (claude.enabled) {
       try {
-        val params = claude.base(Prompts.curator, 3000, claude.effort("low"), schema).addUserMessage(Guard.wrap("bai_viet", source) + Guard.injectionNote(Guard.inspect(source))).build()
+        val params = claude.base(Prompts.curator, 3000, claude.effort("low"), schema, ClaudeGateway.Tier.RESEARCH).addUserMessage(Guard.wrap("bai_viet", source) + Guard.injectionNote(Guard.inspect(source))).build()
         val o = Json.read<Map<String, Any?>>(claude.text(claude.create(params, meter)))
         mode = "ai"
         fromModel(o, url)
