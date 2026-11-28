@@ -1,0 +1,89 @@
+import { ArrowLeft, Send } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError, type DrillView, type Scenario } from '../api';
+import { MoIcon } from '../components/MoIcon';
+import { Tofu } from '../components/Tofu';
+import { NavBar } from '../components/ui';
+import { useApp } from '../store';
+
+/** Diễn tập: an AI plays a scammer from a publicly reported script; the user practises saying no. */
+export function Drill() {
+  const { notify, refreshMe } = useApp();
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
+  const [d, setD] = useState<DrillView | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { api.scenarios().then(setScenarios).catch(() => setScenarios([])); }, []);
+  useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'smooth' }); }, [d]);
+
+  async function run(fn: () => Promise<DrillView>) {
+    setBusy(true);
+    try { setD(await fn()); } catch (e) { notify(e instanceof ApiError ? e.message : 'Có lỗi, thử lại nhé'); } finally { setBusy(false); }
+  }
+
+  if (!d) {
+    return (
+      <section className="view">
+        <NavBar title="Diễn tập" />
+        <div className="flex items-center gap-2.5 mb-3.5"><Tofu mood="happy" size={48} /><div className="bubble">1 phút. Bạn có nhận ra chiêu không?</div></div>
+        <div className="list">
+          {scenarios.map((s) => (
+            <div key={s.id} className="li">
+              <MoIcon name={s.icon} />
+              <span className="flex-1"><h4>{s.title}</h4><span className="tag tag-g">Mô phỏng</span></span>
+              <button className="pill-out" disabled={busy} onClick={() => run(async () => { const v = await api.startDrill(s.id); refreshMe(); return v; })}>Chơi</button>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  const reply = (t: string) => { if (!t.trim() || busy) return; setText(''); run(() => api.replyDrill(d.id, t.trim())); };
+  return (
+    <section className="view flow !p-0 overflow-hidden">
+      <div className="chat-h">
+        <button className="iconbtn flat" aria-label="Quay lại" onClick={() => setD(null)}><ArrowLeft size={20} /></button>
+        <div className="flex-1 leading-tight"><b className="block text-[16px]">{d.title}</b><small className="text-[12.5px] text-danger font-semibold">Mô phỏng · kẻ lừa giả lập</small></div>
+      </div>
+      <div className="thread" ref={ref}>
+        {d.lines.map((l, k) => (
+          <div key={k} className={`msg ${l.from === 'user' ? 'me' : 'bot'}`}>
+            {l.from === 'scammer' && <span className="w-8 h-8 rounded-full bg-lip grid place-items-center text-[13px] font-bold text-ink-2 flex-none">?</span>}
+            <div className="bb">{l.text}</div>
+          </div>
+        ))}
+        {busy && <div className="msg bot"><span className="w-8 h-8 rounded-full bg-lip flex-none" /><div className="bb"><span className="dots"><i /><i /><i /></span></div></div>}
+        {d.debrief && (
+          <div className="msg bot wide">
+            <span className="w-8 h-8 grid place-items-center flex-none"><Tofu mood={d.debrief.won ? 'happy' : 'think'} size={30} /></span>
+            <div className="bb">
+              <b className="block text-[17px] mb-1">{d.debrief.won ? 'Bạn đã dừng lại đúng lúc!' : 'Suýt nữa rồi'}</b>
+              <p className="text-[14px] text-ink-2 mb-2">{d.debrief.tip}</p>
+              {d.debrief.signals.length > 0 && <p className="text-[13px] font-semibold mb-1">Dấu hiệu đã xuất hiện:</p>}
+              <ul className="flex flex-col gap-1 mb-2">{d.debrief.signals.map((s) => <li key={s.code} className="text-[13.5px]">• {s.name}</li>)}</ul>
+              {d.debrief.verify && <p className="text-[13px] bg-brand-soft text-brand-ink rounded-xl px-3 py-2">{d.debrief.verify}</p>}
+            </div>
+          </div>
+        )}
+      </div>
+      {!d.done && (
+        <div className="quick">
+          {['Mình sẽ hỏi bố mẹ trước', 'Gửi mình số tài khoản', 'Sao gấp vậy?'].map((c) => <button key={c} className="qr" onClick={() => reply(c)}>{c}</button>)}
+        </div>
+      )}
+      <div className="composer">
+        {d.done ? (
+          <button className="btn btn-primary" onClick={() => setD(null)}>Chơi bài khác</button>
+        ) : (
+          <>
+            <textarea rows={1} placeholder="Trả lời kẻ lừa…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); reply(text); } }} />
+            <button className="w-11 h-11 rounded-full bg-brand text-white grid place-items-center flex-none disabled:bg-lip" aria-label="Gửi" disabled={!text.trim() || busy} onClick={() => reply(text)}><Send size={20} /></button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

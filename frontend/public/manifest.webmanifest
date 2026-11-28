@@ -1,0 +1,11 @@
+{
+  "name": "Dừng 30 Giây",
+  "short_name": "Dừng 30s",
+  "description": "Tofu giúp bạn dừng lại trước khi chuyển tiền cho người lạ.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3F4F7",
+  "theme_color": "#00A19B",
+  "icons": [{ "src": "/tofu.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }],
+  "share_target": { "action": "/", "method": "GET", "params": { "text": "text", "url": "url" } }
+}
