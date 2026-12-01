@@ -12,7 +12,7 @@ const GROUPS = ['Tất cả', 'Dành cho bạn', 'Sinh viên', 'Giả danh', 'Vi
 export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   const { me, loadProgress } = useApp();
   useEffect(() => { loadProgress(); }, [loadProgress]);
-  const [group, setGroup] = useState('Tất cả');
+  const [group, setGroup] = useState(() => (me?.profile ? 'Dành cho bạn' : 'Tất cả'));
   const [q, setQ] = useState('');
   const [cards, setCards] = useState<Card[]>([]);
 

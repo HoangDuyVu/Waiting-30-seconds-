@@ -166,7 +166,9 @@ class InvestigationAgent(
     var turns = 0
     while (!finished && turns < props.ai.maxAgentSteps) {
       turns++
-      val params = claude.base(Prompts.investigator, 8000).messages(history).apply { tools.forEach { addTool(it) } }.build()
+      // Live status only (not kept in the step list): the model is choosing its next tool, which can take seconds.
+      if (turns > 1) onStep(AgentStep("think", "Đang suy nghĩ bước tiếp theo"))
+      val params =claude.base(Prompts.investigator, 8000).messages(history).apply { tools.forEach { addTool(it) } }.build()
       val message = claude.create(params, meter)
       history += message.toParam()
       val uses = message.content().mapNotNull { it.toolUse().orElse(null) }

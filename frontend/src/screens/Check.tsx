@@ -1,5 +1,5 @@
-import { ArrowLeft, ChevronDown, Lock, RotateCcw, Send, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Check as CheckIcon, ChevronDown, Lock, Loader2, RotateCcw, Send, Wrench, X } from 'lucide-react';
+import { cloneElement, useEffect, useRef, useState } from 'react';
 import { api, ApiError, readImage, type AgentStep, type CheckResult, type CheckStart, type ProbeQuestion, type ReactionResult, type ReactionTest, type ReportCandidate, type SavedReport } from '../api';
 import { ReactionTests, SourceLine } from '../components/Evidence';
 import { MoIcon } from '../components/MoIcon';
@@ -10,6 +10,10 @@ import { useApp } from '../store';
 
 type Msg =
   | { id: number; from: 'sys'; text: string }
+  /** "Rule-based fallback" note: reads the live AI mode, so it disappears once the server has AI. */
+  | { id: number; from: 'aiNote' }
+  /** What Tofu is doing right now, step by step, while a check runs. */
+  | { id: number; from: 'live'; steps: AgentStep[]; current: AgentStep; startedAt: number }
   | { id: number; from: 'me'; text?: string; images?: string[] }
   | { id: number; from: 'bot'; text: string; mood?: Mood; sub?: string }
   | { id: number; from: 'typing'; label: string }
@@ -68,8 +72,15 @@ export function Check() {
   const taRef = useRef<HTMLTextAreaElement>(null);
 
   const push = (m: DistOmit<Msg, 'id'>) => setMsgs((ms) => [...ms, { ...m, id: seq++ } as Msg]);
-  const replaceTyping = (label: string) => setMsgs((ms) => ms.map((m) => (m.from === 'typing' ? { ...m, label } : m)));
-  const dropTyping = () => setMsgs((ms) => ms.filter((m) => m.from !== 'typing'));
+  const dropTyping = () => setMsgs((ms) => ms.filter((m) => m.from !== 'typing' && m.from !== 'live'));
+  /** Starts the live step list (in place of the typing bubble). */
+  const startLive = (first: AgentStep) => setMsgs((ms) => [...ms.filter((m) => m.from !== 'typing' && m.from !== 'live'), { id: seq++, from: 'live', steps: [], current: first, startedAt: Date.now() }]);
+  /** A new step arrived: the current one is done (unless it was only "thinking"), the new one becomes current. */
+  const advanceLive = (s: AgentStep) => setMsgs((ms) => ms.map((m) => {
+    if (m.from !== 'live') return m;
+    const keep = m.current.tool !== 'think' && m.current.tool !== 'intake' && !(m.current.tool === 'start' && s.tool === 'start');
+    return { ...m, steps: keep ? [...m.steps, m.current] : m.steps, current: s };
+  }));
 
   /** The intent this chat was opened with; kept for the whole mount (dev StrictMode runs the mount effect twice). */
   const openedFor = useRef(useApp.getState().chatIntent);
@@ -90,18 +101,18 @@ export function Check() {
       return;
     }
     reportMode.current = false;
-    const role = me?.profile?.answers.role?.[0];
-    const city = me?.profile?.answers.city?.[0];
+    const name = me && !me.user.guest ? me.user.name.trim() : '';
     setMsgs([
       { id: seq++, from: 'sys', text: 'Tofu không lưu tin nhắn của bạn' },
-      ...(me?.aiMode === 'rules' ? [{ id: seq++, from: 'sys' as const, text: 'Đang chạy bộ dò dự phòng (chưa bật AI)' }] : []),
-      { id: seq++, from: 'bot', mood: 'happy', text: role ? `Chào ${role.toLowerCase()}${city ? ' ở ' + city : ''}! Dán tin nhắn đáng ngờ hoặc gửi ảnh chụp, Tofu xem giúp nhé.` : 'Chào bạn! Dán tin nhắn đáng ngờ hoặc gửi ảnh chụp, Tofu xem giúp nhé.' },
+      { id: seq++, from: 'aiNote' },
+      { id: seq++, from: 'bot', mood: 'happy', text: `Chào ${name || 'bạn'}! Dán tin nhắn đáng ngờ hoặc gửi ảnh chụp, Tofu xem giúp nhé.` },
     ]);
     setChips(SAMPLES.map((s) => s.label));
     setMode('idle');
   }
   useEffect(() => {
     reset(openedFor.current === 'report');
+    refreshMe(); // the AI mode may have changed since the app loaded
     useApp.getState().setChatIntent(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -116,9 +127,9 @@ export function Check() {
     if (taRef.current) taRef.current.style.height = ''; // shrink back after a long paste
     push(imgs.length ? { from: 'me', images: imgs.map((i) => i.preview), text: payload.text || undefined } : { from: 'me', text: payload.text });
     setMode('busy');
-    push({ from: 'typing', label: imgs.length ? (imgs.length > 1 ? `Đang đọc ${imgs.length} ảnh` : 'Đang đọc ảnh chụp màn hình') : 'Đang đọc tin nhắn' });
+    if (reacting && flow.current.start && !imgs.length) push({ from: 'typing', label: 'Đang đọc phản ứng của họ' });
+    else startLive(imgs.length ? { tool: 'start', label: imgs.length > 1 ? `Đang đọc ${imgs.length} ảnh` : 'Đang đọc ảnh chụp màn hình', detail: null } : { tool: 'intake', label: 'Đang hiểu bạn muốn kiểm tra hay báo số', detail: null });
     if (reacting && flow.current.start && !imgs.length) {
-      replaceTyping('Đang đọc phản ứng của họ');
       try {
         const res = await api.reaction(flow.current.start.checkId, lastTest.current, payload.text);
         dropTyping();
@@ -155,8 +166,8 @@ export function Check() {
     const steps: AgentStep[] = [];
     try {
       const start = await api.check({ text: payload.text, images: imgs.map((i) => ({ data: i.base64, type: i.type })), sessionId: chatId.current }, (s) => {
-        steps.push(s);
-        replaceTyping(s.label);
+        if (s.tool !== 'think') steps.push(s);
+        advanceLive(s);
       });
       dropTyping();
       flow.current = { start, qi: 0, answers: {}, text: payload.text };
@@ -326,7 +337,7 @@ export function Check() {
         ))}
       </div>
 
-      {chips.length > 0 && <div className="quick">{chips.map((c) => <button key={c} className="qr" onClick={() => onChip(c)}>{c}</button>)}</div>}
+      {chips.length > 0 && <Chips key={chips.join('|')} chips={chips} onChip={onChip} />}
 
       {pending.length > 0 && (
         <div className="attach">
@@ -379,6 +390,14 @@ export function Check() {
 
 function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r: CheckResult) => void; onTestCopied: (say: string) => void; onReplied: () => void }) {
   const [open, setOpen] = useState(false);
+  // Tofu's bubbles come in one after another, each after the previous one finished typing.
+  const [delay] = useState(() => slotFor(m));
+  const el = body();
+  if (!el || !delay) return el;
+  const p = el.props as { className?: string; style?: React.CSSProperties };
+  return cloneElement(el as React.ReactElement<{ className?: string; style?: React.CSSProperties }>, { className: `${p.className ?? ''} live-in`, style: { ...p.style, animationDelay: `${delay}ms` } });
+
+  function body(): React.ReactElement | null {
   switch (m.from) {
     case 'sys':
       return <div className="self-center flex gap-1.5 items-center text-[12.5px] text-ink-3 px-2.5"><Lock size={13} />{m.text}</div>;
@@ -388,9 +407,13 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
       return (
         <div className="msg bot">
           <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood={m.mood ?? 'calm'} size={30} /></span>
-          <div className="bb">{m.text}{m.sub && <span className="block text-[12px] text-ink-3 mt-1">{m.sub}</span>}</div>
+          <div className="bb"><Typewriter text={m.text} delay={delay} after={m.sub && <span className="block text-[12px] text-ink-3 mt-1 live-in">{m.sub}</span>} /></div>
         </div>
       );
+    case 'aiNote':
+      return <AiNote />;
+    case 'live':
+      return <LiveSteps m={m} />;
     case 'typing':
       return (
         <div className="msg bot">
@@ -482,7 +505,7 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
               <b className="block text-[20px] font-bold">{r.label}</b>
               <span className="text-[14px] font-semibold">{r.advice.headline}</span>
             </div>
-            {r.verdict && <p className="text-[14.5px] leading-snug mb-2 mx-0.5 font-medium">{r.verdict}</p>}
+            {r.verdict && <p className="text-[14.5px] leading-snug mb-2 mx-0.5 font-medium"><Typewriter text={r.verdict} delay={delay + 200} /></p>}
             {r.signals.length > 0 && (
               <ul className="flex flex-col gap-2 mb-3 mx-0.5">
                 {/* The two main signals; a quote already shown for the first one is not repeated. */}
@@ -503,4 +526,100 @@ function Bubble({ m, onDetail, onTestCopied, onReplied }: { m: Msg; onDetail: (r
       );
     }
   }
+  }
+}
+
+function AiNote() {
+  const rules = useApp((s) => s.me?.aiMode === 'rules');
+  if (!rules) return null;
+  return <div className="self-center flex gap-1.5 items-center text-[12.5px] text-ink-3 px-2.5"><Lock size={13} />Đang chạy bộ dò dự phòng (chưa bật AI)</div>;
+}
+
+/** Tools the agent calls; other steps (reading, thinking) are Tofu's own work. */
+const isTool = (t: string) => !['start', 'think', 'intake', 'fallback'].includes(t);
+const doneLabel = (l: string) => { const x = l.replace(/^Đang /, ''); return x.charAt(0).toUpperCase() + x.slice(1); };
+
+/** The live view of a running check: finished steps ticked, the current one animated, plus a seconds counter. */
+function LiveSteps({ m }: { m: Extract<Msg, { from: 'live' }> }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
+  const secs = Math.max(0, Math.floor((now - m.startedAt) / 1000));
+  const tag = (t: string) => isTool(t) && <code className="ml-1.5 inline-flex items-center gap-1 text-[11px] font-mono text-brand-ink bg-brand-soft rounded px-1.5 py-px align-middle"><Wrench size={10} />{t}</code>;
+  return (
+    <div className="msg bot wide" aria-live="polite">
+      <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood="think" size={30} /></span>
+      <div className="bb !py-2.5">
+        <ol className="flex flex-col gap-1.5 text-[13.5px]">
+          {m.steps.map((s, i) => (
+            <li key={i} className="flex items-start gap-2 text-ink-2 live-in">
+              <CheckIcon size={15} strokeWidth={3} className="text-done mt-0.5 flex-none" />
+              <span className="min-w-0">{doneLabel(s.label)}{tag(s.tool)}{s.detail && <span className="block text-[12px] text-ink-3 truncate">{s.detail}</span>}</span>
+            </li>
+          ))}
+          <li key={`c${m.steps.length}`} className="flex items-start gap-2 font-semibold live-in">
+            <Loader2 size={15} className="text-brand mt-0.5 flex-none spin" />
+            <span className="min-w-0">{m.current.label}{tag(m.current.tool)}<span className="dots ml-1.5"><i /><i /><i /></span>{m.current.detail && <span className="block text-[12px] font-normal text-ink-3 truncate">{m.current.detail}</span>}</span>
+          </li>
+        </ol>
+        <small className="block mt-1.5 text-[11.5px] text-ink-3">{secs}s{m.steps.filter((s) => isTool(s.tool)).length > 0 ? ` · đã gọi ${m.steps.filter((s) => isTool(s.tool)).length} công cụ` : ''}</small>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Reveal queue: Tofu's replies appear one after another, typed out like a chat with Claude. ---- */
+const REVEALED = new Set<Msg['from']>(['steps', 'result', 'report', 'tests', 'reaction', 'share']);
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** Time to type a text: about 70 characters a second, never more than 2.2 s for a long one. */
+const typeMs = (t: string) => (reducedMotion() ? 0 : Math.min(2200, t.length * 14));
+let busyUntil = 0;
+/** Books the next free slot of `ms` and returns how long to wait before it starts. */
+function reserve(ms: number): number {
+  if (reducedMotion()) return 0;
+  const now = Date.now();
+  const start = Math.max(now, busyUntil);
+  busyUntil = start + ms;
+  return start - now;
+}
+
+/** One booking per message, even when React runs the initializer twice (dev StrictMode). */
+const slots = new Map<number, number>();
+function slotFor(m: Msg): number {
+  if (!slots.has(m.id)) {
+    const at = m.from === 'bot' ? reserve(typeMs(m.text) + 150) : REVEALED.has(m.from) ? reserve(250) : 0;
+    slots.set(m.id, Date.now() + at);
+  }
+  return Math.max(0, slots.get(m.id)! - Date.now());
+}
+
+/** Types `text` out after `delay` ms, keeping the chat scrolled to the bottom; `after` shows once it is done. */
+function Typewriter({ text, delay = 0, after }: { text: string; delay?: number; after?: React.ReactNode }) {
+  const total = typeMs(text);
+  const [n, setN] = useState(total ? 0 : text.length);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!total) return;
+    const step = Math.max(1, Math.ceil(text.length / (total / 16)));
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const start = setTimeout(() => {
+      timer = setInterval(() => {
+        setN((x) => {
+          const next = Math.min(text.length, x + step);
+          if (next >= text.length) clearInterval(timer);
+          return next;
+        });
+        const thread = ref.current?.closest('.thread');
+        if (thread) thread.scrollTop = thread.scrollHeight;
+      }, 16);
+    }, delay);
+    return () => { clearTimeout(start); clearInterval(timer); };
+  }, [text, delay, total]);
+  const done = n >= text.length;
+  return <span ref={ref}>{text.slice(0, n)}{!done && <span className="caret" />}{done && after}</span>;
+}
+
+/** Quick replies show once Tofu has finished typing. */
+function Chips({ chips, onChip }: { chips: string[]; onChip: (c: string) => void }) {
+  const [delay] = useState(() => Math.max(0, busyUntil - Date.now()));
+  return <div className="quick live-in" style={{ animationDelay: `${delay}ms` }}>{chips.map((c) => <button key={c} className="qr" onClick={() => onChip(c)}>{c}</button>)}</div>;
 }

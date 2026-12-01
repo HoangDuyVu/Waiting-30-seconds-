@@ -285,6 +285,7 @@ body {
 @keyframes blink { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 1s linear infinite; }
+.live-in { animation: pop 0.25s var(--ease) both; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ===== Shared anonymized case ===== */
@@ -316,3 +317,5 @@ body {
 
 .src-line { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; margin-bottom: 10px; border-radius: 12px; background: var(--color-bg); min-width: 0; }
 .src-line b { font-size: 13.5px; font-weight: 700; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caret { display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: -2px; background: var(--color-brand); animation: blink-caret 0.8s steps(1) infinite; }
+@keyframes blink-caret { 50% { opacity: 0; } }

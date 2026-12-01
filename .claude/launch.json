@@ -4,13 +4,19 @@
     {
       "name": "backend",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "cd /d C:\\Users\\ADMIN\\Documents\\MOMO\\backend && gradlew.bat bootRun --console=plain"],
+      "runtimeArgs": [
+        "/c",
+        "cd /d C:\\Users\\ADMIN\\Documents\\MOMO\\backend && call .\\gradlew.bat bootRun --console=plain"
+      ],
       "port": 8787
     },
     {
       "name": "web",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "cd /d C:\\Users\\ADMIN\\Documents\\MOMO\\frontend && npm run dev"],
+      "runtimeArgs": [
+        "/c",
+        "cd /d C:\\Users\\ADMIN\\Documents\\MOMO\\frontend && npm run dev"
+      ],
       "port": 5180
     }
   ]
