@@ -198,7 +198,8 @@ class FeedService(
 
   /** The feed, newest first: today's finds, then the rest by the date the source published them. */
   fun page(offset: Int, limit: Int): FeedPage {
-    val live = repo.findByStatusOrderByFoundAtDesc("LIVE")
+    // "Lướt tin" is for watching: videos and reels only. Articles stay in the store (they back the scam cards).
+    val live = repo.findByStatusOrderByFoundAtDesc("LIVE").filter { it.kind != "ARTICLE" }
     val today = LocalDate.now(vn).atStartOfDay(vn).toInstant()
     val sorted = live.sortedWith(
       compareByDescending<ScamFeedItem> { it.foundAt >= today && it.foundBy != "seed" }

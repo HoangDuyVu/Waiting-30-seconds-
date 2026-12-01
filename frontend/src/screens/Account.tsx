@@ -156,9 +156,9 @@ export function Admin() {
 
       {tab === 'Lướt tin' && (
         <>
-          <p className="text-[13px] text-ink-2 mb-2 mx-0.5">Bài báo từ trang được phép tự lên "Lướt tin". Video, reel (YouTube, TikTok) agent tìm được chờ duyệt ở đây: xem kênh đăng trước khi duyệt.</p>
+          <p className="text-[13px] text-ink-2 mb-2 mx-0.5">"Lướt tin" chỉ hiện video, reel (YouTube, TikTok). Video agent tìm được chờ duyệt ở đây: xem kênh đăng trước khi duyệt.</p>
           <div className="flex gap-2 mb-3">
-            <input className="flex-1 h-11 rounded-xl border-2 border-line px-3 text-[14.5px] outline-none bg-surface focus:border-brand" placeholder="Thêm link video/bài báo" value={link} onChange={(e) => setLink(e.target.value)} />
+            <input className="flex-1 h-11 rounded-xl border-2 border-line px-3 text-[14.5px] outline-none bg-surface focus:border-brand" placeholder="Thêm link video YouTube/TikTok" value={link} onChange={(e) => setLink(e.target.value)} />
             <button className="pill-out !h-11" disabled={!/^https?:\/\//.test(link.trim()) || busy} onClick={async () => {
               setBusy(true);
               try { await api.admin.feedAdd(link.trim()); notify('Đã thêm vào Lướt tin'); setLink(''); load(); } catch (e) { fail(e); } finally { setBusy(false); }
@@ -187,7 +187,7 @@ export function Admin() {
         <>
           <div className="card">
             <b className="text-[15px]">Agent nghiên cứu mỗi ngày</b>
-            <p className="text-[13px] text-ink-2 mt-1 mb-3">6h sáng, Claude tìm cảnh báo lừa đảo mới (bài báo trên các trang chính thức, báo chí được phép, và video YouTube/TikTok), đưa vào Lướt tin và tạo thẻ nháp. Thẻ và video cần người duyệt mới đăng.</p>
+            <p className="text-[13px] text-ink-2 mt-1 mb-3">6h sáng, Claude tìm cảnh báo lừa đảo mới (bài báo trên các trang chính thức, báo chí được phép, và video YouTube/TikTok), video đưa vào Lướt tin, bài báo thành thẻ nháp. Thẻ và video cần người duyệt mới đăng.</p>
             <button className="btn btn-soft !h-11" disabled={busy} onClick={async () => {
               setBusy(true);
               try { const r = await api.admin.runResearch(); notify(r.status === 'SKIPPED' ? (r.note ?? 'Bỏ qua') : 'Đã chạy, xem kết quả sau ít phút'); load(); } catch (e) { fail(e); } finally { setBusy(false); }
