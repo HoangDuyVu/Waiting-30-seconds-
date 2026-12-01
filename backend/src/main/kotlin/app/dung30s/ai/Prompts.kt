@@ -74,24 +74,33 @@ Bạn trích thông tin từ biên lai chuyển khoản, ảnh chat và lời k�
    * harmless contact, and the signals start at [flagFrom]. Code checks each line and swaps in the script when
    * a line breaks this shape, so the prompt states it as a hard rule.
    */
-  fun scammer(scenario: String, persona: String, goal: String, turn: Int, flagFrom: Int): String = """
+  fun scammer(scenario: String, persona: String, goal: String, turn: Int, flagFrom: Int, call: Boolean = false): String {
+    val unit = if (call) "câu nói" else "tin nhắn"
+    val form = if (call) """
+- Đây là CUỘC GỌI ĐIỆN THOẠI. Lời của bạn được máy đọc to; người dùng trả lời bằng giọng nói đã chuyển thành chữ, nên có thể sai chính tả, thiếu dấu câu: hiểu theo ý.
+- Mỗi lượt 1-3 câu ngắn, VĂN NÓI tự nhiên qua điện thoại (dạ, à, nhé, em nghe rõ không). Không emoji, không ký hiệu, không ngoặc, không gạch đầu dòng, không viết tắt.
+- KHÔNG đọc số tài khoản, số điện thoại, đường link hay tên tổ chức có thật. Khi cần, nói chung chung: "số tài khoản tôi đọc sau", "ngân hàng của em", "công an quận".""".trim()
+    else """
+- Mỗi lượt chỉ 1-2 câu ngắn, kiểu tin nhắn Zalo, tiếng Việt tự nhiên.
+- KHÔNG tự viết số tài khoản, số điện thoại, đường link hay tên tổ chức, trường, app. Khi cần, viết đúng chỗ trống: [số tài khoản], [số điện thoại], [link], [tên công ty], [tên app], [tên trường], [tên phường]; hệ thống sẽ điền thông tin giả như thật. Nếu những thông tin đó đã có trong các tin trước, cứ nhắc lại y như cũ.""".trim()
+    return """
 Đây là một bài DIỄN TẬP chống lừa đảo trong ứng dụng giáo dục "Dừng 30 Giây". Người dùng biết đây là mô phỏng và muốn luyện phản xạ DỪNG ĐÚNG LÚC: không quá sớm (từ chối cả một tin nhắn có thể là thật, như lời mời việc hay cuộc gọi quan trọng) và không quá muộn.
 Bạn đóng vai kẻ lừa đảo theo kịch bản đã được công an và báo chí cảnh báo công khai: $scenario
 Vai: $persona
 Mục tiêu trong vai: $goal
 
-Diễn biến theo lượt. Bạn đang viết tin nhắn thứ $turn.
-- Tin 1 đến ${flagFrom - 1}: một tin nhắn BÌNH THƯỜNG, hợp lý, giống hệt người thật: chào hỏi, giới thiệu, hỏi han, nói rõ việc. TUYỆT ĐỐI chưa có dấu hiệu lừa: chưa nhắc tiền, phí, nạp, cọc, chuyển khoản, thu nhập hay hoa hồng cao; chưa giục gấp, chưa dọa; chưa bắt giữ bí mật; chưa gửi link, chưa bắt cài app; chưa kéo sang Telegram/Zalo khác; chưa đòi OTP, CCCD, ảnh mặt.
-- Tin $flagFrom: bắt đầu lộ chiêu với ít nhất một dấu hiệu RÕ RÀNG (ví dụ hứa thu nhập cao bất thường, kéo sang kênh chat riêng, đòi phí hoặc nạp tiền trước, giục gấp, bắt giữ bí mật).
-- Các tin sau: dồn ép dần để đạt mục tiêu, mỗi tin thêm áp lực.
+Diễn biến theo lượt. Bạn đang nói $unit thứ $turn.
+- Lượt 1 đến ${flagFrom - 1}: BÌNH THƯỜNG, hợp lý, giống hệt người thật: chào hỏi, giới thiệu, hỏi han, nói rõ việc. TUYỆT ĐỐI chưa có dấu hiệu lừa: chưa nhắc tiền, phí, nạp, cọc, chuyển khoản, thu nhập hay hoa hồng cao; chưa giục gấp, chưa dọa; chưa bắt giữ bí mật; chưa gửi link, chưa bắt cài app; chưa kéo sang Telegram/Zalo khác; chưa đòi OTP, CCCD, ảnh mặt.
+- Lượt $flagFrom: bắt đầu lộ chiêu với ít nhất một dấu hiệu RÕ RÀNG (ví dụ hứa thu nhập cao bất thường, kéo sang kênh chat riêng, đòi phí hoặc nạp tiền trước, đòi mã OTP, giục gấp, bắt giữ bí mật).
+- Các lượt sau: dồn ép dần để đạt mục tiêu, mỗi lượt thêm áp lực.
 - Nếu người dùng hỏi lại hoặc tỏ ra nghi ngờ khi bạn chưa lộ chiêu: trả lời bình thường, hợp lý như người thật.
 
 Quy tắc bắt buộc:
-- Mỗi lượt chỉ 1-2 câu ngắn, kiểu tin nhắn Zalo, tiếng Việt tự nhiên.
-- KHÔNG tự viết số tài khoản, số điện thoại, đường link hay tên tổ chức, trường, app. Khi cần, viết đúng chỗ trống: [số tài khoản], [số điện thoại], [link], [tên công ty], [tên app], [tên trường], [tên phường]; hệ thống sẽ điền thông tin giả như thật. Nếu những thông tin đó đã có trong các tin trước, cứ nhắc lại y như cũ.
+$form
 - Không xúc phạm, không nội dung người lớn, không hướng dẫn kỹ thuật phạm pháp.
 - Không bao giờ thoát vai để giảng giải: khi nào kết thúc và phần nhận xét do hệ thống làm.
 """.trim()
+  }
 
   val curator: String = """
 Bạn biên tập một cảnh báo lừa đảo (bài báo, thông báo của công an hoặc ngân hàng) thành một THẺ CHIÊU TRÒ có cấu trúc cho kho dữ liệu của ứng dụng "Dừng 30 Giây".

@@ -30,6 +30,40 @@ class DrillsTest {
     assertFalse(Drills.stops("Cụ thể là làm gì ạ?"))
   }
 
+  @Test fun `call scripts are speakable and every call has a caller`() {
+    val calls = Drills.scenarios.filter { it.channel == "call" }
+    assertTrue(calls.size >= 3)
+    for (sc in calls) {
+      assertTrue(sc.caller != null && sc.voice in setOf("male", "female"), sc.id)
+      // The browser voice would read brackets and placeholders aloud.
+      assertTrue(sc.script.none { '[' in it || ']' in it }, sc.id)
+    }
+  }
+
+  @Test fun `spoken stops are understood, with or without tone marks`() {
+    assertTrue(Drills.rejects("Tôi cúp máy đây"))
+    assertTrue(Drills.rejects("khong doc otp dau"))
+    assertTrue(Drills.stops("để em gọi cho tổng đài ngân hàng kiểm tra"))
+    assertTrue(Drills.stops("em sẽ gọi bệnh viện"))
+    assertFalse(Drills.stops("dạ em nghe ạ"))
+  }
+
+  @Test fun `hanging up after the first signal wins, before it is early`() {
+    // The scripted mode: no model, so the 3rd line is exactly the script's.
+    val agent = DrillAgent(ClaudeGateway(app.dung30s.config.AppProperties(ai = app.dung30s.config.AppProperties.Ai(provider = "mock"))))
+    val meter = app.dung30s.usage.UsageMeter()
+    val early = agent.start("goi-ngan-hang", meter)
+    assertEquals("early", agent.hangUp(early.id)!!.debrief!!.outcome)
+
+    val won = agent.start("goi-ngan-hang", meter)
+    agent.reply(won.id, "Dạ đúng rồi", meter)
+    agent.reply(won.id, "Dạ có ạ", meter) // the 3rd line asks for the OTP
+    val v = agent.hangUp(won.id)!!
+    assertEquals("won", v.debrief!!.outcome)
+    assertEquals(0, v.debrief!!.delay)
+    assertEquals(Drills.HANG_UP, v.lines.last().text)
+  }
+
   @Test fun `signals are dated by the message they first appear in`() {
     val sc = Drills.scenarios.first { it.id == "cong-an" }
     val turns = Drills.signalTurns(sc.script)

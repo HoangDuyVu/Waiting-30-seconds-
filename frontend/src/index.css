@@ -460,3 +460,86 @@ body {
 .vm-msg.bot { align-self: flex-start; background: #fff; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
 .vm-msg.me { align-self: flex-end; background: var(--color-brand); color: #fff; border-bottom-right-radius: 4px; }
 .vm-intro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: linear-gradient(180deg, #fdeef6, #f4f4f7 60%); }
+
+/* ===== Diễn tập: list sections ===== */
+.drill-h { font-size: 13px; font-weight: 700; color: var(--color-ink-2); text-transform: uppercase; letter-spacing: 0.4px; margin: 4px 4px 6px; }
+.drill-sub { font-size: 13.5px; color: var(--color-ink-2); line-height: 1.4; margin: 0 4px 10px; }
+.tag-call { background: #e3f6ec; color: #157347; }
+
+/* ===== Phone call drill: a real incoming-call screen ===== */
+.call {
+  position: absolute; inset: 0; z-index: 55; display: flex; flex-direction: column; align-items: center; color: #fff; overflow: hidden;
+  padding: calc(var(--safe-t) + 14px) 22px calc(var(--safe-b) + 26px);
+  background: radial-gradient(120% 70% at 50% 0%, #3b4a57 0%, transparent 70%), radial-gradient(90% 60% at 100% 100%, #20313a 0%, transparent 60%), linear-gradient(180deg, #24303a 0%, #10161b 100%);
+  animation: fade 0.3s ease both;
+}
+.call .call-sb { color: #fff; }
+.call .call-sb i { border-color: #fff; }
+.call-sim { font-size: 11.5px; font-weight: 600; letter-spacing: 0.2px; padding: 4px 10px; border-radius: 10px; background: rgb(255 255 255 / 0.12); color: rgb(255 255 255 / 0.75); }
+.call-who { display: flex; flex-direction: column; align-items: center; margin-top: 22px; text-align: center; flex: none; }
+.call-av { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #a4aab3, #7a8189); color: #eef0f3; margin-bottom: 14px; position: relative; }
+.call-av.talk::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgb(126 226 168 / 0.8); animation: talk 1s ease-in-out infinite; }
+.call.ringing .call-av { animation: ring-pulse 1.6s ease-in-out infinite; }
+.call-who h1 { font-size: 32px; font-weight: 400; letter-spacing: 0.2px; margin: 0; line-height: 1.15; }
+.call-status { font-size: 16px; color: rgb(255 255 255 / 0.75); margin: 6px 0 0; }
+.call-label { font-size: 13.5px; color: rgb(255 255 255 / 0.55); margin: 4px 0 0; }
+.call.ended .call-status { color: #ff8a8a; }
+
+.call-mid { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; padding: 12px 0; }
+.call-cap { border-radius: 18px; padding: 10px 14px; background: rgb(255 255 255 / 0.1); backdrop-filter: blur(10px); animation: pop 0.25s var(--ease) both; }
+.call-cap small { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: rgb(255 255 255 / 0.55); margin-bottom: 3px; }
+.call-cap p { margin: 0; font-size: 16px; line-height: 1.45; }
+.call-cap.me { background: rgb(0 161 155 / 0.28); }
+.call-cap.me small { color: #8be8dd; }
+.call-cap.live { box-shadow: inset 0 0 0 1.5px rgb(139 232 221 / 0.6); }
+.call-hint { text-align: center; font-size: 13px; color: rgb(255 255 255 / 0.6); margin: 0; }
+.dots.light i { background: rgb(255 255 255 / 0.7); }
+.call-wave { display: inline-flex; gap: 2px; align-items: center; height: 12px; }
+.call-wave i { width: 3px; height: 100%; border-radius: 2px; background: #8be8dd; animation: wave 0.9s ease-in-out infinite; }
+.call-wave i:nth-child(2) { animation-delay: 0.15s; }
+.call-wave i:nth-child(3) { animation-delay: 0.3s; }
+.call-wave i:nth-child(4) { animation-delay: 0.45s; }
+
+.call-btn { width: 72px; height: 72px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; flex: none; transition: transform 0.12s, opacity 0.2s; }
+.call-btn:active { transform: scale(0.94); }
+.call-btn:disabled { opacity: 0.45; }
+.call-btn.end { background: #eb3b3b; }
+.call-btn.end svg { transform: rotate(135deg); }
+.call-btn.ok { background: #30c759; animation: answer 1.4s ease-in-out infinite; }
+
+.call-in { width: 100%; margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.call-in-mini { display: flex; justify-content: space-between; padding: 0 10px; margin-bottom: 26px; }
+.call-in-mini span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: rgb(255 255 255 / 0.7); width: 72px; }
+.call-in-btns { display: flex; justify-content: space-between; padding: 0 10px; }
+.call-in-btns.lbl span { width: 72px; text-align: center; font-size: 14px; color: rgb(255 255 255 / 0.85); }
+
+.call-ctl { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 22px; flex: none; }
+.call-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; width: 100%; }
+.call-key { display: flex; flex-direction: column; align-items: center; gap: 7px; background: none; border: 0; color: #fff; font-size: 12.5px; }
+.call-key span { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / 0.16); transition: background 0.15s, color 0.15s; }
+.call-key span svg { width: 28px; height: 28px; stroke-width: 1.8; }
+.call-key.on span { background: #fff; color: #1d1d22; }
+.call-key:disabled { opacity: 0.38; cursor: default; }
+
+.call-keypad { width: 100%; display: flex; flex-direction: column; gap: 8px; animation: pop 0.25s var(--ease) both; }
+.call-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.call-quick button { border: 0; border-radius: 16px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; background: rgb(255 255 255 / 0.14); color: #fff; text-align: left; }
+.call-quick button:disabled { opacity: 0.45; }
+.call-type { display: flex; gap: 6px; }
+.call-type input { flex: 1; min-width: 0; height: 46px; border-radius: 23px; border: 0; padding: 0 16px; font-size: 16px; background: rgb(255 255 255 / 0.92); color: var(--color-ink); outline: none; }
+.call-type button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--color-brand); color: #fff; display: grid; place-items: center; flex: none; }
+.call-type button:disabled { background: rgb(255 255 255 / 0.2); }
+.call-keypad-x { align-self: center; background: none; border: 0; color: rgb(255 255 255 / 0.7); font-size: 13.5px; font-weight: 600; padding: 4px 10px; }
+
+.call-debrief { padding-bottom: 0; }
+.call-log { display: flex; flex-direction: column; gap: 8px; }
+.call-log-l { max-width: 88%; background: var(--color-bg); border-radius: 14px 14px 14px 4px; padding: 7px 11px; }
+.call-log-l.me { align-self: flex-end; background: var(--color-brand-soft); border-radius: 14px 14px 4px 14px; }
+.call-log-l small { display: block; font-size: 11.5px; font-weight: 700; color: var(--color-ink-3); }
+.call-log-l p { margin: 1px 0 0; font-size: 14px; line-height: 1.4; }
+.call-log-ev { align-self: center; font-size: 12.5px; font-weight: 600; color: #b3192d; background: var(--color-danger-soft); padding: 3px 10px; border-radius: 10px; }
+
+@keyframes ring-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.25); } 50% { box-shadow: 0 0 0 16px rgb(255 255 255 / 0); } }
+@keyframes answer { 0%, 100% { transform: translateY(0); } 15% { transform: translateY(-6px); } 30% { transform: translateY(0); } }
+@keyframes talk { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.07); opacity: 0.4; } }
+@keyframes wave { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }

@@ -36,6 +36,8 @@ const ICONS: Record<string, ReactNode> = {
   hand: (<><path d="M16 24V12a3 3 0 0 1 6 0v9M22 20V9a3 3 0 0 1 6 0v12M28 21v-8a3 3 0 0 1 6 0v13c0 8-5 14-13 14-5 0-8-2-11-6l-5-7a3 3 0 0 1 5-3.5l4 4.5" {...tint(C.P)} /><circle cx="40" cy="10" r="6" stroke={C.O} /><path d="M40 7v3l2 1.5" stroke={C.O} /></>),
   trash: (<><path d="M8 13h32" stroke={C.R} /><path d="M18 13V9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4" stroke={C.R} /><path d="M11 13l2 26a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3l2-26" {...tint(C.R)} /><path d="M20 21v13M28 21v13" stroke={C.O} /></>),
   transfer: (<><rect x="5" y="14" width="32" height="25" rx="6" {...tint(C.P)} /><path d="M5 22h32" stroke={C.P} /><path d="M11 31h7" stroke={C.P} /><circle cx="36" cy="14" r="8.5" fill="#fff" stroke={C.O} /><path d="M32 14h8M37 10.5l3.5 3.5-3.5 3.5" stroke={C.O} /></>),
+  bank: (<><path d="M5 18L24 7l19 11z" {...tint(C.T)} /><path d="M11 22v13M19 22v13M29 22v13M37 22v13" stroke={C.T} /><path d="M6 41h36" stroke={C.O} /><circle cx="24" cy="14" r="2" fill={C.O} stroke="none" /></>),
+  hospital: (<><rect x="7" y="7" width="34" height="34" rx="8" {...tint(C.R)} /><path d="M24 15v18M15 24h18" stroke={C.R} strokeWidth={4.5} /><circle cx="37" cy="11" r="5" fill={C.Y} stroke="none" /></>),
   report: (<><path d="M10 6v36" stroke={C.R} /><path d="M10 8h24l-5 8 5 8H10" {...tint(C.R)} /></>),
 };
 

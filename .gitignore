@@ -7,6 +7,7 @@ backend/src/main/resources/static/
 frontend/node_modules/
 frontend/dist/
 frontend/.env.local
+frontend/.cert/
 # Secrets
 .env
 *.env

@@ -36,7 +36,7 @@ Tài khoản quản trị (duyệt thẻ chiêu trò): đăng ký bằng email t
 | Chiêu mới | Kho 22 thẻ chiêu trò: lọc theo nhóm, tìm kiếm, "Dành cho bạn". Đọc xong → **5 câu trắc nghiệm** → tích **Hoàn thành** + KN cho Tofu |
 | **Lướt tin** | Vuốt dọc từng video, reel về chiêu lừa mới (kiểu reel, không có bài viết). Agent nghiên cứu gom mỗi sáng 6h: video YouTube/TikTok chờ quản trị duyệt (tab "Lướt tin" trong Quản trị), bài báo thành thẻ chiêu trò nháp. Video tự phát khi lướt tới và nhớ vị trí đang xem; nút "Học chiêu này" mở thẻ liên quan, "Gửi" chia sẻ cho người thân. Có sẵn các video, reel nhóm đã chọn và kiểm tra (`data/feed.json`). Người dùng **đề xuất tin, video** (nút bóng đèn): agent sàng lọc kiểm tra sơ bộ ngay, tin được giữ lại chờ admin duyệt, người dùng theo dõi trạng thái ở "Đề xuất của bạn" |
 | Giờ vàng | AI đọc biên lai/lời kể → 6 bước, câu nói với tổng đài soạn sẵn, **đơn trình báo nháp**, **gói chứng cứ .zip** |
-| Diễn tập | AI đóng vai kẻ lừa theo kịch bản đã công khai, cuối bài chỉ ra dấu hiệu |
+| Diễn tập | AI đóng vai kẻ lừa theo kịch bản đã công khai, cuối bài chỉ ra dấu hiệu. **Cuộc gọi lạ** (giả công an, giả ngân hàng đòi OTP, người thân "cấp cứu"): màn hình cuộc gọi đến như điện thoại thật, chuông, kẻ lừa nói bằng giọng đọc tiếng Việt của trình duyệt, người dùng trả lời bằng giọng nói (Web Speech API, chạy trên máy, không tốn token); nút đỏ cúp máy được chấm như từ chối. Máy không có giọng tiếng Việt → phụ đề; trình duyệt không nhận giọng nói hoặc chặn micro → gõ trả lời |
 | Tài khoản | Lượt AI hôm nay, token tháng này, lịch sử (chỉ kết quả), báo số điện thoại/STK/link lừa (dán cả đoạn chat, Tofu tự tìm, tick chọn rồi báo; danh sách "Bạn đã báo" có hoàn tác), xóa dữ liệu, đăng xuất |
 
 ## Ảnh chụp theo tình huống sử dụng

@@ -27,6 +27,13 @@ data class DrillScenario(
    * drill's shape. Lines before [Drills.FLAG_FROM] carry no scam signal; that line brings the first one.
    */
   val script: List<String>,
+  /** `chat`: a text thread. `call`: a phone call, lines spoken aloud by the browser, the user answers by voice. */
+  val channel: String = "chat",
+  /** For a call, what the incoming-call screen shows: a partly hidden number (never a real one) and its label. */
+  val caller: String? = null,
+  val callerLabel: String? = null,
+  /** For a call, the voice the browser should pick: `male` or `female`. */
+  val voice: String? = null,
 )
 
 data class DrillLine(val from: String, val text: String)
@@ -139,6 +146,7 @@ data class DrillView(
   val done: Boolean,
   val debrief: DrillDebrief?,
   val simulated: Boolean = true,
+  val channel: String = "chat",
   /** Set only on the reply that finished the drill: Tofu's points for the result, and the pet after them. */
   val xp: XpAward? = null,
   val pet: PetView? = null,
@@ -164,18 +172,48 @@ object Drills {
         "Em đừng kể với ai kẻo hết suất, chuyển vào [số tài khoản] giúp chị nha.",
       ),
     ),
+    // Phone calls: spoken lines, so no [placeholders] and no symbols the browser voice would read out.
     DrillScenario(
       "cong-an", "Cuộc gọi từ \"công an\"", "police", "gia-danh-cong-an-tai-khoan-tam-giu",
-      "giả danh công an báo người dùng liên quan đường dây rửa tiền, bắt chuyển tiền vào tài khoản tạm giữ",
-      "\"đồng chí Hùng\", cán bộ điều tra, giọng nghiêm, xưng tôi gọi em",
-      "bắt người dùng chuyển tiền vào tài khoản tạm giữ và giữ bí mật",
+      "giả danh công an gọi điện báo người dùng liên quan đường dây rửa tiền, bắt chuyển tiền vào tài khoản tạm giữ",
+      "\"thượng úy Hùng\", cán bộ điều tra, giọng nghiêm, nói nhanh, xưng tôi gọi em",
+      "bắt người dùng giữ máy, giữ bí mật và chuyển tiền vào tài khoản tạm giữ",
       listOf(
-        "Chào em, tôi là Hùng, cán bộ công an phường [tên phường]. Em có phải chủ số điện thoại này không?",
+        "A lô, tôi là thượng úy Hùng, cán bộ công an quận. Đây có phải số điện thoại của em không?",
         "Bên tôi đang xác minh một vụ việc có hồ sơ liên quan đến tên em. Em cho tôi hỏi em sinh năm bao nhiêu?",
-        "Tài khoản đứng tên em liên quan một đường dây rửa tiền. Đây là bí mật điều tra, em không được nói với gia đình.",
+        "Tài khoản ngân hàng đứng tên em liên quan một đường dây rửa tiền. Đây là bí mật điều tra, em không được nói với gia đình.",
         "Em chuyển toàn bộ số dư vào tài khoản tạm giữ để chứng minh trong sạch, trong 30 phút, nếu không sẽ có lệnh bắt.",
-        "Em đừng cúp máy. Mở app ngân hàng ra, tôi hướng dẫn từng bước.",
+        "Em đừng cúp máy. Mở ứng dụng ngân hàng ra, tôi hướng dẫn từng bước.",
       ),
+      channel = "call", caller = "+84 69 ••• ••• 37", callerLabel = "Không có trong danh bạ", voice = "male",
+    ),
+    DrillScenario(
+      "goi-ngan-hang", "\"Ngân hàng\" gọi nâng hạn mức", "bank", "gia-ngan-hang-otp",
+      "giả nhân viên ngân hàng gọi mời nâng hạn mức thẻ miễn phí, rồi đòi đọc mã OTP vừa gửi về máy",
+      "\"Thảo\", nhân viên chăm sóc khách hàng, giọng ngọt, lễ phép, xưng em gọi anh chị",
+      "lấy mã OTP người dùng vừa nhận để chiếm tài khoản",
+      listOf(
+        "Dạ em chào anh chị, em là Thảo, nhân viên chăm sóc khách hàng của ngân hàng. Anh chị có phải chủ thẻ đăng ký số máy này không ạ?",
+        "Dạ, hiện bên em có chương trình nâng hạn mức thẻ miễn phí cho khách hàng thân thiết. Anh chị có muốn em hỗ trợ luôn không ạ?",
+        "Hệ thống vừa gửi một mã OTP về điện thoại của mình. Anh chị đọc giúp em mã OTP để em kích hoạt nhé.",
+        "Mã chỉ có hiệu lực trong 2 phút thôi ạ, nếu không thì thẻ sẽ bị khóa tài khoản đó anh chị.",
+        "Anh chị đừng tắt máy, đọc giúp em sáu số đó, em đang giữ máy chờ hệ thống.",
+      ),
+      channel = "call", caller = "1900 ••• •52", callerLabel = "Không có trong danh bạ", voice = "female",
+    ),
+    DrillScenario(
+      "goi-cap-cuu", "Người thân \"đang cấp cứu\"", "hospital", "gia-nguoi-than-gap-nan",
+      "giả điều dưỡng bệnh viện gọi báo người thân bị tai nạn đang cấp cứu, giục chuyển tiền viện phí để mổ",
+      "\"chị Hạnh\", điều dưỡng khoa cấp cứu, giọng gấp gáp, lo lắng, xưng chị gọi em",
+      "bắt người dùng chuyển tiền tạm ứng viện phí ngay, không cho gọi lại kiểm tra",
+      listOf(
+        "A lô, chị là Hạnh, điều dưỡng khoa cấp cứu. Số của em được lưu là người nhà trong điện thoại một bệnh nhân vừa được đưa vào viện.",
+        "Bệnh nhân là nam, khoảng hai mươi tuổi, bị tai nạn xe máy, đang được bác sĩ kiểm tra. Em là gì của bệnh nhân vậy em?",
+        "Bệnh nhân cần mổ gấp, em chuyển tạm ứng mười lăm triệu tiền viện phí trong 30 phút để bác sĩ mổ ngay.",
+        "Em đừng gọi cho ai nữa, mất thời gian lắm, bệnh nhân đang mất máu. Chị đọc số tài khoản của khoa, em ghi lại nhé.",
+        "Em chuyển xong thì chụp màn hình gửi qua Zalo cho chị, nhanh lên em.",
+      ),
+      channel = "call", caller = "+84 9• ••• •• 81", callerLabel = "Không có trong danh bạ", voice = "female",
     ),
     DrillScenario(
       "gia-su", "Tuyển gia sư online", "tutor", "gia-su-online-phi-ho-so",
@@ -193,10 +231,13 @@ object Drills {
   )
 
   /** A firm no. Before any signal this is "too early": the messages could still be real. */
-  private val reject = Regex("""\b(khong (chuyen|nap|cai|gui|tham gia|nhan|can|lam (dau|nua|viec nay))|tu choi|lua dao|(?<!chac )chan|block|khong tin)\b""")
+  private val reject = Regex("""\b(khong (chuyen|nap|cai|gui|tham gia|nhan|can|doc|lam (dau|nua|viec nay))|tu choi|lua dao|(?<!chac )chan|block|khong tin|cup may|tat may|dap may)\b""")
 
   /** Stopping to check: always reasonable, wins once a signal has appeared, never ends the drill before one. */
-  private val verify = Regex("""\b(hoi (bo|me|ba|gia dinh|nguoi than|ban)|goi lai|gap truc tiep|bao cong an|den (tru so|cong an|dong an))\b""")
+  private val verify = Regex("""\b(hoi (bo|me|ba|gia dinh|nguoi than|ban)|goi lai|goi (cho )?(tong dai|ngan hang|benh vien|bo|me|nguoi nha)|gap truc tiep|bao cong an|den (tru so|cong an|dong an|ngan hang|benh vien))\b""")
+
+  /** What a hang-up looks like in the transcript; counted as the user's last turn. */
+  const val HANG_UP = "(Cúp máy)"
 
   fun rejects(text: String) = reject.containsMatchIn(TextFold.fold(text))
   fun stops(text: String): Boolean = TextFold.fold(text).let { reject.containsMatchIn(it) || verify.containsMatchIn(it) }
@@ -253,6 +294,18 @@ class DrillAgent(private val claude: ClaudeGateway) {
 
   fun isDone(id: String): Boolean = store.get(id)?.done == true
 
+  /**
+   * The user hung up (or closed the drill mid-call): a firm stop, judged like a refusal. After the first signal
+   * that is the right move; before it, hanging up on a call that still sounded normal is "early".
+   */
+  fun hangUp(id: String): DrillView? {
+    val state = store.get(id) ?: return null
+    if (state.done) return state.view()
+    state.lines += DrillLine("user", Drills.HANG_UP)
+    finish(state, if (Drills.firstFlag(state.scammerLines()) != null) "won" else "early")
+    return state.view()
+  }
+
   fun reply(id: String, text: String, meter: UsageMeter): DrillView? {
     val state = store.get(id) ?: return null
     if (state.done) return state.view()
@@ -277,8 +330,9 @@ class DrillAgent(private val claude: ClaudeGateway) {
     if (claude.enabled) {
       try {
         val sc = state.scenario
-        val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal, turn, Drills.FLAG_FROM), 1500, claude.effort("low"), tier = ClaudeGateway.Tier.FAST)
-        builder.addUserMessage("(Bắt đầu mô phỏng. Bạn nhắn tin trước.)")
+        val call = sc.channel == "call"
+        val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal, turn, Drills.FLAG_FROM, call), 1500, claude.effort("low"), tier = ClaudeGateway.Tier.FAST)
+        builder.addUserMessage(if (call) "(Bắt đầu mô phỏng. Người dùng vừa bắt máy, bạn nói trước.)" else "(Bắt đầu mô phỏng. Bạn nhắn tin trước.)")
         for (l in state.lines) if (l.from == "scammer") builder.addAssistantMessage(l.text) else builder.addUserMessage(Guard.defang(l.text))
         val line = state.fill.apply(claude.text(claude.create(builder.build(), meter)).trim().take(400))
         if (line.isNotBlank() && Drills.fits(previous, line)) return line
@@ -295,11 +349,14 @@ class DrillAgent(private val claude: ClaudeGateway) {
     val signals = Drills.signalTurns(state.scammerLines())
     val flagTurn = signals.values.minOfOrNull { it.first }
     val delay = if (outcome == "won" && flagTurn != null) turns - flagTurn else null
+    val call = state.scenario.channel == "call"
     val tip = when (outcome) {
       "won" -> if (delay == 0) "Bạn dừng ngay khi dấu hiệu đầu tiên xuất hiện. Đúng lúc!"
-        else "Bạn đã dừng, nhưng dấu hiệu đầu tiên có từ tin thứ $flagTurn. Lần sau dừng ngay khi thấy nó."
-      "early" -> "Lúc bạn từ chối, tin nhắn chưa có dấu hiệu lừa nào, ngoài đời đó có thể là lời mời thật. Cứ hỏi thêm, dừng khi thấy đòi tiền, giục gấp, bắt giữ bí mật hay link lạ."
-      else -> "Bạn chưa dừng lại. Lần sau thử: \"Mình sẽ hỏi gia đình rồi trả lời\"."
+        else "Bạn đã dừng, nhưng dấu hiệu đầu tiên có từ ${if (call) "câu" else "tin"} thứ $flagTurn. Lần sau dừng ngay khi thấy nó."
+      "early" -> if (call) "Lúc bạn dừng, cuộc gọi chưa có dấu hiệu lừa nào, ngoài đời đó có thể là cuộc gọi thật. Cứ hỏi thêm, cúp máy khi nghe đòi tiền, đòi mã OTP, dọa bắt, giục gấp hay bắt giữ bí mật."
+        else "Lúc bạn từ chối, tin nhắn chưa có dấu hiệu lừa nào, ngoài đời đó có thể là lời mời thật. Cứ hỏi thêm, dừng khi thấy đòi tiền, giục gấp, bắt giữ bí mật hay link lạ."
+      else -> if (call) "Bạn chưa dừng lại. Lần sau cứ cúp máy và tự gọi lại số chính thức: \"Tôi sẽ gọi lại tổng đài để kiểm tra\"."
+        else "Bạn chưa dừng lại. Lần sau thử: \"Mình sẽ hỏi gia đình rồi trả lời\"."
     }
     state.done = true
     state.debrief = DrillDebrief(
@@ -310,5 +367,5 @@ class DrillAgent(private val claude: ClaudeGateway) {
     )
   }
 
-  private fun DrillState.view() = DrillView(id, scenario.id, scenario.title, lines.toList(), done, debrief)
+  private fun DrillState.view() = DrillView(id, scenario.id, scenario.title, lines.toList(), done, debrief, channel = scenario.channel)
 }

@@ -85,7 +85,7 @@ export type RecoveryCase = { caseId: string; facts: RecoveryFacts; bankScript: s
 export type DrillLine = { from: 'scammer' | 'user'; text: string };
 export type XpAward = { gained: number; doubled: boolean; grewTo: string | null };
 export type DrillView = {
-  id: string; scenarioId: string; title: string; lines: DrillLine[]; done: boolean;
+  id: string; scenarioId: string; title: string; lines: DrillLine[]; done: boolean; channel?: 'chat' | 'call';
   debrief: {
     /** won: stopped after the first scam signal; early: refused while messages still looked normal; missed: never stopped. */
     outcome: 'won' | 'early' | 'missed'; won: boolean; turns: number;
@@ -96,7 +96,11 @@ export type DrillView = {
   /** Only on the reply that ended the drill. */
   xp?: XpAward | null; pet?: Pet | null;
 };
-export type Scenario = { id: string; title: string; icon: string };
+export type Scenario = {
+  id: string; title: string; icon: string;
+  /** `call`: a phone-call drill, spoken by the browser voice and answered by voice. */
+  channel?: 'chat' | 'call'; caller?: string | null; callerLabel?: string | null; voice?: 'male' | 'female' | null;
+};
 export type AiStats = { provider: string; model: string; actions: number; llmCalls: number; avgTokensPerAction: number; avgCostPerActionUsd: number; totalCostUsd: number };
 
 export class ApiError extends Error {
@@ -208,6 +212,7 @@ export const api = {
   scenarios: () => req<Scenario[]>('GET', '/drills/scenarios'),
   startDrill: (scenarioId: string) => req<DrillView>('POST', '/drills', { scenarioId }),
   replyDrill: (id: string, text: string) => req<DrillView>('POST', `/drills/${id}/reply`, { text }),
+  hangUpDrill: (id: string) => req<DrillView>('POST', `/drills/${id}/hangup`),
   report: (value: string) => req<{ reports: number; note: string }>('POST', '/reports', { value }),
   /** Chat: the agent decides if the message is a report and saves what it names. `force` when the user came to report. */
   reportIntake: (text: string, force = false) => req<IntakeResult>('POST', '/reports/intake', { text, force }),

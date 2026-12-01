@@ -30,7 +30,9 @@ class DrillController(
   private val pets: app.dung30s.pet.PetService,
 ) {
   @GetMapping("/scenarios")
-  fun scenarios() = agent.scenarios.map { mapOf("id" to it.id, "title" to it.title, "icon" to it.icon) }
+  fun scenarios() = agent.scenarios.map {
+    mapOf("id" to it.id, "title" to it.title, "icon" to it.icon, "channel" to it.channel, "caller" to it.caller, "callerLabel" to it.callerLabel, "voice" to it.voice)
+  }
 
   @PostMapping
   fun start(@RequestBody body: DrillStartRequest): DrillView {
@@ -51,6 +53,20 @@ class DrillController(
     val wasDone = agent.isDone(id)
     val view = agent.reply(id, body.text, meter) ?: throw NotFound("Bài diễn tập đã hết hạn")
     if (meter.calls.get() > 0) usage.record(userId, meter, countAction = false)
+    return withResult(userId, view, wasDone)
+  }
+
+  /** A phone-call drill: the user pressed the red button. Judged like a refusal at this point of the call. */
+  @PostMapping("/{id}/hangup")
+  fun hangUp(@PathVariable id: String): DrillView {
+    val userId = currentUserId()
+    val wasDone = agent.isDone(id)
+    val view = agent.hangUp(id) ?: throw NotFound("Bài diễn tập đã hết hạn")
+    return withResult(userId, view, wasDone)
+  }
+
+  /** Adds the scam card's verify step to a finished drill, and Tofu's points once, on the turn that ended it. */
+  private fun withResult(userId: java.util.UUID, view: DrillView, wasDone: Boolean): DrillView {
     val scenario = agent.scenarios.first { it.id == view.scenarioId }
     val d = view.debrief ?: return view
     val withVerify = view.copy(debrief = d.copy(verify = cards.findById(scenario.cardId).map { it.verify }.orElse("")))

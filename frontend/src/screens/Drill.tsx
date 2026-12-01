@@ -1,4 +1,4 @@
-import { ArrowLeft, Lock, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Lock, PhoneIncoming, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type DrillView, type Scenario, type XpAward } from '../api';
 import { Chips, Composer, reserve, shrink, typeMs, Typewriter } from '../components/Chat';
@@ -6,7 +6,9 @@ import { MoIcon } from '../components/MoIcon';
 import { MyTofu } from '../components/Pet';
 import { Tofu } from '../components/Tofu';
 import { NavBar } from '../components/ui';
+import { unlockAudio } from '../speech';
 import { useApp } from '../store';
+import { Call } from './Call';
 
 const QUICK = ['Cụ thể là sao ạ?', 'Mình hỏi bố mẹ đã', 'Thôi, mình không tham gia'];
 const DEFAULT_MAX_CHARS = 1000;
@@ -26,6 +28,9 @@ export function Drill() {
   const taRef = useRef<HTMLTextAreaElement>(null);
   /** When each line may start to type (by index), booked once so earlier lines do not type again. */
   const slots = useRef<number[]>([]);
+  // A phone-call drill in progress; the key restarts it for "Gọi lại".
+  const [call, setCall] = useState<Scenario | null>(null);
+  const [callKey, setCallKey] = useState(0);
   const maxChars = me?.limits?.maxChars ?? DEFAULT_MAX_CHARS;
 
   useEffect(() => { api.scenarios().then(setScenarios).catch(() => setScenarios([])); }, []);
@@ -47,13 +52,34 @@ export function Drill() {
 
   const play = (id: string) => run(async () => { setXp(null); slots.current = []; const v = await api.startDrill(id); refreshMe(); return v; });
 
+  if (call) return <Call key={callKey} scenario={call} onExit={() => setCall(null)} onAgain={() => { unlockAudio(); setCallKey((k) => k + 1); }} />;
+
   if (!d) {
+    const calls = scenarios.filter((s) => s.channel === 'call');
+    const chats = scenarios.filter((s) => s.channel !== 'call');
     return (
       <section className="view">
         <NavBar title="Diễn tập" />
         <div className="flex items-center gap-2.5 mb-3.5"><Tofu mood="happy" size={48} /><div className="bubble">Dừng đúng lúc: không sớm quá, không muộn quá</div></div>
+        {calls.length > 0 && (
+          <>
+            <h3 className="drill-h">Cuộc gọi lạ</h3>
+            <p className="drill-sub">Điện thoại sẽ đổ chuông. Bắt máy, nghe và trả lời bằng giọng nói như ngoài đời; nhớ bật loa và cho phép micro.</p>
+            <div className="list mb-4">
+              {calls.map((s) => (
+                <div key={s.id} className="li">
+                  <MoIcon name={s.icon} />
+                  <span className="flex-1"><h4>{s.title}</h4><span className="tags"><span className="tag tag-call"><PhoneIncoming size={12} strokeWidth={2.6} className="mr-1" />Gọi thoại</span><span className="tag tag-g">Mô phỏng</span></span></span>
+                  {/* The tap unlocks sound, so the ringtone and the caller's voice can play. */}
+                  <button className="pill-out" onClick={() => { unlockAudio(); setCall(s); }}>Nghe máy</button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {chats.length > 0 && <h3 className="drill-h">Tin nhắn lạ</h3>}
         <div className="list">
-          {scenarios.map((s) => (
+          {chats.map((s) => (
             <div key={s.id} className="li">
               <MoIcon name={s.icon} />
               <span className="flex-1"><h4>{s.title}</h4><span className="tag tag-g">Mô phỏng</span></span>
