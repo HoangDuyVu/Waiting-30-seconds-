@@ -115,6 +115,19 @@ data class FeedCandidate(
   val sourceName: String? = null,
 )
 
+/** One link the team picked for "Lướt tin" (resources/data/feed.json); the hook is our own one-line summary. */
+data class CuratedLink(
+  val url: String = "",
+  val title: String = "",
+  val hook: String? = null,
+  val source: String? = null,
+  val image: String? = null,
+  val date: String? = null,
+  val cardId: String? = null,
+)
+
+data class CuratedFeed(val items: List<CuratedLink> = emptyList())
+
 /** Recognises video links and turns them into embeddable players and thumbnails, without fetching anything. */
 object FeedLinks {
   data class Video(val kind: String, val platform: String, val id: String, val embedUrl: String, val thumbnail: String?)
@@ -171,6 +184,8 @@ class FeedService(
 ) {
   private val log = LoggerFactory.getLogger(javaClass)
   private val vn = ZoneId.of("Asia/Ho_Chi_Minh")
+  private companion object { val CURATED_ON: LocalDate = LocalDate.of(2026, 11, 30) }
+
   private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6)).followRedirects(HttpClient.Redirect.NEVER).build()
 
   /** Adds a link if it is new and allowed; returns the saved item, or null when skipped. Never throws on a bad link. */
@@ -203,7 +218,8 @@ class FeedService(
 
   /** The feed, newest first: today's finds, then the rest by the date the source published them. */
   fun page(offset: Int, limit: Int): FeedPage {
-    val live = repo.findByStatusOrderByFoundAtDesc("LIVE")
+    // "Lướt tin" is for watching: videos and reels only. Articles stay in the store (they back the scam cards).
+    val live = repo.findByStatusOrderByFoundAtDesc("LIVE").filter { it.kind != "ARTICLE" }
     val today = LocalDate.now(vn).atStartOfDay(vn).toInstant()
     val sorted = live.sortedWith(
       compareByDescending<ScamFeedItem> { it.foundAt >= today && it.foundBy != "seed" }
@@ -228,6 +244,42 @@ class FeedService(
 
   /** Titles already in the feed, so the research agent does not bring the same story back. */
   fun recentTitles(n: Int): List<String> = repo.findAll().sortedByDescending { it.foundAt }.take(n).map { it.title }
+
+  /**
+   * The team's picked articles and videos (resources/data/feed.json), checked by hand to exist. Added on every start
+   * when new (a link already in the feed is left alone, so a hidden one stays hidden). Nothing is fetched: titles,
+   * sources and images come from the file, videos get their player and thumbnail from the link itself.
+   */
+  fun seedCurated() {
+    val list = runCatching {
+      org.springframework.core.io.ClassPathResource("data/feed.json").inputStream.use { Json.mapper.readValue(it, CuratedFeed::class.java) }.items
+    }.getOrElse { log.warn("Curated feed unreadable: {}", it.toString()); return }
+    val published = cards.findByStatus("PUBLISHED").map { it.id }.toSet()
+    var n = 0
+    var undated = 0
+    for (c in list) {
+      val url = c.url.trim()
+      if (!url.startsWith("https://") || c.title.isBlank() || repo.findByUrl(url) != null) continue
+      val host = FeedLinks.host(url) ?: continue
+      val video = FeedLinks.video(url)
+      if (video == null && !FeedLinks.hostAllowed(host, props.curator.allowedHosts)) continue
+      if (video != null && !FeedLinks.hostAllowed(host, props.research.videoHosts)) continue
+      val day = c.date?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+      repo.save(
+        ScamFeedItem(
+          kind = video?.kind ?: "ARTICLE", title = c.title.take(300), hook = c.hook?.take(400), url = url, host = host,
+          sourceName = (c.source ?: FeedLinks.nameOf(host)).take(200),
+          thumbnail = video?.thumbnail ?: c.image?.takeIf { it.startsWith("https://") }?.take(1000), embedUrl = video?.embedUrl,
+          publishedOn = day, cardId = c.cardId?.takeIf { it in published }, status = "LIVE", foundBy = "team",
+          // Never "new today". Items without a known date are spread a few days apart (the date is internal, only
+          // for ordering), so videos, reels and articles alternate instead of coming in one block.
+          foundAt = (day ?: CURATED_ON.minusDays(5L * undated++)).atTime(12, 0).atZone(vn).toInstant(),
+        ),
+      )
+      n++
+    }
+    if (n > 0) log.info("Scam feed: {} curated items added", n)
+  }
 
   /** First start: every official source the team's cards were checked against becomes an article in the feed. */
   fun seedFromCards() {

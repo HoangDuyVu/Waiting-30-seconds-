@@ -39,7 +39,7 @@ export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
           </span>
           <span className="flex-1 min-w-0">
             <b className="block text-[16px]">Lướt tin lừa đảo mới</b>
-            <small className="text-[13px] opacity-85">{reels.newToday > 0 ? `${reels.newToday} tin mới hôm nay · ` : ''}Bài báo, video, reel cập nhật mỗi sáng</small>
+            <small className="text-[13px] opacity-85">{reels.newToday > 0 ? `${reels.newToday} tin mới hôm nay · ` : ''}Video, reel cảnh báo cập nhật mỗi sáng</small>
           </span>
           <ChevronRight size={22} />
         </button>

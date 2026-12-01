@@ -1,5 +1,6 @@
 import { CheckCircle2, ChevronLeft, MessageCircle, Search, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { FeatureVideo } from '../components/FeatureVideo';
 import { MyTofu } from '../components/Pet';
 import { useApp, type TransferDemo } from '../store';
 
@@ -50,6 +51,8 @@ type Stage = 'pick' | 'amount' | 'confirm' | 'done';
 
 export function Transfer() {
   const { go, notify, setChatIntent, setTransferDemo } = useApp();
+  // The demo opens on the "Sắp ra mắt" film; "Tự thử demo" goes on to the wallet screens.
+  const [film, setFilm] = useState(true);
   const [stage, setStage] = useState<Stage>('pick');
   // Drawn once per visit, so the stranger keeps the same name and number through the flow.
   const [contacts] = useState(people);
@@ -73,6 +76,8 @@ export function Transfer() {
     setChatIntent('transfer');
     go('check');
   };
+
+  if (film) return <FeatureVideo onTry={() => setFilm(false)} onClose={() => go('home')} />;
 
   if (stage === 'done' && to) {
     return (
