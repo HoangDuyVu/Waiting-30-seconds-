@@ -37,6 +37,15 @@ export type ReportCandidate = { kind: ReportKind; value: string; bank: string | 
 export type IntakeResult = { isReport: boolean; items: SavedReport[]; reply: string; mode: string };
 export type CaseView = { id: string; story: string; signals: string[]; cardId: string | null; cardTitle: string | null; status: string; mode: string; at: string };
 export type ResearchRun = { id: string; startedAt: string; finishedAt: string | null; triggerBy: string; found: number; drafted: number; status: string; note: string | null };
+/** "Lướt tin": an article, video or reel about a scam, found by the daily research agent. */
+export type FeedItem = {
+  id: string; kind: 'ARTICLE' | 'VIDEO' | 'REEL'; title: string; hook: string | null; url: string; host: string; sourceName: string;
+  thumbnail: string | null; embedUrl: string | null; publishedOn: string | null; foundAt: string; status: 'LIVE' | 'PENDING' | 'HIDDEN';
+  card: { id: string; title: string; group: string; icon: string } | null;
+  /** Found by the agent today. */
+  fresh: boolean;
+};
+export type FeedPage = { items: FeedItem[]; newToday: number; total: number };
 export type AuditEntry = { id: string; userId: string | null; actor: string; action: string; allowed: boolean; detail: string | null; createdAt: string };
 export type Guide = { id: string; title: string; icon: string; minutes: number; summary: string; sections: { title: string; points: string[] }[] };
 
@@ -176,6 +185,7 @@ export const api = {
     if (params.q) p.set('q', params.q);
     return req<Card[]>('GET', '/cards' + (p.size ? '?' + p : ''));
   },
+  feed: (offset = 0, limit = 10) => req<FeedPage>('GET', `/feed?offset=${offset}&limit=${limit}`),
   check: streamCheck,
   /** `answers`: question id -> tapped option id; `typed`: question id -> an answer written in the user's own words. */
   answer: (id: string, answers: Record<string, string>, typed: Record<string, string> = {}) => req<CheckResult>('POST', `/checks/${id}/answers`, { answers, typed }),
@@ -209,6 +219,10 @@ export const api = {
     runResearch: () => req<ResearchRun>('POST', '/admin/research/run'),
     audit: () => req<{ total24h: number; blocked24h: number; recent: AuditEntry[] }>('GET', '/admin/audit'),
     newCases: () => req<{ id: string; story: string; signals: string[]; at: string }[]>('GET', '/admin/cases/new'),
+    feedPending: () => req<FeedItem[]>('GET', '/admin/feed/pending'),
+    feedAdd: (url: string) => req<FeedItem>('POST', '/admin/feed', { url }),
+    feedApprove: (id: string) => req<FeedItem>('POST', `/admin/feed/${id}/approve`),
+    feedHide: (id: string) => req<FeedItem>('POST', `/admin/feed/${id}/hide`),
     caseToDraft: (id: string) => req<{ card: Card; possibleDuplicates: string[] }>('POST', `/admin/cases/${id}/draft`),
   },
   stats: () => req<AiStats>('GET', '/stats/ai'),

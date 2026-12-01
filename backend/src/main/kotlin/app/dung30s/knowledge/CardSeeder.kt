@@ -29,7 +29,7 @@ data class CardSeed(
 
 /** Loads the team's cards from resources/data/cards.json on start; cards already in the database are left alone. */
 @Component
-class CardSeeder(private val repo: ScamCardRepository, private val retriever: CardRetriever) : ApplicationRunner {
+class CardSeeder(private val repo: ScamCardRepository, private val retriever: CardRetriever, private val feed: FeedService) : ApplicationRunner {
   private val log = LoggerFactory.getLogger(javaClass)
 
   override fun run(args: ApplicationArguments) {
@@ -42,6 +42,7 @@ class CardSeeder(private val repo: ScamCardRepository, private val retriever: Ca
     if (refreshed.isNotEmpty()) repo.saveAll(refreshed)
     log.info("Scam cards: {} seeded, {} refreshed, {} total", fresh.size, refreshed.size, repo.count())
     retriever.rebuild()
+    feed.seedFromCards()
   }
 }
 

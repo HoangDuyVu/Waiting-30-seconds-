@@ -46,6 +46,8 @@ interface ResearchRunRepository : JpaRepository<ResearchRun, UUID> {
  * The daily research agent: Claude searches the web (only on the fixed list of official and press sites) for new scam
  * warnings, skips tricks already in the knowledge base, and hands each new article to the curator, which writes a
  * DRAFT card. Nothing is published without a person. Caps: searches per run, drafts per run, runs per day.
+ * Everything it picks (articles, and videos or reels from the video hosts) also goes to "Lướt tin": articles from the
+ * allow-listed sites show at once, videos wait for a team member to approve them.
  */
 @Component
 class ResearchAgent(
@@ -56,25 +58,28 @@ class ResearchAgent(
   private val policy: AgentPolicy,
   private val audit: AuditService,
   private val props: AppProperties,
+  private val feed: app.dung30s.knowledge.FeedService,
 ) {
   private val log = LoggerFactory.getLogger(javaClass)
   private val vn = ZoneId.of("Asia/Ho_Chi_Minh")
 
   private val saveTool = Tools.tool(
     "luu_ket_qua",
-    "Lưu danh sách bài cảnh báo thủ đoạn mới đã chọn. Gọi một lần ở cuối.",
+    "Lưu danh sách bài báo và video cảnh báo thủ đoạn mới đã chọn. Gọi một lần ở cuối.",
     mapOf(
       "bai" to mapOf(
         "type" to "array",
-        "description" to "Tối đa 5 bài",
+        "description" to "Tối đa 8 mục",
         "items" to mapOf(
           "type" to "object",
           "properties" to mapOf(
             "url" to Tools.str("Đường link bài, chép đúng từ kết quả tìm kiếm"),
             "tieu_de" to Tools.str("Tiêu đề bài"),
             "thu_doan" to Tools.str("Một câu mô tả thủ đoạn"),
+            "loai" to Tools.str("bai_bao hoặc video", listOf("bai_bao", "video")),
+            "ngay" to Tools.str("Ngày đăng yyyy-mm-dd nếu thấy trong kết quả, không thì để trống"),
           ),
-          "required" to listOf("url", "tieu_de", "thu_doan"),
+          "required" to listOf("url", "tieu_de", "thu_doan", "loai", "ngay"),
           "additionalProperties" to false,
         ),
       ),
@@ -110,6 +115,7 @@ class ResearchAgent(
       policy.require(AgentId.RESEARCHER, Capability.WEB_SEARCH_ALLOWLIST, null)
       val picked = search(meter)
       row.found = picked.size
+      val draftedFrom = mutableMapOf<String, String>()
       val known = cards.findAll().mapNotNull { it.sourceUrl?.lowercase()?.trimEnd('/') }.toSet()
       val hosts = props.curator.allowedHosts.map { it.lowercase() }
       val fresh = picked.filter { p ->
@@ -122,13 +128,29 @@ class ResearchAgent(
         try {
           val r = curator.draft(null, p["url"], meter, AgentId.RESEARCHER)
           row.drafted++
+          draftedFrom[p["url"].orEmpty()] = r.card.id
           notes += "Nháp: ${r.card.title}" + if (r.possibleDuplicates.isNotEmpty()) " (có thể trùng ${r.possibleDuplicates.joinToString()})" else ""
         } catch (e: Exception) {
           notes += "Bỏ qua ${p["url"]}: ${e.message?.take(80)}"
         }
       }
+      // "Lướt tin": keep every pick (new links only), linked to the card drafted from it when there is one.
+      val added = picked.mapNotNull { p ->
+        runCatching {
+          feed.add(
+            app.dung30s.knowledge.FeedCandidate(
+              url = p["url"].orEmpty(), title = p["tieu_de"].orEmpty(), hook = p["thu_doan"],
+              publishedOn = p["ngay"]?.let { d -> runCatching { LocalDate.parse(d.trim()) }.getOrNull() },
+              cardId = draftedFrom[p["url"].orEmpty()],
+            ),
+            "research",
+          )
+        }.getOrNull()
+      }
+      val waiting = added.count { it.status == "PENDING" }
+      notes += "Lướt tin: thêm ${added.size} mục" + if (waiting > 0) " ($waiting video chờ duyệt)" else ""
       row.status = "DONE"
-      row.note = (listOf("Tìm thấy ${picked.size} bài, ${fresh.size} bài mới.") + notes + "Token: vào ${meter.inputTokens.get()}, ra ${meter.outputTokens.get()}").joinToString("\n").take(2000)
+      row.note = (listOf("Tìm thấy ${picked.size} mục, ${fresh.size} bài mới cho thẻ.") + notes + "Token: vào ${meter.inputTokens.get()}, ra ${meter.outputTokens.get()}").joinToString("\n").take(2000)
       audit.record(null, AgentId.RESEARCHER.name, "research-run", true, "found=${picked.size} drafted=${row.drafted}")
     } catch (e: Exception) {
       log.warn("Research run failed: {}", e.toString())
@@ -144,14 +166,16 @@ class ResearchAgent(
   private fun search(meter: UsageMeter): List<Map<String, String>> {
     val known = cards.findByStatus("PUBLISHED").joinToString("\n") { "- ${it.title}" }
     val drafts = cards.findByStatus("DRAFT").joinToString("\n") { "- ${it.title}" }
+    val shown = feed.recentTitles(30).joinToString("\n") { "- $it" }
+    val domains = props.curator.allowedHosts + props.research.videoHosts
     // The newer web search (dynamic filtering) exists on Opus/Sonnet 5.x; Haiku 5.5 gets the basic version.
     val basicSearch = claude.researchModel.contains("haiku")
     val history = mutableListOf(
       MessageParam.ofUserOfContentBlockParams(
         listOf(
           com.anthropic.models.messages.ContentBlockParam.ofText(
-            "Hôm nay là ${LocalDate.now(vn)}. Tìm các bài cảnh báo thủ đoạn lừa đảo mới trong khoảng 14 ngày gần đây.\n" +
-              "<kho_hien_co>\n$known\n$drafts\n</kho_hien_co>",
+            "Hôm nay là ${LocalDate.now(vn)}. Tìm các bài báo và video cảnh báo thủ đoạn lừa đảo mới trong khoảng 14 ngày gần đây.\n" +
+              "<kho_hien_co>\n$known\n$drafts\n</kho_hien_co>\n<da_dang_luot_tin>\n$shown\n</da_dang_luot_tin>",
           ),
         ),
       ),
@@ -160,9 +184,9 @@ class ResearchAgent(
     while (turns++ < 6) {
       val b = claude.base(Prompts.researcher, 6000, claude.effort("low"), tier = ClaudeGateway.Tier.RESEARCH).messages(history)
       if (basicSearch) {
-        b.addTool(com.anthropic.models.messages.WebSearchTool20250305.builder().maxUses(props.research.maxSearches).allowedDomains(props.curator.allowedHosts).build())
+        b.addTool(com.anthropic.models.messages.WebSearchTool20250305.builder().maxUses(props.research.maxSearches).allowedDomains(domains).build())
       } else {
-        b.addTool(WebSearchTool20260209.builder().maxUses(props.research.maxSearches).allowedDomains(props.curator.allowedHosts).build())
+        b.addTool(WebSearchTool20260209.builder().maxUses(props.research.maxSearches).allowedDomains(domains).build())
       }
       val params = b.addTool(saveTool).build()
       val msg = claude.create(params, meter)
@@ -173,7 +197,7 @@ class ResearchAgent(
         if (!policy.checkTool(AgentId.RESEARCHER, save.name(), null)) return emptyList()
         @Suppress("UNCHECKED_CAST")
         val items = (Tools.input(save._input())["bai"] as? List<Map<String, Any?>>).orEmpty()
-        return items.map { m -> m.mapValues { it.value?.toString().orEmpty() } }.filter { it["url"].orEmpty().startsWith("http") }.take(5)
+        return items.map { m -> m.mapValues { it.value?.toString().orEmpty() } }.filter { it["url"].orEmpty().startsWith("http") }.take(props.research.maxFeedItems)
       }
       when (msg.stopReason().orElse(null)) {
         StopReason.PAUSE_TURN -> continue // a long server-side search paused; send the turn back to let it finish

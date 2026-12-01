@@ -1,6 +1,6 @@
 import { ChevronRight, Lock, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, ApiError, type AiStats, type AuditEntry, type Card, type ResearchRun } from '../api';
+import { api, ApiError, type AiStats, type AuditEntry, type Card, type FeedItem, type ResearchRun } from '../api';
 import { clearChats } from '../chats';
 import { MoIcon } from '../components/MoIcon';
 import { ReportBox } from '../components/Report';
@@ -95,7 +95,7 @@ export function Account({ onRedoProfile }: { onRedoProfile: () => void }) {
 }
 
 /** Team page: the card-curator agent drafts a card from an article, a person reviews and publishes it. */
-const ADMIN_TABS = ['Thẻ nháp', 'Nghiên cứu', 'Cộng đồng', 'Nhật ký'] as const;
+const ADMIN_TABS = ['Thẻ nháp', 'Lướt tin', 'Nghiên cứu', 'Cộng đồng', 'Nhật ký'] as const;
 
 /**
  * Team-only screen. Every action here is also checked on the server (RBAC): drafts and publishing, the daily research
@@ -110,6 +110,8 @@ export function Admin() {
   const [cases, setCases] = useState<{ id: string; story: string; signals: string[]; at: string }[]>([]);
   const [audit, setAudit] = useState<{ total24h: number; blocked24h: number; recent: AuditEntry[] } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<FeedItem[]>([]);
+  const [link, setLink] = useState('');
 
   const fail = (e: unknown) => notify(e instanceof ApiError ? e.message : 'Có lỗi');
   const load = () => {
@@ -117,6 +119,7 @@ export function Admin() {
     api.admin.research().then(setRuns).catch(() => setRuns([]));
     api.admin.newCases().then(setCases).catch(() => setCases([]));
     api.admin.audit().then(setAudit).catch(() => setAudit(null));
+    api.admin.feedPending().then(setPending).catch(() => setPending([]));
   };
   useEffect(load, []);
 
@@ -151,11 +154,40 @@ export function Admin() {
         </>
       )}
 
+      {tab === 'Lướt tin' && (
+        <>
+          <p className="text-[13px] text-ink-2 mb-2 mx-0.5">Bài báo từ trang được phép tự lên "Lướt tin". Video, reel (YouTube, TikTok) agent tìm được chờ duyệt ở đây: xem kênh đăng trước khi duyệt.</p>
+          <div className="flex gap-2 mb-3">
+            <input className="flex-1 h-11 rounded-xl border-2 border-line px-3 text-[14.5px] outline-none bg-surface focus:border-brand" placeholder="Thêm link video/bài báo" value={link} onChange={(e) => setLink(e.target.value)} />
+            <button className="pill-out !h-11" disabled={!/^https?:\/\//.test(link.trim()) || busy} onClick={async () => {
+              setBusy(true);
+              try { await api.admin.feedAdd(link.trim()); notify('Đã thêm vào Lướt tin'); setLink(''); load(); } catch (e) { fail(e); } finally { setBusy(false); }
+            }}>Thêm</button>
+          </div>
+          <div className="list">
+            {pending.length ? pending.map((f) => (
+              <div key={f.id} className="li items-start">
+                {f.thumbnail ? <img src={f.thumbnail} alt="" referrerPolicy="no-referrer" className="w-14 h-14 rounded-xl object-cover flex-none" /> : <MoIcon name="alert" />}
+                <span className="flex-1 min-w-0">
+                  <h4 className="!text-[14px]">{f.title}</h4>
+                  <a className="text-[12.5px] text-brand underline break-all" href={f.url} target="_blank" rel="noreferrer noopener">{f.sourceName} · {f.host}</a>
+                  {f.hook && <p className="text-[12.5px] text-ink-2">{f.hook}</p>}
+                  <span className="flex gap-2 mt-2">
+                    <button className="pill-out !h-9" onClick={async () => { try { await api.admin.feedApprove(f.id); notify('Đã duyệt'); load(); } catch (e) { fail(e); } }}>Duyệt</button>
+                    <button className="pill-out !h-9 !text-ink-2 !shadow-[inset_0_0_0_1.5px_var(--color-line)]" onClick={async () => { try { await api.admin.feedHide(f.id); notify('Đã ẩn'); load(); } catch (e) { fail(e); } }}>Ẩn</button>
+                  </span>
+                </span>
+              </div>
+            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Không có video chờ duyệt</p>}
+          </div>
+        </>
+      )}
+
       {tab === 'Nghiên cứu' && (
         <>
           <div className="card">
             <b className="text-[15px]">Agent nghiên cứu mỗi ngày</b>
-            <p className="text-[13px] text-ink-2 mt-1 mb-3">6h sáng, Claude tìm cảnh báo lừa đảo mới trên các trang chính thức và báo chí được phép, rồi tạo thẻ nháp. Người duyệt mới đăng.</p>
+            <p className="text-[13px] text-ink-2 mt-1 mb-3">6h sáng, Claude tìm cảnh báo lừa đảo mới (bài báo trên các trang chính thức, báo chí được phép, và video YouTube/TikTok), đưa vào Lướt tin và tạo thẻ nháp. Thẻ và video cần người duyệt mới đăng.</p>
             <button className="btn btn-soft !h-11" disabled={busy} onClick={async () => {
               setBusy(true);
               try { const r = await api.admin.runResearch(); notify(r.status === 'SKIPPED' ? (r.note ?? 'Bỏ qua') : 'Đã chạy, xem kết quả sau ít phút'); load(); } catch (e) { fail(e); } finally { setBusy(false); }

@@ -73,6 +73,9 @@ app:
     max-searches: ${RESEARCH_MAX_SEARCHES:5}
     max-drafts: ${RESEARCH_MAX_DRAFTS:3}
     max-runs-per-day: ${RESEARCH_MAX_RUNS:3}
+    # "Lướt tin": the agent also keeps articles and videos it finds. Videos (any channel) wait for a person to approve.
+    video-hosts: ${RESEARCH_VIDEO_HOSTS:youtube.com,youtu.be,tiktok.com}
+    max-feed-items: ${RESEARCH_MAX_FEED:8}
   chat:
     # One message: at most this many characters and screenshots. One session: at most max-turns messages.
     max-chars: ${CHAT_MAX_CHARS:1000}

@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import { api, ApiError, tokenStore, type CheckResult, type Me, type Pet, type Progress } from './api';
 
-export type Screen = 'login' | 'onboarding' | 'profile' | 'home' | 'feed' | 'check' | 'result' | 'golden' | 'drill' | 'account' | 'admin' | 'transfer';
+export type Screen = 'login' | 'onboarding' | 'profile' | 'home' | 'feed' | 'check' | 'result' | 'golden' | 'drill' | 'account' | 'admin' | 'transfer' | 'reels';
 
 /** Screens without the tab bar: focused flows. */
-export const FOCUS: Screen[] = ['login', 'onboarding', 'profile', 'check', 'result', 'transfer'];
+export const FOCUS: Screen[] = ['login', 'onboarding', 'profile', 'check', 'result', 'transfer', 'reels'];
 
 /** The demo transfer Tofu stepped in on, handed to the chat. */
 export type TransferDemo = { name: string; amount: number; reasons: string[] };

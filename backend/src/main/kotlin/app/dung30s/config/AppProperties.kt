@@ -49,6 +49,10 @@ data class AppProperties(
     val maxSearches: Long = 5,
     val maxDrafts: Int = 3,
     val maxRunsPerDay: Int = 3,
+    /** Links the agent may also collect for "Lướt tin" (videos and reels). They wait for a person before they show. */
+    val videoHosts: List<String> = listOf("youtube.com", "youtu.be", "tiktok.com"),
+    /** Articles and videos kept from one run for "Lướt tin". */
+    val maxFeedItems: Int = 8,
   )
 
   /**

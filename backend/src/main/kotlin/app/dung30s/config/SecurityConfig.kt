@@ -50,7 +50,7 @@ class SecurityConfig(private val props: AppProperties) {
       .authorizeHttpRequests {
         it
           .requestMatchers("/api/auth/**", "/actuator/health", "/api/stats/**").permitAll()
-          .requestMatchers(HttpMethod.GET, "/api/cards/**", "/api/drills/scenarios", "/api/profile/questions").permitAll()
+          .requestMatchers(HttpMethod.GET, "/api/cards/**", "/api/feed", "/api/drills/scenarios", "/api/profile/questions").permitAll()
           .requestMatchers("/api/admin/**").hasRole("ADMIN")
           .requestMatchers("/api/**").authenticated()
           .anyRequest().permitAll()

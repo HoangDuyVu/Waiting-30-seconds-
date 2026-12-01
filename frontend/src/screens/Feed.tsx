@@ -1,8 +1,8 @@
-import { ExternalLink, Search } from 'lucide-react';
+import { ChevronRight, ExternalLink, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ReactionTests, SourceList } from '../components/Evidence';
 import { QuizSheet, ReadDoneBar } from '../components/Lesson';
-import { api, type Card } from '../api';
+import { api, type Card, type FeedPage } from '../api';
 import { MoIcon } from '../components/MoIcon';
 import { CardRow, NavBar } from '../components/ui';
 import { useApp } from '../store';
@@ -10,7 +10,9 @@ import { useApp } from '../store';
 const GROUPS = ['Tất cả', 'Dành cho bạn', 'Sinh viên', 'Giả danh', 'Việc làm', 'Vay tiền', 'Mua bán', 'Đầu tư'];
 
 export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
-  const { me, loadProgress } = useApp();
+  const { me, loadProgress, go } = useApp();
+  const [reels, setReels] = useState<FeedPage | null>(null);
+  useEffect(() => { api.feed(0, 3).then(setReels).catch(() => setReels(null)); }, []);
   useEffect(() => { loadProgress(); }, [loadProgress]);
   const [group, setGroup] = useState(() => (me?.profile ? 'Dành cho bạn' : 'Tất cả'));
   const [q, setQ] = useState('');
@@ -27,6 +29,18 @@ export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   return (
     <section className="view">
       <NavBar title="Chiêu mới" />
+      {reels && reels.total > 0 && (
+        <button className="reels-entry" onClick={() => go('reels')}>
+          <span className="thumbs" aria-hidden="true">
+            {reels.items.slice(0, 3).map((i) => <span key={i.id} style={i.thumbnail ? { backgroundImage: `url("${i.thumbnail}")` } : undefined} />)}
+          </span>
+          <span className="flex-1 min-w-0">
+            <b className="block text-[16px]">Lướt tin lừa đảo mới</b>
+            <small className="text-[13px] opacity-85">{reels.newToday > 0 ? `${reels.newToday} tin mới hôm nay · ` : ''}Bài báo, video, reel cập nhật mỗi sáng</small>
+          </span>
+          <ChevronRight size={22} />
+        </button>
+      )}
       <label className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] mb-3">
         <Search size={18} className="text-ink-3" />
         <input className="flex-1 bg-transparent outline-none text-[15px]" placeholder="Tìm chiêu: gia sư, công an, vay…" value={q} onChange={(e) => setQ(e.target.value)} />

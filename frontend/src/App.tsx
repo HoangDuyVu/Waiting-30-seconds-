@@ -9,6 +9,7 @@ import { Golden } from './screens/Golden';
 import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding, ProfileResult } from './screens/Onboarding';
+import { Reels } from './screens/Reels';
 import { Result } from './screens/Result';
 import { Transfer } from './screens/Transfer';
 import { FOCUS, useApp } from './store';
@@ -34,6 +35,7 @@ export default function App() {
     case 'account': view = <Account onRedoProfile={() => go('onboarding')} />; break;
     case 'admin': view = <Admin />; break;
     case 'transfer': view = <Transfer />; break;
+    case 'reels': view = <Reels onOpenCard={setCard} />; break;
   }
 
   return (
