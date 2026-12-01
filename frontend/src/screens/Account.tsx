@@ -111,6 +111,8 @@ export function Admin() {
   const [audit, setAudit] = useState<{ total24h: number; blocked24h: number; recent: AuditEntry[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<FeedItem[]>([]);
+  const [rejected, setRejected] = useState<FeedItem[]>([]);
+  const [showRejected, setShowRejected] = useState(false);
   const [link, setLink] = useState('');
 
   const fail = (e: unknown) => notify(e instanceof ApiError ? e.message : 'Có lỗi');
@@ -120,6 +122,7 @@ export function Admin() {
     api.admin.newCases().then(setCases).catch(() => setCases([]));
     api.admin.audit().then(setAudit).catch(() => setAudit(null));
     api.admin.feedPending().then(setPending).catch(() => setPending([]));
+    api.admin.feedRejected().then(setRejected).catch(() => setRejected([]));
   };
   useEffect(load, []);
 
@@ -156,7 +159,7 @@ export function Admin() {
 
       {tab === 'Lướt tin' && (
         <>
-          <p className="text-[13px] text-ink-2 mb-2 mx-0.5">Bài báo từ trang được phép tự lên "Lướt tin". Video, reel (YouTube, TikTok) agent tìm được chờ duyệt ở đây: xem kênh đăng trước khi duyệt.</p>
+          <p className="text-[13px] text-ink-2 mb-2 mx-0.5">Bài báo từ trang được phép tự lên "Lướt tin". Video, reel agent tìm được và mọi tin người dùng đề xuất chờ duyệt ở đây (Tofu đã sàng lọc sơ bộ): xem nguồn, kênh đăng trước khi duyệt.</p>
           <div className="flex gap-2 mb-3">
             <input className="flex-1 h-11 rounded-xl border-2 border-line px-3 text-[14.5px] outline-none bg-surface focus:border-brand" placeholder="Thêm link video/bài báo" value={link} onChange={(e) => setLink(e.target.value)} />
             <button className="pill-out !h-11" disabled={!/^https?:\/\//.test(link.trim()) || busy} onClick={async () => {
@@ -165,21 +168,29 @@ export function Admin() {
             }}>Thêm</button>
           </div>
           <div className="list">
-            {pending.length ? pending.map((f) => (
-              <div key={f.id} className="li items-start">
-                {f.thumbnail ? <img src={f.thumbnail} alt="" referrerPolicy="no-referrer" className="w-14 h-14 rounded-xl object-cover flex-none" /> : <MoIcon name="alert" />}
-                <span className="flex-1 min-w-0">
-                  <h4 className="!text-[14px]">{f.title}</h4>
-                  <a className="text-[12.5px] text-brand underline break-all" href={f.url} target="_blank" rel="noreferrer noopener">{f.sourceName} · {f.host}</a>
-                  {f.hook && <p className="text-[12.5px] text-ink-2">{f.hook}</p>}
-                  <span className="flex gap-2 mt-2">
-                    <button className="pill-out !h-9" onClick={async () => { try { await api.admin.feedApprove(f.id); notify('Đã duyệt'); load(); } catch (e) { fail(e); } }}>Duyệt</button>
-                    <button className="pill-out !h-9 !text-ink-2 !shadow-[inset_0_0_0_1.5px_var(--color-line)]" onClick={async () => { try { await api.admin.feedHide(f.id); notify('Đã ẩn'); load(); } catch (e) { fail(e); } }}>Ẩn</button>
-                  </span>
-                </span>
-              </div>
-            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Không có video chờ duyệt</p>}
+            {pending.length ? sortPending(pending).map((f) => (
+              <FeedReviewRow key={f.id} item={f} actions={<>
+                <button className="pill-out !h-9" onClick={async () => { try { await api.admin.feedApprove(f.id); notify('Đã duyệt'); load(); } catch (e) { fail(e); } }}>Duyệt</button>
+                <button className="pill-out !h-9 !text-ink-2 !shadow-[inset_0_0_0_1.5px_var(--color-line)]" onClick={async () => { try { await api.admin.feedHide(f.id); notify('Đã ẩn'); load(); } catch (e) { fail(e); } }}>Ẩn</button>
+              </>} />
+            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Không có tin chờ duyệt</p>}
           </div>
+          {rejected.length > 0 && (
+            <>
+              <button className="w-full text-left text-[13.5px] font-semibold text-ink-2 mt-4 mb-2 mx-0.5" onClick={() => setShowRejected((v) => !v)}>
+                {showRejected ? '▾' : '▸'} Đề xuất Tofu đã loại ({rejected.length})
+              </button>
+              {showRejected && (
+                <div className="list">
+                  {rejected.map((f) => (
+                    <FeedReviewRow key={f.id} item={f} actions={
+                      <button className="pill-out !h-9" onClick={async () => { try { await api.admin.feedApprove(f.id); notify('Đã duyệt, tin lên Lướt tin'); load(); } catch (e) { fail(e); } }}>Vẫn duyệt</button>
+                    } />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </>
       )}
 
@@ -238,5 +249,41 @@ export function Admin() {
         </>
       )}
     </section>
+  );
+}
+
+const VERDICT: Record<string, { label: string; cls: string }> = {
+  OK: { label: 'Tofu: phù hợp', cls: 'tag-ok' },
+  UNSURE: { label: 'Tofu: cần xem kỹ', cls: 'bg-[#fff1d6] text-[#8a5a00]' },
+  REJECT: { label: 'Tofu: loại', cls: 'tag-hot' },
+};
+
+/** Suggestions the screening agent found fitting first, then the ones to look at closely, then the agent's own finds. */
+function sortPending(items: FeedItem[]) {
+  const rank = (f: FeedItem) => (f.review?.verdict === 'OK' ? 0 : f.review?.verdict === 'UNSURE' ? 1 : 2);
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+/** One item waiting for a decision: what it is, where it comes from, and for a user's suggestion the screening. */
+function FeedReviewRow({ item: f, actions }: { item: FeedItem; actions: React.ReactNode }) {
+  const v = f.review?.verdict ? VERDICT[f.review.verdict] : null;
+  return (
+    <div className="li items-start">
+      {f.thumbnail ? <img src={f.thumbnail} alt="" referrerPolicy="no-referrer" className="w-14 h-14 rounded-xl object-cover flex-none" /> : <MoIcon name="alert" />}
+      <span className="flex-1 min-w-0">
+        <span className="flex flex-wrap gap-1.5 mb-1">
+          <span className="tag tag-g">{f.kind === 'ARTICLE' ? 'Bài báo' : f.kind === 'REEL' ? 'Reel' : 'Video'}</span>
+          {f.foundBy === 'user' ? <span className="tag tag-g">Người dùng đề xuất</span> : <span className="tag tag-g">Agent tìm</span>}
+          {v && <span className={`tag ${v.cls}`}>{v.label}{f.review?.by === 'rules' ? ' (luật)' : ''}</span>}
+        </span>
+        <h4 className="!text-[14px]">{f.title}</h4>
+        <a className="text-[12.5px] text-brand underline break-all" href={f.url} target="_blank" rel="noreferrer noopener">{f.sourceName} · {f.host}</a>
+        {f.hook && <p className="text-[12.5px] text-ink-2">{f.hook}</p>}
+        {f.review?.reason && <p className="text-[12.5px] text-ink-2 mt-1"><b>Lý do:</b> {f.review.reason}</p>}
+        {f.review?.note && <p className="text-[12.5px] text-ink-3 mt-0.5 italic">Lời nhắn: “{f.review.note}”</p>}
+        {f.card && <p className="text-[12px] text-ink-3 mt-0.5">Gắn thẻ: {f.card.title}</p>}
+        <span className="flex gap-2 mt-2">{actions}</span>
+      </span>
+    </div>
   );
 }

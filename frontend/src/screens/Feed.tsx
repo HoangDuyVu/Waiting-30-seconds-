@@ -1,9 +1,10 @@
-import { ChevronRight, ExternalLink, Search } from 'lucide-react';
+import { ChevronRight, ExternalLink, Lightbulb, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ReactionTests, SourceList } from '../components/Evidence';
 import { QuizSheet, ReadDoneBar } from '../components/Lesson';
 import { api, type Card, type FeedPage } from '../api';
 import { MoIcon } from '../components/MoIcon';
+import { SuggestSheet } from '../components/Suggest';
 import { CardRow, NavBar } from '../components/ui';
 import { useApp } from '../store';
 
@@ -17,6 +18,7 @@ export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   const [group, setGroup] = useState(() => (me?.profile ? 'Dành cho bạn' : 'Tất cả'));
   const [q, setQ] = useState('');
   const [cards, setCards] = useState<Card[]>([]);
+  const [suggest, setSuggest] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -27,6 +29,7 @@ export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   }, [group, q]);
 
   return (
+    <>
     <section className="view">
       <NavBar title="Chiêu mới" />
       {reels && reels.total > 0 && (
@@ -41,6 +44,14 @@ export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
           <ChevronRight size={22} />
         </button>
       )}
+      <button className="w-full flex items-center gap-3 px-3.5 py-3 mb-3 rounded-2xl bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] text-left active:bg-brand-soft" onClick={() => setSuggest(true)}>
+        <span className="w-10 h-10 rounded-xl bg-brand-soft text-brand-ink grid place-items-center flex-none"><Lightbulb size={20} /></span>
+        <span className="flex-1 min-w-0">
+          <b className="block text-[15px]">Đề xuất tin, video</b>
+          <small className="text-[12.5px] text-ink-2">Gửi bài báo, video cảnh báo bạn thấy hay</small>
+        </span>
+        <ChevronRight size={20} className="text-ink-3" />
+      </button>
       <label className="flex items-center gap-2 h-11 px-3.5 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] mb-3">
         <Search size={18} className="text-ink-3" />
         <input className="flex-1 bg-transparent outline-none text-[15px]" placeholder="Tìm chiêu: gia sư, công an, vay…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -56,6 +67,8 @@ export function Feed({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
         {cards.length ? cards.map((c) => <CardRow key={c.id} card={c} onClick={() => onOpenCard(c)} />) : <p className="py-4 text-center text-ink-3 text-[14px]">Chưa có chiêu nào khớp</p>}
       </div>
     </section>
+    {suggest && <SuggestSheet onClose={() => setSuggest(false)} />}
+    </>
   );
 }
 

@@ -43,6 +43,7 @@ class MeController(
   private val cases: app.dung30s.knowledge.CommunityCaseRepository,
   private val props: app.dung30s.config.AppProperties,
   private val chats: app.dung30s.chat.ChatSessions,
+  private val suggestions: app.dung30s.knowledge.FeedSuggestService,
 ) {
   @GetMapping("/me")
   fun me(): MeView {
@@ -51,7 +52,7 @@ class MeController(
     return MeView(user.view(), usage.view(id), profiles.get(id), history.recent(id), if (claude.enabled) "ai" else "rules", props.chat.let { ChatLimits(it.maxChars, it.maxImages, it.maxImageKb, it.maxTurns) })
   }
 
-  /** Deletes the user's history, profile, reports, reading progress and Tofu's points. The daily usage count stays so the quota is fair. */
+  /** Deletes the user's history, profile, reports, reading progress, Tofu's points and feed suggestions not yet published. The daily usage count stays so the quota is fair. */
   @DeleteMapping("/me/data")
   @Transactional
   fun wipe(): Map<String, Boolean> {
@@ -64,6 +65,7 @@ class MeController(
     audit.deleteByUserId(id)
     cases.deleteByUserId(id)
     chats.forget(id)
+    suggestions.forget(id)
     return mapOf("deleted" to true)
   }
 }

@@ -40,12 +40,18 @@ export type ResearchRun = { id: string; startedAt: string; finishedAt: string | 
 /** "Lướt tin": an article, video or reel about a scam, found by the daily research agent. */
 export type FeedItem = {
   id: string; kind: 'ARTICLE' | 'VIDEO' | 'REEL'; title: string; hook: string | null; url: string; host: string; sourceName: string;
-  thumbnail: string | null; embedUrl: string | null; publishedOn: string | null; foundAt: string; status: 'LIVE' | 'PENDING' | 'HIDDEN';
+  thumbnail: string | null; embedUrl: string | null; publishedOn: string | null; foundAt: string; status: 'LIVE' | 'PENDING' | 'HIDDEN' | 'REJECTED';
   card: { id: string; title: string; group: string; icon: string } | null;
   /** Found by the agent today. */
   fresh: boolean;
+  /** seed, research, admin or user. */
+  foundBy?: string;
+  /** Team views only: the suggester's note and the screening agent's verdict. */
+  review?: { note: string | null; verdict: 'OK' | 'UNSURE' | 'REJECT' | null; reason: string | null; by: string | null } | null;
 };
 export type FeedPage = { items: FeedItem[]; newToday: number; total: number };
+/** A link a user suggested for "Lướt tin", as its author sees it. */
+export type Suggestion = { id: string; url: string; title: string; kind: FeedItem['kind']; host: string; status: 'PENDING' | 'LIVE' | 'HIDDEN' | 'REJECTED'; message: string; at: string };
 export type AuditEntry = { id: string; userId: string | null; actor: string; action: string; allowed: boolean; detail: string | null; createdAt: string };
 export type Guide = { id: string; title: string; icon: string; minutes: number; summary: string; sections: { title: string; points: string[] }[] };
 
@@ -186,6 +192,8 @@ export const api = {
     return req<Card[]>('GET', '/cards' + (p.size ? '?' + p : ''));
   },
   feed: (offset = 0, limit = 10) => req<FeedPage>('GET', `/feed?offset=${offset}&limit=${limit}`),
+  suggest: (url: string, note?: string) => req<Suggestion>('POST', '/feed/suggestions', { url, note: note || undefined }),
+  mySuggestions: () => req<Suggestion[]>('GET', '/feed/suggestions/mine'),
   check: streamCheck,
   /** `answers`: question id -> tapped option id; `typed`: question id -> an answer written in the user's own words. */
   answer: (id: string, answers: Record<string, string>, typed: Record<string, string> = {}) => req<CheckResult>('POST', `/checks/${id}/answers`, { answers, typed }),
@@ -223,6 +231,7 @@ export const api = {
     feedAdd: (url: string) => req<FeedItem>('POST', '/admin/feed', { url }),
     feedApprove: (id: string) => req<FeedItem>('POST', `/admin/feed/${id}/approve`),
     feedHide: (id: string) => req<FeedItem>('POST', `/admin/feed/${id}/hide`),
+    feedRejected: () => req<FeedItem[]>('GET', '/admin/feed/rejected'),
     caseToDraft: (id: string) => req<{ card: Card; possibleDuplicates: string[] }>('POST', `/admin/cases/${id}/draft`),
   },
   stats: () => req<AiStats>('GET', '/stats/ai'),

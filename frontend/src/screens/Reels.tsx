@@ -1,7 +1,8 @@
-import { ArrowLeft, Bookmark, BookOpen, ChevronsUp, ExternalLink, Newspaper, Play, Share2 } from 'lucide-react';
+import { ArrowLeft, Bookmark, BookOpen, ChevronsUp, ExternalLink, Lightbulb, Newspaper, Play, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Card, type FeedItem } from '../api';
 import { MoIcon } from '../components/MoIcon';
+import { SuggestSheet } from '../components/Suggest';
 import { Tofu } from '../components/Tofu';
 import { useApp } from '../store';
 
@@ -32,6 +33,7 @@ export function Reels({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState<string | null>(null);
   const [saved, setSaved] = useState(() => readSet(SAVED_KEY));
+  const [suggest, setSuggest] = useState(false);
   const loading = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -110,6 +112,7 @@ export function Reels({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
           <small className="text-[12.5px] opacity-80">{newToday > 0 ? `${newToday} tin mới hôm nay` : 'Cập nhật mỗi sáng 6h'}</small>
         </div>
         {items.length > 0 && <span className="reels-count tabular">{Math.min(active + 1, items.length)}/{total}</span>}
+        <button className="reels-icon" aria-label="Đề xuất tin, video" onClick={() => setSuggest(true)}><Lightbulb size={20} /></button>
       </header>
 
       <div className="reels-track" ref={scroller}>
@@ -152,10 +155,14 @@ export function Reels({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
             <Tofu mood={items.length ? 'happy' : 'think'} size={110} />
             <h2 className="text-[21px] font-bold mt-3">{items.length ? 'Bạn đã xem hết tin mới' : 'Chưa có tin nào'}</h2>
             <p className="text-[14.5px] opacity-85 mt-1 max-w-[270px]">Tofu tìm cảnh báo mới trên trang công an, báo chí mỗi sáng 6h. Quay lại mai nhé!</p>
-            <button className="reels-btn primary mt-5" onClick={() => go('check')}>Gặp tin lạ? Hỏi Tofu</button>
+            <div className="flex flex-col gap-2 mt-5">
+              <button className="reels-btn primary" onClick={() => setSuggest(true)}><Lightbulb size={17} />Đề xuất tin, video</button>
+              <button className="reels-btn" onClick={() => go('check')}>Gặp tin lạ? Hỏi Tofu</button>
+            </div>
           </div>
         )}
       </div>
+      {suggest && <SuggestSheet onClose={() => setSuggest(false)} />}
     </section>
   );
 }

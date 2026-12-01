@@ -54,6 +54,8 @@ object Rbac {
 object RoleLimits {
   fun reportsPerDay(role: Role) = when (role) { Role.GUEST -> 10; Role.USER -> 30; Role.ADMIN -> 500 }
   fun casesPerDay(role: Role) = when (role) { Role.GUEST -> 3; Role.USER -> 10; Role.ADMIN -> 100 }
+  /** Links suggested for "Lướt tin"; each one costs a screening call, so the cap stays small. */
+  fun suggestionsPerDay(role: Role) = when (role) { Role.GUEST -> 2; Role.USER -> 5; Role.ADMIN -> 100 }
 }
 
 // ---------------------------------------------------------------- agents: least privilege per agent
@@ -98,6 +100,8 @@ enum class AgentId(val caps: Set<Capability>) {
   CASE_WRITER(setOf(Capability.READ_KNOWLEDGE, Capability.WRITE_CASE)),
   CURATOR(setOf(Capability.READ_KNOWLEDGE, Capability.WEB_FETCH_ALLOWLIST, Capability.WRITE_DRAFT_CARD)),
   RESEARCHER(setOf(Capability.READ_KNOWLEDGE, Capability.WEB_SEARCH_ALLOWLIST, Capability.WEB_FETCH_ALLOWLIST, Capability.WRITE_DRAFT_CARD)),
+  /** Screens what users suggest for "Lướt tin": reads the cards to link one, gives a verdict; code saves, a person approves. */
+  SCREENER(setOf(Capability.READ_KNOWLEDGE)),
 }
 
 /**

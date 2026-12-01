@@ -34,7 +34,7 @@ Tài khoản quản trị (duyệt thẻ chiêu trò): đăng ký bằng email t
 | **Kiểm tra = chat với Tofu** | Dán tin nhắn hoặc **ảnh chụp màn hình** → các bước của agent hiện trực tiếp → câu hỏi dò bằng nút trả lời nhanh → thẻ kết quả trong chat. **Báo số lừa ngay trong chat** ("báo giúp số 09xx này lừa mình"): Tofu tự lưu, mỗi mục có nút **Hoàn tác**. Tin đáng ngờ có nút báo nhanh số/link trong đó |
 | Kết quả | **Kết luận trực tiếp** ("Gần như chắc chắn là lừa đảo: … Khớp kịch bản X mà Công an TP.HCM đã cảnh báo"), từng dấu hiệu **kèm câu trích nguyên văn**, **nguồn cảnh báo chính thức có link và ngày**, số người đã gặp, cách kiểm chứng. **Thử phản ứng**: 2–3 câu để nhắn lại cho họ; dán câu trả lời, Tofu đánh giá họ né tránh, giục giã hay hợp tác rồi tính lại mức |
 | Chiêu mới | Kho 22 thẻ chiêu trò: lọc theo nhóm, tìm kiếm, "Dành cho bạn". Đọc xong → **5 câu trắc nghiệm** → tích **Hoàn thành** + KN cho Tofu |
-| **Lướt tin** | Vuốt dọc từng bài báo, video, reel về chiêu lừa mới (kiểu reel). Agent nghiên cứu gom mỗi sáng 6h: bài báo từ trang chính thức/báo chí được phép lên ngay, video YouTube/TikTok chờ quản trị duyệt (tab "Lướt tin" trong Quản trị). Video chỉ tải khi bấm phát; nút "Học chiêu này" mở thẻ liên quan, "Gửi" chia sẻ cho người thân. Chưa có AI thì dùng nguồn của các thẻ sẵn có |
+| **Lướt tin** | Vuốt dọc từng bài báo, video, reel về chiêu lừa mới (kiểu reel). Agent nghiên cứu gom mỗi sáng 6h: bài báo từ trang chính thức/báo chí được phép lên ngay, video YouTube/TikTok chờ quản trị duyệt (tab "Lướt tin" trong Quản trị). Video chỉ tải khi bấm phát; nút "Học chiêu này" mở thẻ liên quan, "Gửi" chia sẻ cho người thân. Chưa có AI thì dùng nguồn của các thẻ sẵn có. Người dùng **đề xuất tin, video** (nút bóng đèn): agent sàng lọc kiểm tra sơ bộ ngay, tin được giữ lại chờ admin duyệt, người dùng theo dõi trạng thái ở "Đề xuất của bạn" |
 | Giờ vàng | AI đọc biên lai/lời kể → 6 bước, câu nói với tổng đài soạn sẵn, **đơn trình báo nháp**, **gói chứng cứ .zip** |
 | Diễn tập | AI đóng vai kẻ lừa theo kịch bản đã công khai, cuối bài chỉ ra dấu hiệu |
 | Tài khoản | Lượt AI hôm nay, token tháng này, lịch sử (chỉ kết quả), báo số điện thoại/STK/link lừa (dán cả đoạn chat, Tofu tự tìm, tick chọn rồi báo; danh sách "Bạn đã báo" có hoàn tác), xóa dữ liệu, đăng xuất |
@@ -99,7 +99,7 @@ AI đóng vai kẻ lừa theo kịch bản đã được cảnh báo. Hai tin đ
 
 ### 10. Quản trị (chỉ admin)
 
-Duyệt thẻ nháp, chạy agent nghiên cứu, xem ca cộng đồng và nhật ký kiểm toán (lệnh bị chặn, công cụ bị từ chối).
+Duyệt thẻ nháp, chạy agent nghiên cứu, duyệt tin/video cho Lướt tin (kèm kết luận sàng lọc của Tofu và danh sách đề xuất Tofu đã loại để duyệt lại), xem ca cộng đồng và nhật ký kiểm toán (lệnh bị chặn, công cụ bị từ chối).
 
 <table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/17-quan-tri-nhat-ky.png" width="250" alt="Nhật ký kiểm toán"/><br/><sub>Nhật ký kiểm toán</sub></td></tr></table>
 
@@ -490,6 +490,8 @@ Kế hoạch gốc: [docs/KE-HOACH-CODE.md](docs/KE-HOACH-CODE.md).
 **Agent đánh giá phản ứng** (`ReactionJudge`): người dùng gửi câu thử (gặp trực tiếp, gọi lại tổng đài chính thức, COD…) rồi dán câu trả lời. Claude phân loại né tránh / giục giã / hợp tác và trích nguyên văn; code kiểm tra câu trích, thêm dấu hiệu B9 (né kiểm chứng), B1, A6… rồi **tính lại mức bằng luật**. Hợp tác rõ ràng chỉ được hạ một mức khi chưa từng có dấu hiệu nặng (nhóm A), để giảm báo nhầm mà không bỏ sót.
 
 **10. Agent nghiên cứu mỗi ngày** (`ResearchAgent`, 6h sáng giờ VN): Claude dùng công cụ **web search chỉ trên danh sách trang chính thức và báo chí** (`allowedDomains`), bỏ qua chiêu đã có trong kho, rồi giao từng bài cho agent biên tập tạo **thẻ nháp**. Giới hạn số lần tìm, số thẻ nháp và số lần chạy mỗi ngày. Admin có nút "Chạy ngay". Không có Claude thì bỏ qua.
+
+**10b. Agent sàng lọc đề xuất** (`SuggestionScreener`): người dùng gửi link bài báo hoặc video kèm lời nhắn. Code chặn trước link http, link rút gọn, link IP/punycode và tên miền mượn tên thương hiệu (nhiều khả năng chính là trang lừa); kiểm tra trùng và giới hạn mỗi ngày (khách 2, tài khoản 5). Claude (Haiku) chỉ đọc **siêu dữ liệu**: tiêu đề và kênh qua oEmbed của YouTube/TikTok, og:title của trang trong danh sách được phép; **không mở trang lạ** (tránh SSRF và nội dung độc). Kết luận `OK` / `UNSURE` / `REJECT`, kèm tiêu đề ngắn, thủ đoạn và thẻ liên quan (mã thẻ được code kiểm tra lại). Tin được giữ chờ admin duyệt (`PENDING`), tin bị loại lưu `REJECTED` để admin vẫn duyệt lại được. Không có Claude thì luật từ khóa chỉ đánh dấu `OK`/`UNSURE`, không tự loại vì chủ đề. **Không đề xuất nào tự lên Lướt tin.**
 
 **11. Ca thực tế từ người dùng (RAG trên dữ liệu người dùng)** (`CaseAgent`): khi người dùng bấm "Chia sẻ ẩn danh" (Giờ vàng, hoặc trong chat sau một tin đáng ngờ), Claude viết lại lời kể thành 2–4 câu, code bỏ tên, số, link, email trước và sau, bỏ câu cố ra lệnh cho AI, rồi RAG ghép vào thẻ giống nhất. Khớp rõ (điểm ≥ 30, hoặc ≥ 22 và hơn hẳn thẻ thứ hai) thì tính vào "N người gặp" của thẻ; không khớp thì thành **ứng viên chiêu mới** cho đội tạo nháp. Số người gặp được đưa vào agent điều tra (`so_nguoi_gap_30_ngay`) và trang Chiêu mới ("Đang nổi"). Người dùng hoàn tác được.
 

@@ -55,13 +55,29 @@ class ScamFeedItem(
   var status: String,
   @Column(name = "found_by") val foundBy: String,
   @Column(name = "found_at") val foundAt: Instant = Instant.now(),
+  /** Set when a user suggested it (foundBy = "user"); the account, kept for "Đề xuất của bạn" and the daily cap. */
+  @Column(name = "suggested_by") var suggestedBy: UUID? = null,
+  @Column(name = "suggest_note") var suggestNote: String? = null,
+  /** The screening agent's verdict on a suggestion: OK, UNSURE or REJECT. */
+  @Column(name = "screen_verdict") var screenVerdict: String? = null,
+  @Column(name = "screen_reason") var screenReason: String? = null,
+  /** "ai" or "rules". */
+  @Column(name = "screen_by") var screenBy: String? = null,
 )
 
 interface ScamFeedItemRepository : JpaRepository<ScamFeedItem, UUID> {
   fun findByUrl(url: String): ScamFeedItem?
   fun findByStatusOrderByFoundAtDesc(status: String): List<ScamFeedItem>
   fun countByFoundBy(foundBy: String): Long
+  fun findFirstByEmbedUrl(embedUrl: String): ScamFeedItem?
+  fun findAllBySuggestedBy(suggestedBy: UUID): List<ScamFeedItem>
+  fun findTop30BySuggestedByOrderByFoundAtDesc(suggestedBy: UUID): List<ScamFeedItem>
+  fun countBySuggestedByAndFoundAtAfter(suggestedBy: UUID, after: Instant): Long
+  fun findTop40ByStatusOrderByFoundAtDesc(status: String): List<ScamFeedItem>
 }
+
+/** What the team sees about a user's suggestion: their note and the screening agent's verdict. */
+data class FeedReview(val note: String?, val verdict: String?, val reason: String?, val by: String?)
 
 data class FeedCardRef(val id: String, val title: String, val group: String, val icon: String)
 
@@ -81,6 +97,10 @@ data class FeedItemView(
   val card: FeedCardRef?,
   /** Found by the agent today (not a seeded source). */
   val fresh: Boolean = false,
+  /** Who brought it in: seed, research, admin or user. */
+  val foundBy: String = "",
+  /** Team views only: the suggester's note and the screening, for an item a user suggested. */
+  val review: FeedReview? = null,
 )
 
 data class FeedPage(val items: List<FeedItemView>, val newToday: Int, val total: Int)
@@ -195,12 +215,15 @@ class FeedService(
     return FeedPage(views(slice), newToday, sorted.size)
   }
 
-  fun pending(): List<FeedItemView> = views(repo.findByStatusOrderByFoundAtDesc("PENDING"))
+  fun pending(): List<FeedItemView> = views(repo.findByStatusOrderByFoundAtDesc("PENDING"), forTeam = true)
+
+  /** Suggestions the screening agent filtered out, newest first, so the team can overrule it. */
+  fun rejected(): List<FeedItemView> = views(repo.findTop40ByStatusOrderByFoundAtDesc("REJECTED"), forTeam = true)
 
   fun setStatus(id: UUID, status: String): FeedItemView {
     val item = repo.findById(id).orElseThrow { NotFound() }
     item.status = status
-    return views(listOf(repo.save(item))).first()
+    return views(listOf(repo.save(item)), forTeam = true).first()
   }
 
   /** Titles already in the feed, so the research agent does not bring the same story back. */
@@ -229,7 +252,7 @@ class FeedService(
     log.info("Scam feed: {} items seeded from card sources", n)
   }
 
-  private fun views(items: List<ScamFeedItem>): List<FeedItemView> {
+  fun views(items: List<ScamFeedItem>, forTeam: Boolean = false): List<FeedItemView> {
     val ids = items.mapNotNull { it.cardId }.toSet()
     val today = LocalDate.now(vn).atStartOfDay(vn).toInstant()
     val published = if (ids.isEmpty()) emptyMap() else cards.findAllById(ids).filter { it.status == "PUBLISHED" }.associateBy { it.id }
@@ -238,17 +261,19 @@ class FeedService(
         i.id, i.kind, i.title, i.hook, i.url, i.host, i.sourceName, i.thumbnail, i.embedUrl, i.publishedOn, i.foundAt, i.status,
         i.cardId?.let { published[it] }?.let { FeedCardRef(it.id, it.title, it.group, it.icon) },
         fresh = i.foundAt >= today && i.foundBy != "seed",
+        foundBy = i.foundBy,
+        review = if (forTeam && i.foundBy == "user") FeedReview(i.suggestNote, i.screenVerdict, i.screenReason, i.screenBy) else null,
       )
     }
   }
 
-  private fun cardForUrl(url: String): String? {
+  fun cardForUrl(url: String): String? {
     val key = url.lowercase().trimEnd('/')
     return cards.findByStatus("PUBLISHED").firstOrNull { c -> c.sources.any { it.url.lowercase().trimEnd('/') == key } }?.id
   }
 
   /** Title, channel and thumbnail of a video from the platform's public oEmbed endpoint (fixed hosts only). */
-  private fun oembed(platform: String, url: String): Map<String, String> {
+  fun oembed(platform: String, url: String): Map<String, String> {
     val endpoint = when (platform) {
       "youtube" -> "https://www.youtube.com/oembed?format=json&url="
       "tiktok" -> "https://www.tiktok.com/oembed?url="
@@ -261,12 +286,23 @@ class FeedService(
   }
 
   /** The article's preview image (og:image), read from an allow-listed page. */
-  private fun ogImage(url: String, host: String): String? {
-    if (!FeedLinks.hostAllowed(host, props.curator.allowedHosts)) return null
-    val html = runCatching { get(url) }.getOrNull() ?: return null
-    val m = Regex("""<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(html)
-      ?: Regex("""<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']""", RegexOption.IGNORE_CASE).find(html)
-    return m?.groupValues?.get(1)?.replace("&amp;", "&")?.takeIf { it.startsWith("https://") }?.take(1000)
+  fun ogImage(url: String, host: String): String? = articleMeta(url, host)["image"]
+
+  /**
+   * og:title and og:image of a page on an allow-listed site. Pages on any other host are never fetched (a user's link
+   * could point anywhere, including inside our own network), so they come back empty.
+   */
+  fun articleMeta(url: String, host: String): Map<String, String> {
+    if (!FeedLinks.hostAllowed(host, props.curator.allowedHosts)) return emptyMap()
+    val html = runCatching { get(url) }.getOrNull() ?: return emptyMap()
+    fun og(name: String) = (
+      Regex("""<meta[^>]+property=["']og:$name["'][^>]*content=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(html)
+        ?: Regex("""<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:$name["']""", RegexOption.IGNORE_CASE).find(html)
+      )?.groupValues?.get(1)?.replace("&amp;", "&")?.trim()
+    return buildMap {
+      og("image")?.takeIf { it.startsWith("https://") }?.let { put("image", it.take(1000)) }
+      og("title")?.takeIf { it.isNotBlank() }?.let { put("title", it.take(300)) }
+    }
   }
 
   private fun get(url: String): String? {
@@ -295,6 +331,12 @@ class AdminFeedController(private val feed: FeedService, private val audit: Audi
   fun pending(): List<FeedItemView> {
     Rbac.require(Permission.REVIEW_DRAFTS)
     return feed.pending()
+  }
+
+  @GetMapping("/rejected")
+  fun rejected(): List<FeedItemView> {
+    Rbac.require(Permission.REVIEW_DRAFTS)
+    return feed.rejected()
   }
 
   @PostMapping
