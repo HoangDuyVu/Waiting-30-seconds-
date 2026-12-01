@@ -58,6 +58,8 @@ data class CheckStart(
   val links: List<LinkReport>,
   /** How much of this chat session Tofu remembers (compressed). */
   val session: SessionView? = null,
+  /** How many answers from earlier in this session count again (their questions are not asked again). */
+  val reused: Int = 0,
 )
 
 data class UsageReport(val inputTokens: Long, val outputTokens: Long, val llmCalls: Int, val costUsd: Double)
@@ -108,6 +110,8 @@ private class Session(
   val text: String,
   val inv: Investigation,
   val meter: UsageMeter,
+  /** Answers given earlier in this chat session (question id -> option id), counted again without asking. */
+  val prior: Map<String, String> = emptyMap(),
   var result: CheckResult? = null,
   var evidence: List<Evidence> = emptyList(),
   var card: ScamCard? = null,
@@ -149,11 +153,19 @@ class CheckService(
     // Earlier messages of this session reach the model only as the compressed memory, never in full.
     val withContext = input.copy(context = chats.context(userId, chatId))
     val meter = UsageMeter()
-    val inv = agent.investigate(userId, withContext, meter, onStep)
+    val found = agent.investigate(userId, withContext, meter, onStep)
     usage.record(userId, meter, countAction = true)
+    // A question answered earlier in this chat is never asked again (the model is told so, and code makes sure);
+    // its answer still counts. Free places go to the next most useful questions not answered yet.
+    val prior = chats.answered(userId, chatId)
+    val inv = if (prior.isEmpty()) found else {
+      val kept = found.questions.filter { it.id !in prior }
+      val more = ProbeQuestions.pick(found.evidence.map { it.code }.toSet(), ProbeQuestions.all.size).filter { q -> q.id !in prior && kept.none { it.id == q.id } }
+      found.copy(questions = (kept + more).take(found.questions.size))
+    }
     val id = UUID.randomUUID().toString()
-    sessions.put(id, Session(userId, chatId, input.text.ifBlank { inv.transcript.orEmpty() }, inv, meter))
-    return CheckStart(id, inv.mode, inv.summary, inv.evidence.map { it.view() }, inv.cards.map { it.card.view(it.score) }, inv.questions, inv.transcript, inv.links, chats.view(userId, chatId))
+    sessions.put(id, Session(userId, chatId, input.text.ifBlank { inv.transcript.orEmpty() }, inv, meter, prior))
+    return CheckStart(id, inv.mode, inv.summary, inv.evidence.map { it.view() }, inv.cards.map { it.card.view(it.score) }, inv.questions, inv.transcript, inv.links, chats.view(userId, chatId), prior.size)
   }
 
   /**
@@ -174,10 +186,11 @@ class CheckService(
       usage.record(userId, readMeter, countAction = false)
       s.meter.add(readMeter.inputTokens.get(), readMeter.outputTokens.get(), readMeter.cachedTokens.get(), readMeter.costMicros.get())
     }
-    val answerEvidence = (answers + read).mapNotNull { (qid, oid) ->
+    val now = (answers.filterKeys { it in asked } + read)
+    val answerEvidence = (s.prior.filterKeys { it !in now } + now).mapNotNull { (qid, oid) ->
       val q = ProbeQuestions.get(qid) ?: return@mapNotNull null
       val opt = q.options.firstOrNull { it.id == oid } ?: return@mapNotNull null
-      val said = own[qid]?.let { "\"${it.take(80)}\"" } ?: opt.label
+      val said = own[qid]?.let { "\"${it.take(80)}\"" } ?: if (qid in now) opt.label else "${opt.label} (đã trả lời trước)"
       opt.signal?.let { Evidence(it, "${q.text} → $said", "answer") }
     } + own.values.flatMap { t -> RuleDetector.scan(t).map { it.copy(source = "answer") } }
     val evidence = (inv.evidence + answerEvidence).distinctBy { it.code }
@@ -231,6 +244,7 @@ class CheckService(
     s.evidence = evidence
     s.card = card
     s.level = risk.level
+    chats.rememberAnswers(userId, s.chatId, now)
     chats.remember(userId, s.chatId, TurnNote("check", risk.label, card?.title, evidence.mapNotNull { Signals.get(it.code)?.name }, s.text, risk.level))
     pets.awardCheck(userId, checkId)
     return result

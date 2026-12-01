@@ -76,4 +76,16 @@ class ChatSessionsTest {
     restarted.forget(user)
     assertTrue(notes.keys().isEmpty())
   }
+
+  @Test fun `answered questions are kept, shown in the context and survive a restart`() {
+    val s = "s-answers"
+    chats.countTurn(user, s)
+    chats.rememberAnswers(user, s, mapOf("met" to "never", "secret" to "yes", "bogus" to "x", "urgent" to "nope"))
+    assertEquals(mapOf("met" to "never", "secret" to "yes"), chats.answered(user, s))
+    val ctx = chats.context(user, s)!!
+    assertTrue(ctx.startsWith("Đã trả lời (không hỏi lại):"), ctx)
+    assertTrue("Chưa từng gặp" in ctx, ctx)
+    assertEquals(mapOf("met" to "never", "secret" to "yes"), ChatSessions(AppProperties(), notes).answered(user, s))
+    assertTrue(chats.answered(user, "other").isEmpty())
+  }
 }

@@ -5,6 +5,7 @@ import app.dung30s.common.BadInput
 import app.dung30s.common.Redact
 import app.dung30s.common.TtlStore
 import app.dung30s.config.AppProperties
+import app.dung30s.risk.ProbeQuestions
 import app.dung30s.security.Guard
 import app.dung30s.common.Json
 import jakarta.persistence.Column
@@ -47,6 +48,8 @@ class ChatMemory(val userId: UUID) {
   var olderMaxLevel = 0
   var olderMaxLabel = ""
   val olderScams = LinkedHashSet<String>()
+  /** Tofu's probe questions already answered in this session (question id -> option id): never asked again. */
+  val answered = LinkedHashMap<String, String>()
 
   fun add(note: TurnNote, keep: Int) {
     recent.addLast(note)
@@ -61,9 +64,14 @@ class ChatMemory(val userId: UUID) {
 
   /** The compressed context, or null for the first message of a session. */
   fun render(maxChars: Int): String? {
-    if (recent.isEmpty() && olderCount == 0) return null
+    if (recent.isEmpty() && olderCount == 0 && answered.isEmpty()) return null
     while (true) {
       val text = buildString {
+        if (answered.isNotEmpty()) {
+          append("Đã trả lời (không hỏi lại): ")
+          append(answered.mapNotNull { (qid, oid) -> ProbeQuestions.get(qid)?.let { q -> "${q.text} → ${q.options.firstOrNull { it.id == oid }?.label ?: oid}" } }.joinToString("; "))
+          append(".\n")
+        }
         if (olderCount > 0) {
           append("Trước đó: $olderCount tin")
           if (olderMaxLabel.isNotBlank()) append(", cao nhất $olderMaxLabel")
@@ -86,12 +94,12 @@ class ChatMemory(val userId: UUID) {
 
   fun view(maxTurns: Int, maxChars: Int) = SessionView(turns, maxTurns, recent.size + olderCount, olderCount, render(maxChars)?.length ?: 0)
 
-  fun snapshot() = ChatMemoryData(turns, recent.toList(), olderCount, olderMaxLevel, olderMaxLabel, olderScams.toList())
+  fun snapshot() = ChatMemoryData(turns, recent.toList(), olderCount, olderMaxLevel, olderMaxLabel, olderScams.toList(), answered.toMap())
 
   companion object {
     fun of(userId: UUID, d: ChatMemoryData) = ChatMemory(userId).apply {
       turns = d.turns; recent.addAll(d.recent); olderCount = d.olderCount
-      olderMaxLevel = d.olderMaxLevel; olderMaxLabel = d.olderMaxLabel; olderScams.addAll(d.olderScams)
+      olderMaxLevel = d.olderMaxLevel; olderMaxLabel = d.olderMaxLabel; olderScams.addAll(d.olderScams); answered.putAll(d.answered)
     }
   }
 }
@@ -104,6 +112,7 @@ data class ChatMemoryData(
   val olderMaxLevel: Int = 0,
   val olderMaxLabel: String = "",
   val olderScams: List<String> = emptyList(),
+  val answered: Map<String, String> = emptyMap(),
 )
 
 @Entity
@@ -214,6 +223,18 @@ class ChatSessions(private val props: AppProperties, private val saved: ChatNote
   fun remember(userId: UUID, sessionId: String?, note: TurnNote) {
     val m = memory(userId, sessionId)
     m.add(note.copy(snippet = snippet(note.snippet)), c.contextTurns)
+    persist(userId, sessionId, m)
+  }
+
+  /** The probe questions already answered in this session (question id -> option id). */
+  fun answered(userId: UUID, sessionId: String?): Map<String, String> = memory(userId, sessionId).answered.toMap()
+
+  /** Keeps the answers of a finished check, so the next message of the session does not ask them again. */
+  fun rememberAnswers(userId: UUID, sessionId: String?, answers: Map<String, String>) {
+    val valid = answers.filter { (qid, oid) -> ProbeQuestions.get(qid)?.options?.any { it.id == oid } == true }
+    if (valid.isEmpty()) return
+    val m = memory(userId, sessionId)
+    m.answered.putAll(valid)
     persist(userId, sessionId, m)
   }
 

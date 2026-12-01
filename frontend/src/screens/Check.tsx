@@ -234,6 +234,8 @@ export function Check() {
       const ss = start.session;
       // Earlier messages of this session reach the AI only as a short compressed note.
       if (ss && ss.remembered > 0) push({ from: 'sys', text: `Tofu nhớ ${ss.remembered} tin trước${ss.compressed ? `, đã nén ${ss.compressed}` : ''} · còn ${ss.maxTurns - ss.turns} tin trong phiên` });
+      // Questions answered earlier in this chat are not asked again; their answers still count.
+      if (start.reused) push({ from: 'sys', text: `Không hỏi lại ${start.reused} câu bạn đã trả lời` });
       const n = start.evidence.length;
       push({ from: 'bot', mood: n ? 'think' : 'calm', text: n ? `Mình thấy ${n} dấu hiệu đáng chú ý.${start.questions.length ? ' Hỏi thêm vài câu nhé.' : ''}` : start.questions.length ? 'Chưa thấy dấu hiệu rõ. Hỏi thêm vài câu nhé.' : 'Chưa thấy dấu hiệu rõ trong tin này.' });
       if (start.questions.length) ask(start.questions[0]!, 0, start.questions.length);

@@ -41,7 +41,7 @@ Cách làm:
 4. Nếu tin nhắn có link, gọi kiem_tra_link. Nếu có số tài khoản hoặc số điện thoại nhận tiền, gọi kiem_tra_tai_khoan.
 5. Khi cần biết người dùng là ai (sinh viên, chủ shop...) để hiểu tin nhắn, gọi xem_ho_so_nguoi_dung.
 6. Với mỗi dấu hiệu có thật trong tin nhắn, gọi ghi_bang_chung với mã dấu hiệu và câu trích CHÉP NGUYÊN VĂN từ tin nhắn (có thể nối hai đoạn bằng "…"). Không diễn đạt lại. Câu trích không có trong tin nhắn sẽ bị hệ thống từ chối. Dấu hiệu B2, B5, B8 thường không thấy trong chữ: để câu hỏi dò làm rõ.
-7. Cuối cùng gọi ket_thuc_dieu_tra: chọn tối đa 3 thẻ chiêu trò giống nhất (theo id từ tim_the_chieu_tro, có thể rỗng) và tối đa 3 câu hỏi dò mà tin nhắn CHƯA trả lời, ưu tiên câu có thể đổi mức rủi ro nhiều nhất.
+7. Cuối cùng gọi ket_thuc_dieu_tra: chọn tối đa 3 thẻ chiêu trò giống nhất (theo id từ tim_the_chieu_tro, có thể rỗng) và tối đa 3 câu hỏi dò mà tin nhắn CHƯA trả lời, ưu tiên câu có thể đổi mức rủi ro nhiều nhất. Không chọn câu đã có trong mục "Đã trả lời" của bối cảnh phiên.
 
 Gọi nhiều công cụ cùng lúc khi chúng không phụ thuộc nhau. Làm nhanh: tối đa vài lượt.
 

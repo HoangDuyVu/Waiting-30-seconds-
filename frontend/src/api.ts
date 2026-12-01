@@ -46,7 +46,9 @@ export type LinkReport = { url: string; host: string; suspicious: boolean; reaso
 export type AgentStep = { tool: string; label: string; detail: string | null };
 /** How much of the chat session Tofu remembers: `compressed` older messages are merged into one line. */
 export type SessionView = { turns: number; maxTurns: number; remembered: number; compressed: number; contextChars: number };
-export type CheckStart = { checkId: string; mode: string; summary: string; evidence: SignalView[]; cards: Card[]; questions: ProbeQuestion[]; transcript: string | null; links: LinkReport[]; session: SessionView | null };
+export type CheckStart = { checkId: string; mode: string; summary: string; evidence: SignalView[]; cards: Card[]; questions: ProbeQuestion[]; transcript: string | null; links: LinkReport[]; session: SessionView | null;
+  /** Answers from earlier in this chat that count again; their questions are not asked again. */
+  reused?: number };
 export type ImageIn = { data: string; type: string };
 export type Advice = { headline: string; advice: string; verifyStep: string; mode: string };
 export type CheckResult = {
