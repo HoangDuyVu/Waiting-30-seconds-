@@ -34,14 +34,6 @@ export function Home({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   const guidesDone = guides.filter((g) => progress[g.id]?.best != null).length;
 
   const initials = me && !me.user.guest ? me.user.name.split(' ').map((w) => w[0]).slice(-2).join('').toUpperCase() : '';
-  const share = async () => {
-    const url = location.origin;
-    try {
-      if (navigator.share) await navigator.share({ title: 'Dừng 30 Giây', text: 'Trước khi chuyển tiền cho người lạ, kiểm tra với Tofu nhé', url });
-      else { await navigator.clipboard.writeText(url); notify('Đã chép link gửi người thân'); }
-    } catch { /* user cancelled */ }
-  };
-
   return (
     <>
     <section className="view">
@@ -74,13 +66,15 @@ export function Home({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
       <div className="card grid grid-cols-4 !py-3 !px-2">
         {[
           { icon: 'check', label: 'Chat Tofu', act: () => go('check') },
-          { icon: 'family', label: 'Người thân', act: share },
+          // A preview of a later feature: Tofu stepping in on the wallet's transfer screen.
+          { icon: 'transfer', label: 'Chuyển tiền', act: () => go('transfer'), demo: true },
           { icon: 'report', label: 'Báo số lừa', act: () => { setChatIntent('report'); go('check'); } },
           { icon: 'siren', label: 'Lỡ chuyển', act: () => go('golden') },
         ].map((q) => (
-          <button key={q.label} className="flex flex-col items-center gap-2 text-[13px] py-1.5 rounded-xl active:bg-bg" onClick={q.act}>
+          <button key={q.label} className="relative flex flex-col items-center gap-2 text-[13px] py-1.5 rounded-xl active:bg-bg" onClick={q.act}>
             <MoIcon name={q.icon} />
             {q.label}
+            {'demo' in q && <span className="absolute -top-1 right-1 text-[10px] font-bold leading-none px-1.5 py-[3px] rounded-md bg-warn text-[#3D2800]">Demo</span>}
           </button>
         ))}
       </div>

@@ -98,8 +98,11 @@ export function Check() {
   const openedFor = useRef(useApp.getState().chatIntent);
   /** The saved chat to reopen (back from a result), read once per mount like [openedFor]. */
   const resumeFor = useRef(useApp.getState().chatResume);
+  /** The demo transfer Tofu stepped in on, read once per mount like [openedFor]. */
+  const transferFor = useRef(useApp.getState().transferDemo);
 
-  function reset(asReport = false) {
+  function reset(intent: 'report' | 'transfer' | null = null) {
+    const asReport = intent === 'report';
     flow.current = { qi: 0, answers: {}, typed: {} };
     chatId.current = newChatId();
     setPending([]);
@@ -115,6 +118,18 @@ export function Check() {
       return;
     }
     reportMode.current = false;
+    // From the transfer demo: Tofu stepped in on a transfer and asks who wants the money.
+    const t = intent === 'transfer' ? transferFor.current : null;
+    if (t) {
+      setMsgs([
+        { id: seq++, from: 'sys', text: 'Từ màn hình chuyển tiền · bản demo' },
+        { id: seq++, from: 'bot', mood: 'alert', text: `Bạn sắp chuyển ${t.amount.toLocaleString('vi-VN')}đ cho ${t.name}.`, sub: t.reasons.join(' · ') },
+        { id: seq++, from: 'bot', mood: 'calm', text: 'Ai nhờ bạn chuyển? Dán tin nhắn hoặc gửi ảnh chụp, Tofu xem giúp.' },
+      ]);
+      setChips(SAMPLES.map((s) => s.label));
+      setMode('idle');
+      return;
+    }
     const name = me && !me.user.guest ? me.user.name.trim() : '';
     const recent = me ? loadChats(me.user.id) : [];
     setMsgs([
@@ -169,9 +184,10 @@ export function Check() {
     const saved = resumeFor.current && me ? loadChats(me.user.id).find((c) => c.id === resumeFor.current) : undefined;
     useApp.getState().setChatResume(null);
     if (saved) resume(saved);
-    else reset(openedFor.current === 'report');
+    else reset(openedFor.current);
     refreshMe(); // the AI mode may have changed since the app loaded
     useApp.getState().setChatIntent(null);
+    useApp.getState().setTransferDemo(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, chips]);

@@ -10,6 +10,7 @@ import { Home } from './screens/Home';
 import { Login } from './screens/Login';
 import { Onboarding, ProfileResult } from './screens/Onboarding';
 import { Result } from './screens/Result';
+import { Transfer } from './screens/Transfer';
 import { FOCUS, useApp } from './store';
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
     case 'drill': view = <Drill />; break;
     case 'account': view = <Account onRedoProfile={() => go('onboarding')} />; break;
     case 'admin': view = <Admin />; break;
+    case 'transfer': view = <Transfer />; break;
   }
 
   return (

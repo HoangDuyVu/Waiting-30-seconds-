@@ -55,7 +55,8 @@ body {
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* ===== Phone frame: full screen on phones, a device frame on desktop for demos ===== */
-.phone { width: 100%; height: 100vh; height: 100dvh; }
+/* --app-h is the visible height (it shrinks while the keyboard is open, see fitToKeyboard), so a chat's header stays on screen. */
+.phone { width: 100%; height: 100vh; height: var(--app-h, 100dvh); }
 /* clip, not just hidden: a hidden box can still be scrolled by focus or scrollIntoView, which would slide screens and show the tab bar. */
 .screen { position: relative; width: 100%; height: 100%; overflow: hidden; overflow: clip; background: var(--color-bg); }
 .statusbar { display: none; }

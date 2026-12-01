@@ -1,10 +1,13 @@
 import { create } from 'zustand';
 import { api, ApiError, tokenStore, type CheckResult, type Me, type Pet, type Progress } from './api';
 
-export type Screen = 'login' | 'onboarding' | 'profile' | 'home' | 'feed' | 'check' | 'result' | 'golden' | 'drill' | 'account' | 'admin';
+export type Screen = 'login' | 'onboarding' | 'profile' | 'home' | 'feed' | 'check' | 'result' | 'golden' | 'drill' | 'account' | 'admin' | 'transfer';
 
 /** Screens without the tab bar: focused flows. */
-export const FOCUS: Screen[] = ['login', 'onboarding', 'profile', 'check', 'result'];
+export const FOCUS: Screen[] = ['login', 'onboarding', 'profile', 'check', 'result', 'transfer'];
+
+/** The demo transfer Tofu stepped in on, handed to the chat. */
+export type TransferDemo = { name: string; amount: number; reasons: string[] };
 
 type State = {
   screen: Screen;
@@ -18,9 +21,11 @@ type State = {
   putProgress: (lessonId: string, p: Progress) => void;
   /** The user's Tofu: points, growth stage, today's lesson, speech-bubble reminders. */
   pet: Pet | null;
-  /** Set by the "Báo số lừa" shortcut: the chat opens ready to take a report. */
-  chatIntent: 'report' | null;
-  setChatIntent: (i: 'report' | null) => void;
+  /** Set by the "Báo số lừa" shortcut (ready to take a report) or the transfer demo (Tofu asks about the transfer). */
+  chatIntent: 'report' | 'transfer' | null;
+  setChatIntent: (i: 'report' | 'transfer' | null) => void;
+  transferDemo: TransferDemo | null;
+  setTransferDemo: (t: TransferDemo | null) => void;
   loadPet: () => Promise<void>;
   setPet: (p: Pet) => void;
   go: (s: Screen) => void;
@@ -55,6 +60,8 @@ export const useApp = create<State>((set, get) => ({
   pet: null,
   chatIntent: null,
   setChatIntent: (chatIntent) => set({ chatIntent }),
+  transferDemo: null,
+  setTransferDemo: (transferDemo) => set({ transferDemo }),
   loadPet: async () => {
     try {
       set({ pet: await api.pet() });
