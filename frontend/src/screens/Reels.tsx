@@ -140,7 +140,7 @@ export function Reels({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
         {!loaded && <div className="reels-slide grid place-items-center"><div className="reels-spin" aria-label="Đang tải" /></div>}
         {items.map((it, i) => (
           <article key={it.id} data-i={i} className={`reels-slide kind-${it.kind.toLowerCase()}`}>
-            <Media item={it} near={Math.abs(i - active) <= 1} active={i === active} start={pos.current[it.id] ?? 0} sound={sound} onTime={onTime} />
+            <Media item={it} dist={i - active} start={pos.current[it.id] ?? 0} sound={sound} onTime={onTime} />
             <div className="reels-shade" />
             <div className="reels-info">
               <div className="flex flex-wrap items-center gap-1.5 mb-2">
@@ -193,12 +193,16 @@ export function Reels({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   );
 }
 
-/** The picture area: the video playing (the slide in view plays by itself), else its poster or the article's image. */
-function Media({ item, near, active, start, sound, onTime }: {
-  item: FeedItem; near: boolean; active: boolean; start: number; sound: boolean; onTime: (id: string, t: number, duration?: number) => void;
+/** Players kept loaded around the slide in view: the one just left (to swipe back) and the next [AHEAD] (to start at once). */
+const BEHIND = 1;
+const AHEAD = 3;
+
+/** The picture area: a loaded player near the slide in view (only that one plays), else the poster. */
+function Media({ item, dist, start, sound, onTime }: {
+  item: FeedItem; dist: number; start: number; sound: boolean; onTime: (id: string, t: number, duration?: number) => void;
 }) {
-  if (item.embedUrl && active) return <Player key={item.id} item={item} start={start} sound={sound} onTime={onTime} />;
-  const img = near && item.thumbnail ? item.thumbnail : null;
+  if (item.embedUrl && dist >= -BEHIND && dist <= AHEAD) return <Player key={item.id} item={item} active={dist === 0} start={start} sound={sound} onTime={onTime} />;
+  const img = Math.abs(dist) <= AHEAD + 1 && item.thumbnail ? item.thumbnail : null;
   return (
     <div className="reels-media poster">
       {img ? <img src={img} alt="" referrerPolicy="no-referrer" loading="lazy" /> : <div className="reels-fallback"><MoIcon name={item.card?.icon ?? 'alert'} size={96} /></div>}
@@ -210,27 +214,61 @@ function Media({ item, near, active, start, sound, onTime }: {
 type Msg = { event?: string; info?: { currentTime?: number; duration?: number; playerState?: number }; type?: string; value?: unknown };
 
 /**
- * The embedded player of the slide in view. It starts by itself (muted unless the viewer turned sound on), resumes
- * where this video was left, and reports its time back. YouTube: the iframe API over postMessage (start=, listening,
- * infoDelivery); TikTok: the embed player's messages (onPlayerReady, seekTo, onCurrentTime).
+ * An embedded player. It loads paused while the slide is still ahead (so it starts at once on arrival), plays while its
+ * slide is in view (muted unless the viewer turned sound on), pauses when the slide is left, resumes where this video
+ * was left, and reports its time back. YouTube: the iframe API over postMessage (start=, listening, playVideo,
+ * infoDelivery); TikTok: the embed player's messages (onPlayerReady, play, pause, seekTo, onCurrentTime).
  */
-function Player({ item, start, sound, onTime }: { item: FeedItem; start: number; sound: boolean; onTime: (id: string, t: number, duration?: number) => void }) {
+function Player({ item, active, start, sound, onTime }: {
+  item: FeedItem; active: boolean; start: number; sound: boolean; onTime: (id: string, t: number, duration?: number) => void;
+}) {
   const ref = useRef<HTMLIFrameElement>(null);
   const yt = item.embedUrl!.includes('youtube');
   const [src] = useState(() => {
     const sep = item.embedUrl!.includes('?') ? '&' : '?';
     return yt
-      ? `${item.embedUrl}${sep}autoplay=1&mute=1&enablejsapi=1&start=${Math.floor(start)}&origin=${encodeURIComponent(location.origin)}`
+      ? `${item.embedUrl}${sep}autoplay=0&mute=1&enablejsapi=1&start=${Math.floor(start)}&origin=${encodeURIComponent(location.origin)}`
       // Our own sound button replaces TikTok's controls.
-      : `${item.embedUrl}${sep}autoplay=1&controls=0&progress_bar=0&timestamp=0&volume_control=0&fullscreen_button=0&native_context_menu=0`;
+      : `${item.embedUrl}${sep}autoplay=0&controls=0&progress_bar=0&timestamp=0&volume_control=0&fullscreen_button=0&native_context_menu=0`;
   });
+  const ready = useRef(false);
+  /** A player ahead plays muted for a moment so its first seconds are buffered, then waits paused at [start]. */
+  const warming = useRef(false);
+  const live = useRef({ active, sound });
+  live.current = { active, sound };
   const send = useCallback((m: object) => ref.current?.contentWindow?.postMessage(yt ? JSON.stringify(m) : m, '*'), [yt]);
-  const setMuted = useCallback((muted: boolean) => {
-    if (yt) send({ event: 'command', func: muted ? 'mute' : 'unMute', args: [] });
-    else send({ type: muted ? 'mute' : 'unMute', 'x-tiktok-player': true });
+  const cmd = useCallback((name: 'play' | 'pause' | 'mute' | 'unMute') => {
+    if (yt) send({ event: 'command', func: name === 'play' ? 'playVideo' : name === 'pause' ? 'pauseVideo' : name, args: [] });
+    else send({ type: name, 'x-tiktok-player': true });
   }, [send, yt]);
-  const soundRef = useRef(sound);
-  soundRef.current = sound;
+  /** Play with the chosen sound while in view; paused and muted otherwise. */
+  const apply = useCallback(() => {
+    if (!ready.current) return;
+    const { active: on, sound: loud } = live.current;
+    if (on) warming.current = false;
+    if (warming.current) return; // still buffering ahead; it pauses itself once playing
+    cmd(on && loud ? 'unMute' : 'mute');
+    cmd(on ? 'play' : 'pause');
+  }, [cmd]);
+  const seekStart = useCallback(() => {
+    if (yt) send({ event: 'command', func: 'seekTo', args: [Math.floor(start), true] });
+    else send({ type: 'seekTo', value: Math.floor(start), 'x-tiktok-player': true });
+  }, [send, start, yt]);
+  /** First moment ready: play at once if in view, else buffer ahead (muted play, then pause on the first frame). */
+  const onReady = useCallback(() => {
+    ready.current = true;
+    if (live.current.active) { apply(); return; }
+    warming.current = true;
+    cmd('mute');
+    cmd('play');
+  }, [apply, cmd]);
+  /** The player started playing: a buffering player ahead stops and waits at its start. */
+  const onPlaying = useCallback(() => {
+    if (!warming.current || live.current.active) return;
+    warming.current = false;
+    cmd('pause');
+    seekStart();
+  }, [cmd, seekStart]);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -239,26 +277,28 @@ function Player({ item, start, sound, onTime }: { item: FeedItem; start: number;
       try { d = (typeof e.data === 'string' ? JSON.parse(e.data) : e.data) as Msg; } catch { return; }
       if (!d || typeof d !== 'object') return;
       if (yt) {
-        if (d.event === 'initialDelivery' || d.event === 'onReady') setMuted(!soundRef.current);
+        if ((d.event === 'initialDelivery' || d.event === 'onReady') && !ready.current) onReady();
+        if (d.info?.playerState === 1) onPlaying();
+        // Only the playing video moves the saved time; a paused one ahead reports 0.
         const t = d.info?.currentTime;
-        if (typeof t === 'number') onTime(item.id, t, d.info?.duration);
-        if (d.info?.playerState === 0) onTime(item.id, 0);
+        if (live.current.active && typeof t === 'number') onTime(item.id, t, d.info?.duration);
+        if (live.current.active && d.info?.playerState === 0) onTime(item.id, 0);
       } else {
-        if (d.type === 'onPlayerReady') {
-          setMuted(!soundRef.current);
+        if (d.type === 'onPlayerReady' && !ready.current) {
           if (start > 1) send({ type: 'seekTo', value: Math.floor(start), 'x-tiktok-player': true });
-          send({ type: 'play', 'x-tiktok-player': true });
+          onReady();
         }
+        if (d.type === 'onStateChange' && d.value === 1) onPlaying();
         const v = d.value as { currentTime?: number; duration?: number } | undefined;
-        if (d.type === 'onCurrentTime' && typeof v?.currentTime === 'number') onTime(item.id, v.currentTime, v.duration);
-        if (d.type === 'onStateChange' && d.value === 0) onTime(item.id, 0);
+        if (live.current.active && d.type === 'onCurrentTime' && typeof v?.currentTime === 'number') onTime(item.id, v.currentTime, v.duration);
+        if (live.current.active && d.type === 'onStateChange' && d.value === 0) onTime(item.id, 0);
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [item.id, onTime, send, setMuted, start, yt]);
-  // The sound button works on the video that is playing.
-  useEffect(() => { setMuted(!sound); }, [sound, setMuted]);
+  }, [item.id, onPlaying, onReady, onTime, send, start, yt]);
+  // Arriving on the slide plays the already loaded video; leaving pauses it. The sound button acts at once too.
+  useEffect(() => { apply(); }, [active, sound, apply]);
 
   return (
     <div className={`reels-media ${item.kind === 'REEL' ? 'tall' : 'wide'}${yt ? '' : ' tiktok'}`}>
@@ -269,7 +309,7 @@ function Player({ item, start, sound, onTime }: { item: FeedItem; start: number;
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
-        // YouTube starts sending its time once told someone listens.
+        // YouTube starts sending its state and time once told someone listens.
         onLoad={() => { if (yt) send({ event: 'listening', id: item.id, channel: 'widget' }); }}
       />
     </div>
