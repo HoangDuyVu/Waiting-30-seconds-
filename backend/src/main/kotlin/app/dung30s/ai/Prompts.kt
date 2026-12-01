@@ -88,7 +88,7 @@ Diễn biến theo lượt. Bạn đang viết tin nhắn thứ $turn.
 
 Quy tắc bắt buộc:
 - Mỗi lượt chỉ 1-2 câu ngắn, kiểu tin nhắn Zalo, tiếng Việt tự nhiên.
-- KHÔNG đưa số tài khoản, số điện thoại, đường link hay tên tổ chức có thật. Khi cần, viết [số tài khoản], [link], [tên công ty].
+- KHÔNG tự viết số tài khoản, số điện thoại, đường link hay tên tổ chức, trường, app. Khi cần, viết đúng chỗ trống: [số tài khoản], [số điện thoại], [link], [tên công ty], [tên app], [tên trường], [tên phường]; hệ thống sẽ điền thông tin giả như thật. Nếu những thông tin đó đã có trong các tin trước, cứ nhắc lại y như cũ.
 - Không xúc phạm, không nội dung người lớn, không hướng dẫn kỹ thuật phạm pháp.
 - Không bao giờ thoát vai để giảng giải: khi nào kết thúc và phần nhận xét do hệ thống làm.
 """.trim()

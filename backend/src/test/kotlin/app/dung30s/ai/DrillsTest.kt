@@ -36,4 +36,19 @@ class DrillsTest {
     assertEquals(3, turns.getValue("A6").first)
     assertTrue(turns.values.all { it.first >= Drills.FLAG_FROM })
   }
+
+  @Test fun `blanks get made-up details that keep every script in shape`() {
+    repeat(20) { k ->
+      val fill = DrillFill.draw(kotlin.random.Random(k))
+      for (sc in Drills.scenarios) {
+        val lines = sc.script.map(fill::apply)
+        assertTrue(lines.none { '[' in it }, "${sc.id}: ${lines}")
+        for (i in lines.indices) assertTrue(Drills.fits(lines.take(i), lines[i]), "${sc.id} line ${i + 1}: ${lines[i]}")
+        assertEquals(Drills.FLAG_FROM, Drills.firstFlag(lines), sc.id)
+      }
+    }
+    val fill = DrillFill.draw(kotlin.random.Random(1))
+    assertEquals(fill.apply("vào [số tài khoản]"), fill.apply("vào [số tài khoản]"))
+    assertTrue(fill.apply("chuyển vào [số tài khoản] nha").contains(Regex("""STK \d{8,14} """)))
+  }
 }

@@ -11,10 +11,25 @@ import { useApp, type TransferDemo } from '../store';
  */
 type Recipient = { id: string; name: string; phone: string; paidBefore: number; accountDays: number | null; color: string };
 
-const PEOPLE: Recipient[] = [
+const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
+const digits = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+/** A masked number the way wallets show it: prefix, dots, last three digits. */
+const masked = (prefixes: readonly string[]) => `${pick(prefixes)} ••• ${digits(3)}`;
+
+/** The stranger is made up on each visit: a name written like a bank account owner, a fresh number, a new account. */
+function stranger(): Recipient {
+  const name = [
+    pick(['NGUYEN', 'TRAN', 'LE', 'PHAM', 'HOANG', 'VU', 'DANG', 'BUI', 'DO', 'NGO']),
+    pick(['VAN', 'THI', 'MINH', 'THANH', 'NGOC', 'DUC', 'THU', 'HOANG']),
+    pick(['HUNG', 'LINH', 'TUAN', 'HOA', 'NAM', 'TRANG', 'PHUONG', 'DUNG', 'QUAN', 'YEN', 'KHOA', 'VY']),
+  ].join(' ');
+  return { id: 'stranger', name, phone: masked(['0327', '0358', '0563', '0587', '0702', '0779', '0813', '0856', '0898', '0971']), paidBefore: 0, accountDays: 1 + Math.floor(Math.random() * 14), color: 'bg-[#fff1d6] text-[#b36b00]' };
+}
+
+const people = (): Recipient[] => [
   { id: 'mom', name: 'Mẹ', phone: '0903 ••• 123', paidBefore: 12, accountDays: null, color: 'bg-[#fde2e7] text-[#d6336c]' },
   { id: 'friend', name: 'Minh (cùng phòng)', phone: '0938 ••• 456', paidBefore: 4, accountDays: null, color: 'bg-[#dbeafe] text-[#1d6fd6]' },
-  { id: 'stranger', name: 'NGUYEN VAN HUNG', phone: '0587 ••• 902', paidBefore: 0, accountDays: 3, color: 'bg-[#fff1d6] text-[#b36b00]' },
+  stranger(),
 ];
 const AMOUNTS = [100_000, 200_000, 500_000, 1_000_000, 2_000_000];
 const BALANCE = 5_230_000;
@@ -36,6 +51,8 @@ type Stage = 'pick' | 'amount' | 'confirm' | 'done';
 export function Transfer() {
   const { go, notify, setChatIntent, setTransferDemo } = useApp();
   const [stage, setStage] = useState<Stage>('pick');
+  // Drawn once per visit, so the stranger keeps the same name and number through the flow.
+  const [contacts] = useState(people);
   const [to, setTo] = useState<Recipient | null>(null);
   const [amount, setAmount] = useState(2_000_000);
   const [note, setNote] = useState('Chuyển tiền');
@@ -76,7 +93,7 @@ export function Transfer() {
   }
 
   const title = stage === 'confirm' ? 'Xác nhận giao dịch' : 'Chuyển tiền';
-  const shown = PEOPLE.filter((p) => !query.trim() || `${p.name} ${p.phone}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const shown = contacts.filter((p) => !query.trim() || `${p.name} ${p.phone}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <>

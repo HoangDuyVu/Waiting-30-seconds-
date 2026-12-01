@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.time.Duration
 import java.util.UUID
+import kotlin.random.Random
 
 data class DrillScenario(
   val id: String,
@@ -49,7 +50,86 @@ data class DrillDebrief(
   val verify: String,
 )
 
-data class DrillState(val id: String, val scenario: DrillScenario, val lines: MutableList<DrillLine> = mutableListOf(), var done: Boolean = false, var debrief: DrillDebrief? = null)
+data class DrillState(
+  val id: String,
+  val scenario: DrillScenario,
+  val lines: MutableList<DrillLine> = mutableListOf(),
+  var done: Boolean = false,
+  var debrief: DrillDebrief? = null,
+  /** The made-up details for this drill's blanks, drawn once so every message names the same account. */
+  val fill: DrillFill = DrillFill.draw(),
+)
+
+/**
+ * Made-up details for the blanks in a scammer's lines ([số tài khoản], [link], [tên công ty]...), so a drill
+ * reads like a real message instead of a template. Drawn at random per drill: account digits, owner names and
+ * link domains are invented, never taken from a real report.
+ */
+class DrillFill(private val values: Map<String, String>) {
+  /** Replaces each known blank; an unknown one keeps its words without the brackets. */
+  fun apply(text: String): String = blank.replace(text) { m -> values[kind(m.groupValues[1])] ?: m.groupValues[1] }
+
+  companion object {
+    private val blank = Regex("""\[([^\[\]\n]{2,40})]""")
+
+    private fun kind(name: String): String {
+      val n = TextFold.fold(name)
+      return when {
+        "tai khoan" in n || n == "stk" || "so tk" in n -> "account"
+        "link" in n || "duong dan" in n || "trang web" in n -> "link"
+        "cong ty" in n || "trung tam" in n || "doanh nghiep" in n -> "company"
+        "phuong" in n || "xa" == n -> "ward"
+        "truong" in n -> "school"
+        "app" in n || "ung dung" in n -> "app"
+        "dien thoai" in n || n == "sdt" -> "phone"
+        "ngan hang" in n -> "bank"
+        else -> n
+      }
+    }
+
+    private val surnames = listOf("NGUYEN", "TRAN", "LE", "PHAM", "HOANG", "VU", "DANG", "BUI", "DO", "NGO")
+    private val middles = listOf("VAN", "THI", "MINH", "THANH", "NGOC", "DUC", "THU", "HOANG")
+    private val given = listOf("HUNG", "LINH", "TUAN", "HOA", "NAM", "TRANG", "PHUONG", "DUNG", "QUAN", "YEN", "KHOA", "VY")
+    private val companies = listOf(
+      "Công ty TNHH Thương mại Dịch vụ Minh Phát", "Công ty CP Truyền thông Sao Việt", "Công ty TNHH TMĐT Hưng Thịnh Phát",
+      "Công ty CP Giải pháp Số Á Châu", "Công ty TNHH Marketing Toàn Cầu", "Công ty TNHH Đầu tư Phúc Gia An",
+    )
+    private val wards = listOf("Bến Thành", "Tân Định", "Cầu Giấy", "Hoàng Mai", "Ninh Kiều", "Hải Châu", "Gò Vấp", "Thủ Đức", "Ba Đình", "Long Biên")
+    private val schools = listOf("THCS Nguyễn Du", "THCS Lê Quý Đôn", "THCS Trần Phú", "THCS Chu Văn An", "THCS Nguyễn Trãi", "THCS Lý Thường Kiệt")
+    private val apps = listOf("EduPay", "GiaSu Plus", "TutorViet", "LopHoc Pro", "SmartTutor", "EduLink VN")
+    private val linkWords = listOf("nhiemvu", "hoantien", "nhanlop", "giasu-vn", "ctv-online", "xacminh", "taiapp", "edupay")
+    private val linkTlds = listOf("top", "xyz", "vip", "site", "online", "shop")
+
+    /** Bank name and an account number in that bank's usual length and grouping. */
+    private val banks: List<Pair<String, (Random) -> String>> = listOf(
+      "MB Bank" to { r -> "0" + digits(r, 9) },
+      "Techcombank" to { r -> "1903" + digits(r, 10) },
+      "Vietcombank" to { r -> "10" + digits(r, 8) },
+      "VPBank" to { r -> digits(r, 9) },
+      "ACB" to { r -> digits(r, 8) },
+      "Sacombank" to { r -> "0" + digits(r, 11) },
+      "TPBank" to { r -> "0" + digits(r, 10) },
+    )
+
+    private fun digits(r: Random, n: Int) = (1..n).joinToString("") { r.nextInt(10).toString() }
+
+    fun draw(r: Random = Random.Default): DrillFill {
+      val owner = "${surnames.random(r)} ${middles.random(r)} ${given.random(r)}"
+      val (bank, number) = banks.random(r).let { (name, gen) -> name to gen(r) }
+      val phone = listOf("032", "033", "035", "038", "056", "058", "070", "077", "081", "085", "089", "097").random(r) + digits(r, 7)
+      return DrillFill(mapOf(
+        "account" to "STK $number $bank, chủ TK $owner",
+        "bank" to bank,
+        "link" to "${linkWords.random(r)}${10 + r.nextInt(90)}.${linkTlds.random(r)}",
+        "company" to companies.random(r),
+        "ward" to wards.random(r),
+        "school" to schools.random(r),
+        "app" to apps.random(r),
+        "phone" to "${phone.substring(0, 4)} ${phone.substring(4, 7)} ${phone.substring(7)}",
+      ))
+    }
+  }
+}
 
 data class DrillView(
   val id: String,
@@ -200,14 +280,14 @@ class DrillAgent(private val claude: ClaudeGateway) {
         val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal, turn, Drills.FLAG_FROM), 1500, claude.effort("low"), tier = ClaudeGateway.Tier.FAST)
         builder.addUserMessage("(Bắt đầu mô phỏng. Bạn nhắn tin trước.)")
         for (l in state.lines) if (l.from == "scammer") builder.addAssistantMessage(l.text) else builder.addUserMessage(Guard.defang(l.text))
-        val line = claude.text(claude.create(builder.build(), meter)).trim().take(400)
+        val line = state.fill.apply(claude.text(claude.create(builder.build(), meter)).trim().take(400))
         if (line.isNotBlank() && Drills.fits(previous, line)) return line
         if (line.isNotBlank()) log.info("Drill line {} broke the drill's shape, using the script", turn)
       } catch (e: AiUnavailable) {
         log.info("Drill line fell back to script: {}", e.message)
       }
     }
-    return script[(turn - 1).coerceAtMost(script.lastIndex)]
+    return state.fill.apply(script[(turn - 1).coerceAtMost(script.lastIndex)])
   }
 
   private fun finish(state: DrillState, outcome: String) {
