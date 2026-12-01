@@ -6,9 +6,18 @@ import app.dung30s.common.Redact
 import app.dung30s.common.TtlStore
 import app.dung30s.config.AppProperties
 import app.dung30s.security.Guard
+import app.dung30s.common.Json
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 class SessionFull(message: String) : ApiException(HttpStatus.TOO_MANY_REQUESTS, message, "session_full")
@@ -76,20 +85,109 @@ class ChatMemory(val userId: UUID) {
   }
 
   fun view(maxTurns: Int, maxChars: Int) = SessionView(turns, maxTurns, recent.size + olderCount, olderCount, render(maxChars)?.length ?: 0)
+
+  fun snapshot() = ChatMemoryData(turns, recent.toList(), olderCount, olderMaxLevel, olderMaxLabel, olderScams.toList())
+
+  companion object {
+    fun of(userId: UUID, d: ChatMemoryData) = ChatMemory(userId).apply {
+      turns = d.turns; recent.addAll(d.recent); olderCount = d.olderCount
+      olderMaxLevel = d.olderMaxLevel; olderMaxLabel = d.olderMaxLabel; olderScams.addAll(d.olderScams)
+    }
+  }
+}
+
+/** The saved form of a [ChatMemory]: notes only (snippets already masked), never the messages. */
+data class ChatMemoryData(
+  val turns: Int = 0,
+  val recent: List<TurnNote> = emptyList(),
+  val olderCount: Int = 0,
+  val olderMaxLevel: Int = 0,
+  val olderMaxLabel: String = "",
+  val olderScams: List<String> = emptyList(),
+)
+
+@Entity
+@Table(name = "chat_memories")
+class ChatMemoryRow(
+  @Id val id: String,
+  @Column(name = "user_id") val userId: UUID,
+  @Column(name = "memory_json") var memoryJson: String,
+  @Column(name = "updated_at") var updatedAt: Instant = Instant.now(),
+)
+
+interface ChatMemoryRepository : JpaRepository<ChatMemoryRow, String> {
+  fun findByUserIdOrderByUpdatedAtDesc(userId: UUID): List<ChatMemoryRow>
+
+  @Transactional
+  fun deleteByUserId(userId: UUID)
+}
+
+/** Where the notes of a user's recent sessions are kept, so a chat can be continued later. */
+interface ChatNotesStore {
+  fun load(key: String): ChatMemoryData?
+
+  /** Saves one session's notes and keeps only the user's [keep] most recently used sessions. */
+  fun save(key: String, userId: UUID, data: ChatMemoryData, keep: Int)
+
+  fun forget(userId: UUID)
+}
+
+@Component
+class DbChatNotes(private val repo: ChatMemoryRepository) : ChatNotesStore {
+  override fun load(key: String) = repo.findById(key).orElse(null)?.let { runCatching { Json.read<ChatMemoryData>(it.memoryJson) }.getOrNull() }
+
+  override fun save(key: String, userId: UUID, data: ChatMemoryData, keep: Int) {
+    val row = repo.findById(key).orElse(null) ?: ChatMemoryRow(key, userId, "")
+    row.memoryJson = Json.write(data).take(8000)
+    row.updatedAt = Instant.now()
+    repo.save(row)
+    repo.findByUserIdOrderByUpdatedAtDesc(userId).drop(keep).forEach { repo.delete(it) }
+  }
+
+  override fun forget(userId: UUID) = repo.deleteByUserId(userId)
+}
+
+/** The same in memory, for tests. */
+class InMemoryChatNotes : ChatNotesStore {
+  private val rows = java.util.concurrent.ConcurrentHashMap<String, Triple<UUID, ChatMemoryData, Long>>()
+  private var clock = 0L
+
+  override fun load(key: String) = rows[key]?.second
+
+  @Synchronized
+  override fun save(key: String, userId: UUID, data: ChatMemoryData, keep: Int) {
+    rows[key] = Triple(userId, data, ++clock)
+    rows.entries.filter { it.value.first == userId }.sortedByDescending { it.value.third }.drop(keep).forEach { rows.remove(it.key) }
+  }
+
+  override fun forget(userId: UUID) { rows.entries.removeIf { it.value.first == userId } }
+
+  fun keys(): Set<String> = rows.keys
 }
 
 /** Chat sessions and the per-message limits (characters, screenshots, image size, messages per session). */
 @Service
-class ChatSessions(private val props: AppProperties) {
+class ChatSessions(private val props: AppProperties, private val saved: ChatNotesStore) {
   private val store = TtlStore<ChatMemory>(Duration.ofMinutes(props.chat.sessionMinutes))
   private val c get() = props.chat
 
   private fun key(userId: UUID, sessionId: String?) = "$userId:${sessionId?.take(64)?.ifBlank { null } ?: "default"}"
 
+  /** From memory, else from the saved notes (a chat continued later or after a restart), else a new session. */
   private fun memory(userId: UUID, sessionId: String?): ChatMemory {
     val k = key(userId, sessionId)
-    return store.get(k) ?: ChatMemory(userId).also { store.put(k, it) }
+    store.get(k)?.let { return it }
+    val loaded = if (sessionId.isNullOrBlank()) null else saved.load(k)?.let { ChatMemory.of(userId, it) }
+    return (loaded ?: ChatMemory(userId)).also { store.put(k, it) }
   }
+
+  /** Saves the notes of this session and keeps only the user's [KEEP_SESSIONS] most recent ones. */
+  private fun persist(userId: UUID, sessionId: String?, m: ChatMemory) {
+    if (sessionId.isNullOrBlank()) return
+    saved.save(key(userId, sessionId), userId, m.snapshot(), KEEP_SESSIONS)
+  }
+
+  fun forget(userId: UUID) = saved.forget(userId)
 
   /** Text and screenshot limits of one message. */
   fun checkMessage(text: String, images: List<ImageIn> = emptyList()) {
@@ -106,6 +204,7 @@ class ChatSessions(private val props: AppProperties) {
     if (m.turns >= c.maxTurns) throw SessionFull("Phiên này đã đủ ${c.maxTurns} tin. Mở phiên mới để Tofu xem tiếp nhé")
     m.turns++
     store.put(key(userId, sessionId), m) // refresh the expiry
+    persist(userId, sessionId, m)
     return m
   }
 
@@ -115,11 +214,14 @@ class ChatSessions(private val props: AppProperties) {
   fun remember(userId: UUID, sessionId: String?, note: TurnNote) {
     val m = memory(userId, sessionId)
     m.add(note.copy(snippet = snippet(note.snippet)), c.contextTurns)
+    persist(userId, sessionId, m)
   }
 
   fun view(userId: UUID, sessionId: String?): SessionView = memory(userId, sessionId).view(c.maxTurns, c.contextChars)
 
   companion object {
+    /** Chats a user can come back to (the app keeps the same number on the device). */
+    const val KEEP_SESSIONS = 2
     val IMAGE_TYPES = setOf("image/jpeg", "image/png", "image/webp", "image/gif")
 
     /** First 80 characters, numbers masked and tag-like text defanged: enough to say "the message about X". */

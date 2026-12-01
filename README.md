@@ -92,7 +92,7 @@ AI đọc lời kể, soạn sẵn câu nói với ngân hàng và đơn trình 
 
 ### 9. Luyện phản xạ: diễn tập
 
-AI đóng vai kẻ lừa theo kịch bản đã được cảnh báo; từ chối hoặc đòi kiểm chứng thì thắng.
+AI đóng vai kẻ lừa theo kịch bản đã được cảnh báo. Hai tin đầu giống tin thật, dấu hiệu lừa xuất hiện từ tin thứ 3, nên bài luyện **dừng đúng lúc**: từ chối khi chưa có dấu hiệu là "dừng hơi sớm" (ngoài đời có thể bỏ lỡ tin quan trọng), dừng ngay khi dấu hiệu đầu tiên xuất hiện được nhiều KN nhất (30 → 20 → 10). Code chấm điểm bằng bộ dò dấu hiệu, không phải AI; câu AI viết sai nhịp (lộ chiêu quá sớm hoặc không lộ đúng lúc) được thay bằng kịch bản viết sẵn.
 
 <table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/16-dien-tap.png" width="250" alt="Diễn tập với kẻ lừa giả lập"/><br/><sub>Diễn tập với kẻ lừa giả lập</sub></td></tr></table>
 

@@ -13,6 +13,7 @@ import app.dung30s.ai.InvestigationAgent
 import app.dung30s.ai.Investigation
 import app.dung30s.common.BadInput
 import app.dung30s.common.NotFound
+import app.dung30s.common.Redact
 import app.dung30s.common.TtlStore
 import app.dung30s.history.CheckRecord
 import app.dung30s.history.CheckRecordRepository
@@ -185,14 +186,6 @@ class CheckService(
       s.meter.add(adviceMeter.inputTokens.get(), adviceMeter.outputTokens.get(), adviceMeter.cachedTokens.get())
     }
 
-    records.save(
-      CheckRecord(
-        userId = userId, kind = "check", level = risk.level, score = risk.points,
-        signalCodes = risk.codes.joinToString(","), cardId = bestCard?.id,
-        title = bestCard?.group ?: if (risk.level == 1) "Tin nhắn chưa rõ dấu hiệu" else "Tin nhắn đáng ngờ",
-        inputTokens = s.meter.inputTokens.get(), outputTokens = s.meter.outputTokens.get(),
-      ),
-    )
     // The card behind the verdict: the best match when the message looks risky (its sources are the evidence shown).
     val card = bestCard
     val seen = card?.let { caseStats.recentByCard()[it.id] } ?: 0
@@ -208,6 +201,15 @@ class CheckService(
       seen = seen,
       tests = Verdicts.tests(card, risk.codes),
       testNote = Verdicts.testNote(risk),
+    )
+    records.save(
+      CheckRecord(
+        userId = userId, kind = "check", level = risk.level, score = risk.points,
+        signalCodes = risk.codes.joinToString(","), cardId = bestCard?.id,
+        title = bestCard?.group ?: if (risk.level == 1) "Tin nhắn chưa rõ dấu hiệu" else "Tin nhắn đáng ngờ",
+        inputTokens = s.meter.inputTokens.get(), outputTokens = s.meter.outputTokens.get(),
+        resultJson = app.dung30s.common.Json.write(storable(result)),
+      ),
     )
     s.result = result
     s.evidence = evidence
@@ -249,6 +251,13 @@ class CheckService(
     chats.remember(userId, s.chatId, TurnNote("reaction", risk.label, s.card?.title, r.evidence.mapNotNull { Signals.get(it.code)?.name }, reply, risk.level))
     return ReactionResult(checkId, before, risk.level, risk.label, r.kind, verdict, r.evidence.map { it.view() }, r.mode)
   }
+
+  /** What the history keeps of a result: quotes with long numbers masked, links as their domain, never the message. */
+  fun storable(r: CheckResult): CheckResult = r.copy(
+    signals = r.signals.map { it.copy(quote = Redact.keepMoney(it.quote)) },
+    links = r.links.map { it.copy(url = it.host) },
+    reports = r.reports.map { it.copy(value = Redact.text(it.value)) },
+  )
 
   fun result(userId: UUID, checkId: String): CheckResult =
     sessions.get(checkId)?.takeIf { it.userId == userId }?.result ?: throw NotFound("Không tìm thấy kết quả")

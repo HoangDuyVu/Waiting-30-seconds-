@@ -179,7 +179,7 @@ await click('Diễn tập', '.tabbar button');
 await wait(900);
 await click('Chơi');
 await wait(2000);
-await click('Sao gấp vậy?', '.qr');
+await click('Cụ thể là sao ạ?', '.qr');
 await wait(2000);
 await shot('16-dien-tap');
 

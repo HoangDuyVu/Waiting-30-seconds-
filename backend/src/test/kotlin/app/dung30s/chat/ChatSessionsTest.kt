@@ -11,7 +11,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ChatSessionsTest {
-  private val chats = ChatSessions(AppProperties())
+  private val notes = InMemoryChatNotes()
+  private val chats = ChatSessions(AppProperties(), notes)
   private val user = UUID.randomUUID()
 
   private fun note(i: Int, level: Int = 3) =
@@ -53,5 +54,26 @@ class ChatSessionsTest {
   @Test fun `sessions of different users are separate`() {
     chats.remember(user, "same", note(1))
     assertNull(chats.context(UUID.randomUUID(), "same"))
+  }
+
+  @Test fun `a chat can be continued after a restart, and only the two latest are kept`() {
+    chats.countTurn(user, "old")
+    chats.remember(user, "old", note(1))
+    chats.countTurn(user, "mid")
+    chats.remember(user, "mid", note(2))
+    chats.countTurn(user, "new")
+    chats.remember(user, "new", note(3))
+
+    val restarted = ChatSessions(AppProperties(), notes)
+    val ctx = restarted.context(user, "new")!!
+    assertTrue("Chiêu số 3" in ctx)
+    assertFalse("0123456789" in ctx, "numbers stay masked in saved notes")
+    assertEquals(1, restarted.view(user, "new").turns)
+    assertTrue("Chiêu số 2" in restarted.context(user, "mid")!!)
+    assertNull(restarted.context(user, "old"), "the oldest session was dropped")
+    assertEquals(2, notes.keys().size)
+
+    restarted.forget(user)
+    assertTrue(notes.keys().isEmpty())
   }
 }

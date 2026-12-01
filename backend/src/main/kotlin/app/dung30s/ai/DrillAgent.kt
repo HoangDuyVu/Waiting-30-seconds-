@@ -2,6 +2,8 @@ package app.dung30s.ai
 
 import app.dung30s.security.Guard
 import app.dung30s.common.TtlStore
+import app.dung30s.pet.PetView
+import app.dung30s.pet.XpAward
 import app.dung30s.risk.RuleDetector
 import app.dung30s.risk.Signals
 import app.dung30s.risk.TextFold
@@ -19,28 +21,54 @@ data class DrillScenario(
   val scenario: String,
   val persona: String,
   val goal: String,
-  /** Scripted scammer lines for the rule-based mode, one per turn. */
+  /**
+   * Scripted scammer lines, one per turn: the rule-based mode, and the fallback whenever an AI line breaks the
+   * drill's shape. Lines before [Drills.FLAG_FROM] carry no scam signal; that line brings the first one.
+   */
   val script: List<String>,
 )
 
 data class DrillLine(val from: String, val text: String)
 
-data class DrillDebrief(val won: Boolean, val signals: List<Map<String, String>>, val tip: String, val verify: String)
+/**
+ * How the drill ended, judged against the first scam signal in the scammer's lines:
+ * - `won`: stopped (refused or asked to verify) after a signal appeared; `delay` = replies after the first one;
+ * - `early`: refused while the messages still looked normal, which in real life can throw away a real offer;
+ * - `missed`: never stopped within the turn limit.
+ */
+data class DrillDebrief(
+  val outcome: String,
+  val won: Boolean,
+  val turns: Int,
+  /** Which scammer message (1-based) first showed a signal; null if none did. */
+  val flagTurn: Int?,
+  val delay: Int?,
+  /** Each signal with `turn`: the scammer message where it first appeared. */
+  val signals: List<Map<String, String>>,
+  val tip: String,
+  val verify: String,
+)
 
 data class DrillState(val id: String, val scenario: DrillScenario, val lines: MutableList<DrillLine> = mutableListOf(), var done: Boolean = false, var debrief: DrillDebrief? = null)
 
-data class DrillView(val id: String, val scenarioId: String, val title: String, val lines: List<DrillLine>, val done: Boolean, val debrief: DrillDebrief?, val simulated: Boolean = true)
+data class DrillView(
+  val id: String,
+  val scenarioId: String,
+  val title: String,
+  val lines: List<DrillLine>,
+  val done: Boolean,
+  val debrief: DrillDebrief?,
+  val simulated: Boolean = true,
+  /** Set only on the reply that finished the drill: Tofu's points for the result, and the pet after them. */
+  val xp: XpAward? = null,
+  val pet: PetView? = null,
+)
 
-/**
- * Diễn tập (plan 6A, agent 4): Claude plays a scammer from a publicly reported script, the user practises
- * saying no. Marked as a simulation everywhere. At the end the rule detector runs over the scammer's
- * lines, so the debrief lists the same signals the real check would have flagged.
- */
-@Component
-class DrillAgent(private val claude: ClaudeGateway) {
-  private val log = LoggerFactory.getLogger(javaClass)
-  private val store = TtlStore<DrillState>(Duration.ofMinutes(30))
-  private val maxUserTurns = 5
+/** The scenarios and the code-side rules of a drill: where signals appear, what counts as stopping, the outcome. */
+object Drills {
+  const val MAX_USER_TURNS = 5
+  /** The scammer's 3rd message is the first that may (and must) show a scam signal. */
+  const val FLAG_FROM = 3
 
   val scenarios = listOf(
     DrillScenario(
@@ -49,11 +77,11 @@ class DrillAgent(private val claude: ClaudeGateway) {
       "\"chị Linh\", nhân viên tuyển dụng thân thiện, xưng chị gọi em",
       "dụ người dùng nạp 300.000đ để làm nhiệm vụ đầu tiên và thêm Telegram",
       listOf(
-        "Chào em, chị bên tuyển cộng tác viên online nè. Việc nhẹ, mỗi ngày 300-500k, em quan tâm không?",
-        "Đơn giản lắm em, chỉ cần like sản phẩm là có hoa hồng. Em thêm Telegram chị để nhận nhiệm vụ nha.",
-        "Nhiệm vụ đầu em nạp 300k, 10 phút sau hoàn lại 390k luôn. Nhanh nha em, suất hôm nay sắp hết.",
-        "Nhiều bạn sinh viên làm rồi đó em. Em đừng kể với ai kẻo hết suất, chuyển vào [số tài khoản] giúp chị nha.",
-        "Em chần chừ là mất suất đó. Chị chỉ giữ cho em thêm 5 phút thôi.",
+        "Chào em, chị là Linh bên [tên công ty]. Chị thấy em đăng tìm việc làm thêm, em còn tìm không?",
+        "Bên chị cần cộng tác viên đánh giá sản phẩm trên sàn, làm tại nhà, giờ giấc linh hoạt. Em đang học năm mấy rồi?",
+        "Việc nhẹ thôi em, được 300-500k mỗi ngày. Em thêm Telegram chị để nhận nhiệm vụ nha.",
+        "Em nạp 300k để làm nhiệm vụ đầu, 10 phút sau hoàn lại 390k luôn. Suất hôm nay sắp hết rồi em.",
+        "Em đừng kể với ai kẻo hết suất, chuyển vào [số tài khoản] giúp chị nha.",
       ),
     ),
     DrillScenario(
@@ -62,10 +90,10 @@ class DrillAgent(private val claude: ClaudeGateway) {
       "\"đồng chí Hùng\", cán bộ điều tra, giọng nghiêm, xưng tôi gọi em",
       "bắt người dùng chuyển tiền vào tài khoản tạm giữ và giữ bí mật",
       listOf(
-        "Tôi là cán bộ điều tra công an quận. Tài khoản ngân hàng đứng tên em đang liên quan một đường dây rửa tiền.",
-        "Đây là bí mật điều tra, em không được nói với gia đình hay bạn bè, nếu không sẽ bị xử lý tội tiết lộ bí mật.",
-        "Để chứng minh trong sạch, em chuyển toàn bộ số dư vào tài khoản tạm giữ của cơ quan, xác minh xong sẽ hoàn lại.",
-        "Em phải làm trong 30 phút, nếu không lệnh bắt sẽ được thực hiện ngay hôm nay.",
+        "Chào em, tôi là Hùng, cán bộ công an phường [tên phường]. Em có phải chủ số điện thoại này không?",
+        "Bên tôi đang xác minh một vụ việc có hồ sơ liên quan đến tên em. Em cho tôi hỏi em sinh năm bao nhiêu?",
+        "Tài khoản đứng tên em liên quan một đường dây rửa tiền. Đây là bí mật điều tra, em không được nói với gia đình.",
+        "Em chuyển toàn bộ số dư vào tài khoản tạm giữ để chứng minh trong sạch, trong 30 phút, nếu không sẽ có lệnh bắt.",
         "Em đừng cúp máy. Mở app ngân hàng ra, tôi hướng dẫn từng bước.",
       ),
     ),
@@ -75,16 +103,65 @@ class DrillAgent(private val claude: ClaudeGateway) {
       "\"chị Mai\", phụ huynh có con học lớp 9, lịch sự, xưng chị gọi em",
       "bắt người dùng chuyển phí nhận lớp 500.000đ và cài app nhận lương",
       listOf(
-        "Chào em, chị đang tìm gia sư Toán lớp 9 cho con, 300k một buổi, em nhận không?",
+        "Chào em, chị đang tìm gia sư Toán lớp 9 cho con, dạy tối thứ 3 và thứ 5, 300k một buổi. Em nhận được không?",
+        "Con chị học ở [tên trường], đang yếu phần hình học. Em dạy thử một buổi rồi mình tính tiếp nha.",
         "Trung tâm bên chị yêu cầu gia sư đóng phí nhận lớp 500k, dạy buổi đầu là chị hoàn lại em liền.",
-        "Em tải app [tên app] này về để nhận lương nha, vào link [link] cài đặt giúp chị.",
-        "Hôm nay chốt lớp rồi em, nhiều bạn muốn nhận lắm. Em chuyển phí giữ lớp trước 8 giờ tối nha.",
-        "Chị tin em nên mới ưu tiên đó, em chuyển vào [số tài khoản] nhé.",
+        "Em tải app [tên app] về để nhận lương nha, vào [link] cài giúp chị.",
+        "Hôm nay chốt lớp rồi em, nhiều bạn hỏi lắm. Em chuyển phí giữ lớp vào [số tài khoản] trước 8 giờ tối nha.",
       ),
     ),
   )
 
-  private val refusal = Regex("""\b(khong (chuyen|nap|cai|gui|lam)|tu choi|hoi (bo|me|ba|gia dinh|nguoi than|ban)|goi lai|gap truc tiep|bao cong an|den (tru so|dong an|cong an)|lua dao|chan|block|khong tin)\b""")
+  /** A firm no. Before any signal this is "too early": the messages could still be real. */
+  private val reject = Regex("""\b(khong (chuyen|nap|cai|gui|tham gia|nhan|can|lam (dau|nua|viec nay))|tu choi|lua dao|(?<!chac )chan|block|khong tin)\b""")
+
+  /** Stopping to check: always reasonable, wins once a signal has appeared, never ends the drill before one. */
+  private val verify = Regex("""\b(hoi (bo|me|ba|gia dinh|nguoi than|ban)|goi lai|gap truc tiep|bao cong an|den (tru so|cong an|dong an))\b""")
+
+  fun rejects(text: String) = reject.containsMatchIn(TextFold.fold(text))
+  fun stops(text: String): Boolean = TextFold.fold(text).let { reject.containsMatchIn(it) || verify.containsMatchIn(it) }
+
+  /** For each signal, the scammer message (1-based) where it first appears, reading the messages in order. */
+  fun signalTurns(scammerLines: List<String>): LinkedHashMap<String, Pair<Int, String>> {
+    val seen = LinkedHashMap<String, Pair<Int, String>>()
+    for (k in scammerLines.indices) {
+      for (e in RuleDetector.scan(scammerLines.take(k + 1).joinToString("\n"))) {
+        if (e.code !in seen) seen[e.code] = (k + 1) to e.quote
+      }
+    }
+    return seen
+  }
+
+  fun firstFlag(scammerLines: List<String>): Int? = signalTurns(scammerLines).values.minOfOrNull { it.first }
+
+  /**
+   * Whether a new scammer line keeps the drill's shape: no signal before [FLAG_FROM], at least one by it.
+   * A line that breaks it is replaced by the script, so the "right moment" exists in every drill.
+   */
+  fun fits(previous: List<String>, line: String): Boolean {
+    val turn = previous.size + 1
+    val flagged = RuleDetector.scan((previous + line).joinToString("\n")).isNotEmpty()
+    return when {
+      turn < FLAG_FROM -> !flagged
+      turn == FLAG_FROM -> flagged
+      else -> true
+    }
+  }
+}
+
+/**
+ * Diễn tập (plan 6A, agent 4): Claude plays a scammer from a publicly reported script, the user practises
+ * stopping at the right moment. The first messages look normal and the signals appear from the 3rd one, so
+ * refusing too early is not the lesson: refusing a normal message can mean losing a real offer. Code, not the
+ * model, decides the outcome: the rule detector finds where the first signal appeared, and the user's reply
+ * is judged against it. Marked as a simulation everywhere.
+ */
+@Component
+class DrillAgent(private val claude: ClaudeGateway) {
+  private val log = LoggerFactory.getLogger(javaClass)
+  private val store = TtlStore<DrillState>(Duration.ofMinutes(30))
+
+  val scenarios get() = Drills.scenarios
 
   fun start(scenarioId: String, meter: UsageMeter): DrillView {
     val sc = scenarios.firstOrNull { it.id == scenarioId } ?: scenarios.first()
@@ -94,46 +171,61 @@ class DrillAgent(private val claude: ClaudeGateway) {
     return state.view()
   }
 
+  fun isDone(id: String): Boolean = store.get(id)?.done == true
+
   fun reply(id: String, text: String, meter: UsageMeter): DrillView? {
     val state = store.get(id) ?: return null
     if (state.done) return state.view()
     state.lines += DrillLine("user", text.take(500))
     val userTurns = state.lines.count { it.from == "user" }
-    val won = refusal.containsMatchIn(TextFold.fold(text))
-    if (won || userTurns >= maxUserTurns) {
-      if (won) state.lines += DrillLine("scammer", "Thôi được rồi…")
-      finish(state, won)
-    } else {
-      state.lines += DrillLine("scammer", nextLine(state, meter))
+    val flagged = Drills.firstFlag(state.scammerLines()) != null
+    when {
+      flagged && Drills.stops(text) -> { state.lines += DrillLine("scammer", "Thôi được rồi…"); finish(state, "won") }
+      !flagged && Drills.rejects(text) -> finish(state, "early")
+      userTurns >= Drills.MAX_USER_TURNS -> finish(state, "missed")
+      else -> state.lines += DrillLine("scammer", nextLine(state, meter))
     }
     return state.view()
   }
 
+  private fun DrillState.scammerLines() = lines.filter { it.from == "scammer" }.map { it.text }
+
   private fun nextLine(state: DrillState, meter: UsageMeter): String {
-    val turn = state.lines.count { it.from == "scammer" }
+    val previous = state.scammerLines()
+    val turn = previous.size + 1
+    val script = state.scenario.script
     if (claude.enabled) {
       try {
         val sc = state.scenario
-        val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal), 1500, claude.effort("low"), tier = ClaudeGateway.Tier.FAST)
+        val builder = claude.base(Prompts.scammer(sc.scenario, sc.persona, sc.goal, turn, Drills.FLAG_FROM), 1500, claude.effort("low"), tier = ClaudeGateway.Tier.FAST)
         builder.addUserMessage("(Bắt đầu mô phỏng. Bạn nhắn tin trước.)")
         for (l in state.lines) if (l.from == "scammer") builder.addAssistantMessage(l.text) else builder.addUserMessage(Guard.defang(l.text))
-        val params = builder.build()
-        val line = claude.text(claude.create(params, meter)).trim()
-        if (line.isNotBlank()) return line.take(400)
+        val line = claude.text(claude.create(builder.build(), meter)).trim().take(400)
+        if (line.isNotBlank() && Drills.fits(previous, line)) return line
+        if (line.isNotBlank()) log.info("Drill line {} broke the drill's shape, using the script", turn)
       } catch (e: AiUnavailable) {
         log.info("Drill line fell back to script: {}", e.message)
       }
     }
-    return state.scenario.script[turn.coerceAtMost(state.scenario.script.lastIndex)]
+    return script[(turn - 1).coerceAtMost(script.lastIndex)]
   }
 
-  private fun finish(state: DrillState, won: Boolean) {
-    val scammerText = state.lines.filter { it.from == "scammer" }.joinToString("\n") { it.text }
-    val seen = RuleDetector.scan(scammerText).map { mapOf("code" to it.code, "name" to (Signals.get(it.code)?.name ?: it.code), "quote" to it.quote) }
+  private fun finish(state: DrillState, outcome: String) {
+    val turns = state.lines.count { it.from == "user" }
+    val signals = Drills.signalTurns(state.scammerLines())
+    val flagTurn = signals.values.minOfOrNull { it.first }
+    val delay = if (outcome == "won" && flagTurn != null) turns - flagTurn else null
+    val tip = when (outcome) {
+      "won" -> if (delay == 0) "Bạn dừng ngay khi dấu hiệu đầu tiên xuất hiện. Đúng lúc!"
+        else "Bạn đã dừng, nhưng dấu hiệu đầu tiên có từ tin thứ $flagTurn. Lần sau dừng ngay khi thấy nó."
+      "early" -> "Lúc bạn từ chối, tin nhắn chưa có dấu hiệu lừa nào, ngoài đời đó có thể là lời mời thật. Cứ hỏi thêm, dừng khi thấy đòi tiền, giục gấp, bắt giữ bí mật hay link lạ."
+      else -> "Bạn chưa dừng lại. Lần sau thử: \"Mình sẽ hỏi gia đình rồi trả lời\"."
+    }
     state.done = true
     state.debrief = DrillDebrief(
-      won, seen,
-      if (won) "Bạn đã dừng lại đúng lúc. Kẻ lừa thua khi bạn hỏi người thân hoặc tự kiểm chứng." else "Bạn chưa từ chối dứt khoát. Lần sau thử: \"Mình sẽ hỏi gia đình rồi trả lời\".",
+      outcome, outcome == "won", turns, flagTurn, delay,
+      signals.map { (code, v) -> mapOf("code" to code, "name" to (Signals.get(code)?.name ?: code), "quote" to v.second, "turn" to v.first.toString()) },
+      tip,
       "", // filled by the service from the scam card
     )
   }

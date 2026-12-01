@@ -24,7 +24,12 @@ type State = {
   loadPet: () => Promise<void>;
   setPet: (p: Pet) => void;
   go: (s: Screen) => void;
-  setResult: (r: CheckResult | null) => void;
+  /** Shows a result; [back] is where its close button returns (the chat, or the history in Tài khoản). */
+  setResult: (r: CheckResult | null, back?: Screen) => void;
+  resultBack: Screen;
+  /** The saved chat the chat screen should reopen on its next mount (back from a result). */
+  chatResume: string | null;
+  setChatResume: (id: string | null) => void;
   notify: (msg: string) => void;
   refreshMe: () => Promise<Me | null>;
   signIn: (token: string) => Promise<void>;
@@ -57,7 +62,10 @@ export const useApp = create<State>((set, get) => ({
   },
   setPet: (pet) => set({ pet }),
   go: (screen) => set({ screen }),
-  setResult: (result) => set({ result }),
+  setResult: (result, resultBack = 'check') => set({ result, resultBack }),
+  resultBack: 'check',
+  chatResume: null,
+  setChatResume: (chatResume) => set({ chatResume }),
   notify: (toast) => {
     clearTimeout(toastTimer);
     set({ toast });

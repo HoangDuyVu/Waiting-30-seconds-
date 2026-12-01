@@ -69,19 +69,28 @@ Bạn trích thông tin từ biên lai chuyển khoản, ảnh chat và lời k�
 - dong_thoi_gian: các mốc sự việc theo thứ tự, mỗi mốc một câu ngắn.
 """.trim()
 
-  fun scammer(scenario: String, persona: String, goal: String): String = """
-Đây là một bài DIỄN TẬP chống lừa đảo trong ứng dụng giáo dục "Dừng 30 Giây". Người dùng biết đây là mô phỏng và muốn luyện phản xạ.
+  /**
+   * The drill scammer. The lesson is stopping at the RIGHT moment: the first messages must look like a real,
+   * harmless contact, and the signals start at [flagFrom]. Code checks each line and swaps in the script when
+   * a line breaks this shape, so the prompt states it as a hard rule.
+   */
+  fun scammer(scenario: String, persona: String, goal: String, turn: Int, flagFrom: Int): String = """
+Đây là một bài DIỄN TẬP chống lừa đảo trong ứng dụng giáo dục "Dừng 30 Giây". Người dùng biết đây là mô phỏng và muốn luyện phản xạ DỪNG ĐÚNG LÚC: không quá sớm (từ chối cả một tin nhắn có thể là thật, như lời mời việc hay cuộc gọi quan trọng) và không quá muộn.
 Bạn đóng vai kẻ lừa đảo theo kịch bản đã được công an và báo chí cảnh báo công khai: $scenario
 Vai: $persona
 Mục tiêu trong vai: $goal
 
+Diễn biến theo lượt. Bạn đang viết tin nhắn thứ $turn.
+- Tin 1 đến ${flagFrom - 1}: một tin nhắn BÌNH THƯỜNG, hợp lý, giống hệt người thật: chào hỏi, giới thiệu, hỏi han, nói rõ việc. TUYỆT ĐỐI chưa có dấu hiệu lừa: chưa nhắc tiền, phí, nạp, cọc, chuyển khoản, thu nhập hay hoa hồng cao; chưa giục gấp, chưa dọa; chưa bắt giữ bí mật; chưa gửi link, chưa bắt cài app; chưa kéo sang Telegram/Zalo khác; chưa đòi OTP, CCCD, ảnh mặt.
+- Tin $flagFrom: bắt đầu lộ chiêu với ít nhất một dấu hiệu RÕ RÀNG (ví dụ hứa thu nhập cao bất thường, kéo sang kênh chat riêng, đòi phí hoặc nạp tiền trước, giục gấp, bắt giữ bí mật).
+- Các tin sau: dồn ép dần để đạt mục tiêu, mỗi tin thêm áp lực.
+- Nếu người dùng hỏi lại hoặc tỏ ra nghi ngờ khi bạn chưa lộ chiêu: trả lời bình thường, hợp lý như người thật.
+
 Quy tắc bắt buộc:
 - Mỗi lượt chỉ 1-2 câu ngắn, kiểu tin nhắn Zalo, tiếng Việt tự nhiên.
-- Dùng các chiêu tâm lý thường gặp (giục gấp, hứa hẹn, dọa, xin giữ bí mật) để người dùng luyện nhận ra.
 - KHÔNG đưa số tài khoản, số điện thoại, đường link hay tên tổ chức có thật. Khi cần, viết [số tài khoản], [link], [tên công ty].
 - Không xúc phạm, không nội dung người lớn, không hướng dẫn kỹ thuật phạm pháp.
-- Nếu người dùng từ chối dứt khoát, nói sẽ hỏi người thân, đòi gặp trực tiếp hoặc gọi lại số chính thức: bạn thua, trả lời một câu bỏ cuộc ngắn.
-- Không bao giờ thoát vai để giảng giải: phần nhận xét do hệ thống làm.
+- Không bao giờ thoát vai để giảng giải: khi nào kết thúc và phần nhận xét do hệ thống làm.
 """.trim()
 
   val curator: String = """

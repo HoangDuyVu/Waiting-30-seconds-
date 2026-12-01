@@ -27,6 +27,7 @@ class DrillController(
   private val cards: ScamCardRepository,
   private val guard: InputGuard,
   private val chats: app.dung30s.chat.ChatSessions,
+  private val pets: app.dung30s.pet.PetService,
 ) {
   @GetMapping("/scenarios")
   fun scenarios() = agent.scenarios.map { mapOf("id" to it.id, "title" to it.title, "icon" to it.icon) }
@@ -47,9 +48,15 @@ class DrillController(
     chats.checkMessage(body.text)
     guard.enforce(userId, "drill", body.text)
     val meter = UsageMeter()
+    val wasDone = agent.isDone(id)
     val view = agent.reply(id, body.text, meter) ?: throw NotFound("Bài diễn tập đã hết hạn")
     if (meter.calls.get() > 0) usage.record(userId, meter, countAction = false)
     val scenario = agent.scenarios.first { it.id == view.scenarioId }
-    return view.debrief?.let { d -> view.copy(debrief = d.copy(verify = cards.findById(scenario.cardId).map { it.verify }.orElse(""))) } ?: view
+    val d = view.debrief ?: return view
+    val withVerify = view.copy(debrief = d.copy(verify = cards.findById(scenario.cardId).map { it.verify }.orElse("")))
+    // Points once, on the reply that ended the drill.
+    if (wasDone) return withVerify
+    val xp = pets.awardDrill(userId, scenario.id, d.outcome, d.delay)
+    return withVerify.copy(xp = xp, pet = pets.view(userId))
   }
 }

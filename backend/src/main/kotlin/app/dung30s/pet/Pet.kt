@@ -35,6 +35,7 @@ class XpEvent(
 interface XpEventRepository : JpaRepository<XpEvent, UUID> {
   fun findByUserId(userId: UUID): List<XpEvent>
   fun existsByUserIdAndSource(userId: UUID, source: String): Boolean
+  fun findByUserIdAndSource(userId: UUID, source: String): List<XpEvent>
   fun deleteByUserId(userId: UUID)
 }
 
@@ -62,7 +63,7 @@ data class PetView(
 data class XpAward(val gained: Int, val doubled: Boolean, val grewTo: String?)
 
 /**
- * The Tofu pet: experience points from quizzes and checks, growth stages, "bài hôm nay" (double points),
+ * The Tofu pet: experience points from quizzes, checks and drills, growth stages, "bài hôm nay" (double points),
  * and the reminder lines shown in Tofu's speech bubble. All computed by code from the user's own data.
  */
 @Service
@@ -85,6 +86,13 @@ class PetService(
     private val VN = ZoneId.of("Asia/Ho_Chi_Minh")
 
     fun stageFor(xp: Int): Stage = STAGES.last { xp >= it.minXp }
+
+    /**
+     * Drill points by timing against the first scam signal: stopping right at it 30, one reply later 20, then 10.
+     * Refusing before any signal ("early") or never stopping ("missed") still earns 5 for practising.
+     */
+    fun drillXp(outcome: String, delay: Int?): Int =
+      if (outcome == "won") (30 - 10 * (delay ?: 0).coerceAtLeast(0)).coerceAtLeast(10) else 5
   }
 
   fun today(): LocalDate = LocalDate.now(VN)
@@ -113,6 +121,17 @@ class PetService(
     val source = "check:$checkId"
     if (events.existsByUserIdAndSource(userId, source)) return XpAward(0, false, null)
     return add(userId, source, XP_PER_CHECK, false)
+  }
+
+  /**
+   * Drill points from the result ([drillXp]). Like quizzes, only the part above the best result already earned for that scenario counts, so replaying a
+   * drill never farms points but doing it better does.
+   */
+  @Transactional
+  fun awardDrill(userId: UUID, scenarioId: String, outcome: String, delay: Int?): XpAward {
+    val source = "drill:$scenarioId"
+    val earned = events.findByUserIdAndSource(userId, source).sumOf { it.xp }
+    return add(userId, source, (drillXp(outcome, delay) - earned).coerceAtLeast(0), false)
   }
 
   private fun add(userId: UUID, source: String, xp: Int, doubled: Boolean): XpAward {

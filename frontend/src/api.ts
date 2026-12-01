@@ -16,7 +16,7 @@ export type SourceRef = { org: string; title: string; url: string; date: string 
 /** A message to send the other person, and how a scammer usually reacts to it. */
 export type ReactionTest = { say: string; ifScam: string };
 export type Assessment = { answers: Record<string, string[]>; score: number; level: number; levelLabel: string; reasons: string[]; tags: string[]; topScams: Card[] };
-export type HistoryItem = { id: string; kind: string; level: number; title: string; signals: string[]; at: string };
+export type HistoryItem = { id: string; kind: string; level: number; title: string; signals: string[]; at: string; hasResult?: boolean };
 /** Per-message chat limits (characters, screenshots, image size) and messages per session. */
 export type ChatLimits = { maxChars: number; maxImages: number; maxImageKb: number; maxTurns: number };
 export type Me = { user: User; usage: Usage; profile: Assessment | null; history: HistoryItem[]; aiMode: 'ai' | 'rules'; limits?: ChatLimits };
@@ -30,7 +30,7 @@ export type Pet = {
   xp: number; stage: number; stageName: string; stageMinXp: number; nextStageName: string | null; nextStageXp: number | null;
   todayXp: number; streak: number; today: { lessonId: string; title: string; icon: string; done: boolean } | null; bubbles: Bubble[];
 };
-export type ScoreResult = { correct: number; progress: Progress; xp: { gained: number; doubled: boolean; grewTo: string | null }; pet: Pet };
+export type ScoreResult = { correct: number; progress: Progress; xp: XpAward; pet: Pet };
 export type ReportKind = 'PHONE' | 'ACCOUNT' | 'LINK';
 export type SavedReport = { id: string; kind: ReportKind; value: string; bank: string | null; total: number; already: boolean; at: string };
 export type ReportCandidate = { kind: ReportKind; value: string; bank: string | null; total: number };
@@ -66,7 +66,19 @@ export type RecoveryFacts = {
 };
 export type RecoveryCase = { caseId: string; facts: RecoveryFacts; bankScript: string; policeReport: string; steps: { key: string; title: string; body: string }[]; hotlines: { bank: string; phone: string | null; verified: boolean }[]; mode: string };
 export type DrillLine = { from: 'scammer' | 'user'; text: string };
-export type DrillView = { id: string; scenarioId: string; title: string; lines: DrillLine[]; done: boolean; debrief: { won: boolean; signals: { code: string; name: string; quote: string }[]; tip: string; verify: string } | null };
+export type XpAward = { gained: number; doubled: boolean; grewTo: string | null };
+export type DrillView = {
+  id: string; scenarioId: string; title: string; lines: DrillLine[]; done: boolean;
+  debrief: {
+    /** won: stopped after the first scam signal; early: refused while messages still looked normal; missed: never stopped. */
+    outcome: 'won' | 'early' | 'missed'; won: boolean; turns: number;
+    /** The scammer message (1-based) that first showed a signal, and how many replies later the user stopped. */
+    flagTurn: number | null; delay: number | null;
+    signals: { code: string; name: string; quote: string; turn: string }[]; tip: string; verify: string;
+  } | null;
+  /** Only on the reply that ended the drill. */
+  xp?: XpAward | null; pet?: Pet | null;
+};
 export type Scenario = { id: string; title: string; icon: string };
 export type AiStats = { provider: string; model: string; actions: number; llmCalls: number; avgTokensPerAction: number; avgCostPerActionUsd: number; totalCostUsd: number };
 
@@ -150,6 +162,8 @@ export const api = {
   register: (email: string, password: string, name: string) => req<{ token: string; user: User }>('POST', '/auth/register', { email, password, name }),
   login: (email: string, password: string) => req<{ token: string; user: User }>('POST', '/auth/login', { email, password }),
   me: () => req<Me>('GET', '/me'),
+  /** A past result from the history. */
+  historyResult: (id: string) => req<CheckResult>('GET', `/history/${id}`),
   wipe: () => req<{ deleted: boolean }>('DELETE', '/me/data'),
   questions: () => req<OnboardingQuestion[]>('GET', '/profile/questions'),
   saveProfile: (answers: Record<string, string[]>) => req<Assessment>('POST', '/profile', { answers }),

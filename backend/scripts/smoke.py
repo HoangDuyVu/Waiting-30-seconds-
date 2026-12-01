@@ -64,8 +64,12 @@ print("evidence.zip bytes:", len(z))
 try:
     d = call("POST", "/drills", {"scenarioId": "cong-an"}, token)
     print("drill opener:", d["lines"][0]["text"])
-    d = call("POST", f"/drills/{d['id']}/reply", {"text": "Không, mình sẽ hỏi bố mẹ và đến công an phường."}, token)
-    print("drill done:", d["done"], "won:", d["debrief"]["won"], [s["code"] for s in d["debrief"]["signals"]])
+    # The first messages look normal; refusing them is "early". Ask, then stop once a signal shows.
+    for text in ["Dạ đúng ạ, có chuyện gì vậy anh?", "Em sinh năm 2005 ạ.", "Không, mình sẽ hỏi bố mẹ và đến công an phường."]:
+        d = call("POST", f"/drills/{d['id']}/reply", {"text": text}, token)
+        if d["done"]:
+            break
+    print("drill done:", d["done"], "outcome:", d["debrief"]["outcome"], "first signal at", d["debrief"]["flagTurn"], [s["code"] for s in d["debrief"]["signals"]], "xp", d.get("xp"))
 except Exception as e:  # the guest quota is 3 actions/day; the drill may hit it
     print("drill skipped:", e)
 

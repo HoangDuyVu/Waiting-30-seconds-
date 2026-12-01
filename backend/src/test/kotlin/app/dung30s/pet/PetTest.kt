@@ -12,6 +12,16 @@ class PetTest {
     assertEquals("Hộ vệ Tofu", PetService.stageFor(5000).name)
   }
 
+  @Test fun `drill points reward stopping right at the first signal, not before it`() {
+    assertEquals(30, PetService.drillXp("won", 0))
+    assertEquals(20, PetService.drillXp("won", 1))
+    assertEquals(10, PetService.drillXp("won", 2))
+    assertEquals(10, PetService.drillXp("won", 9))
+    assertEquals(5, PetService.drillXp("early", null))
+    assertEquals(5, PetService.drillXp("missed", null))
+    assertTrue(PetService.drillXp("early", null) < PetService.drillXp("won", 2))
+  }
+
   @Test fun `stages grow in order and all lessons can reach the top`() {
     val mins = PetService.STAGES.map { it.minXp }
     assertEquals(mins.sorted(), mins)

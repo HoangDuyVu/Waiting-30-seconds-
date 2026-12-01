@@ -42,6 +42,7 @@ class MeController(
   private val audit: app.dung30s.security.AuditRepository,
   private val cases: app.dung30s.knowledge.CommunityCaseRepository,
   private val props: app.dung30s.config.AppProperties,
+  private val chats: app.dung30s.chat.ChatSessions,
 ) {
   @GetMapping("/me")
   fun me(): MeView {
@@ -62,6 +63,7 @@ class MeController(
     pets.deleteFor(id)
     audit.deleteByUserId(id)
     cases.deleteByUserId(id)
+    chats.forget(id)
     return mapOf("deleted" to true)
   }
 }

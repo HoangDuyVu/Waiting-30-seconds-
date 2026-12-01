@@ -319,3 +319,7 @@ body {
 .src-line b { font-size: 13.5px; font-weight: 700; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caret { display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: -2px; background: var(--color-brand); animation: blink-caret 0.8s steps(1) infinite; }
 @keyframes blink-caret { 50% { opacity: 0; } }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78%; overflow-y: auto; background: var(--color-bg, #f4f5f8); border-radius: 22px 22px 0 0; padding: 10px 14px calc(var(--safe-b) + 16px); box-shadow: 0 -8px 30px rgb(0 0 0 / 0.12); animation: sheet-up 0.28s var(--ease) both; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.fade-in { animation: fade 0.2s ease both; }
+@keyframes fade { from { opacity: 0; } }

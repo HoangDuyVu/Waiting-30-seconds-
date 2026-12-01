@@ -1,6 +1,7 @@
 import { ChevronRight, Lock, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api, ApiError, type AiStats, type AuditEntry, type Card, type ResearchRun } from '../api';
+import { clearChats } from '../chats';
 import { MoIcon } from '../components/MoIcon';
 import { ReportBox } from '../components/Report';
 import { NavBar } from '../components/ui';
@@ -9,7 +10,7 @@ import { useApp } from '../store';
 const LV = ['', 'bg-info', 'bg-warn', 'bg-danger'];
 
 export function Account({ onRedoProfile }: { onRedoProfile: () => void }) {
-  const { me, go, notify, refreshMe, signOut, signIn } = useApp();
+  const { me, go, notify, refreshMe, signOut, signIn, setResult } = useApp();
   const [stats, setStats] = useState<AiStats | null>(null);
   const [upgrade, setUpgrade] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -64,7 +65,17 @@ export function Account({ onRedoProfile }: { onRedoProfile: () => void }) {
       <div className="flex items-center mx-0.5 mb-2"><h3 className="flex-1 text-[17px] font-bold">Lịch sử</h3></div>
       <div className="list">
         {me.history.length ? me.history.map((h) => (
-          <div key={h.id} className="li"><span className={`w-2.5 h-2.5 rounded-full flex-none ${LV[h.level]}`} /><span className="flex-1"><h4 className="!mb-0">{h.title}</h4></span><span className="text-[13px] text-ink-2">{new Date(h.at).toLocaleDateString('vi-VN')}</span></div>
+          <button
+            key={h.id}
+            className="li w-full text-left disabled:opacity-100"
+            disabled={!h.hasResult}
+            onClick={() => api.historyResult(h.id).then((r) => { setResult(r, 'account'); go('result'); }).catch((e) => notify(e instanceof ApiError ? e.message : 'Chưa mở được kết quả'))}
+          >
+            <span className={`w-2.5 h-2.5 rounded-full flex-none ${LV[h.level]}`} />
+            <span className="flex-1"><h4 className="!mb-0">{h.title}</h4></span>
+            <span className="text-[13px] text-ink-2">{new Date(h.at).toLocaleDateString('vi-VN')}</span>
+            {h.hasResult && <ChevronRight size={18} className="text-ink-3" />}
+          </button>
         )) : <p className="py-4 text-center text-ink-3 text-[14px]">Chưa có lượt kiểm tra</p>}
       </div>
       <p className="flex gap-1.5 items-center justify-center text-[12.5px] text-ink-3 mt-2"><Lock size={13} />Chỉ lưu kết quả, không lưu tin nhắn</p>
@@ -74,8 +85,8 @@ export function Account({ onRedoProfile }: { onRedoProfile: () => void }) {
       <div className="list mt-1">
         {me.user.role === 'ADMIN' && <button className="li" onClick={() => go('admin')}><MoIcon name="doc" size={32} /><span className="flex-1"><h4 className="!mb-0">Quản trị: thẻ nháp, nghiên cứu, nhật ký</h4></span><ChevronRight size={18} className="text-ink-3" /></button>}
         <button className="li" onClick={async () => {
-          if (!confirm('Xóa toàn bộ lịch sử, hồ sơ và báo cáo của bạn? Không hoàn tác được.')) return;
-          await api.wipe(); await refreshMe(); notify('Đã xóa dữ liệu');
+          if (!confirm('Xóa toàn bộ lịch sử, chat đã lưu, hồ sơ và báo cáo của bạn? Không hoàn tác được.')) return;
+          await api.wipe(); clearChats(me.user.id); await refreshMe(); notify('Đã xóa dữ liệu');
         }}><MoIcon name="trash" size={32} /><span className="flex-1"><h4 className="!mb-0">Xóa dữ liệu của tôi</h4></span><ChevronRight size={18} className="text-ink-3" /></button>
       </div>
       <button className="btn btn-line mt-4 !text-danger" onClick={signOut}><LogOut size={18} />{me.user.guest ? 'Thoát chế độ dùng thử' : 'Đăng xuất'}</button>

@@ -11,7 +11,7 @@ const SOURCE: Record<string, string> = { message: 'Trích từ tin nhắn', imag
 
 /** The full result: level, matched scam, every signal with its quote, the verification step. */
 export function Result({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
-  const { result: r, go, notify } = useApp();
+  const { result: r, go, notify, resultBack } = useApp();
   const [all, setAll] = useState(false);
   if (!r) return <section className="view flow" />;
   const bg = r.level === 3 ? 'bg-danger text-white' : r.level === 2 ? 'bg-warn text-[#3D2800]' : 'bg-info text-white';
@@ -29,7 +29,7 @@ export function Result({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
   return (
     <section className="view flow">
       <div className="navbar">
-        <button className="iconbtn" aria-label="Đóng" onClick={() => go('check')}><X size={20} /></button>
+        <button className="iconbtn" aria-label="Đóng" onClick={() => go(resultBack)}><X size={20} /></button>
         <h2 />
         <button className="iconbtn" aria-label="Chia sẻ" onClick={share}><Share2 size={20} /></button>
       </div>
@@ -90,7 +90,7 @@ export function Result({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
         {r.level === 3 ? (
           <><button className="btn btn-line" onClick={() => go('golden')}>Lỡ chuyển rồi</button><button className="btn btn-primary" onClick={share}>Báo người thân</button></>
         ) : (
-          <><button className="btn btn-line" onClick={() => go('check')}>Tin khác</button><button className="btn btn-primary" onClick={share}>Hỏi người thân</button></>
+          <><button className="btn btn-line" onClick={() => { useApp.getState().setChatResume(null); go('check'); }}>Tin khác</button><button className="btn btn-primary" onClick={share}>Hỏi người thân</button></>
         )}
       </div>
     </section>
