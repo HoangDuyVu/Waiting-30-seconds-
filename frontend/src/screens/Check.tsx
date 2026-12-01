@@ -1,7 +1,8 @@
-import { ArrowLeft, Check as CheckIcon, ChevronDown, ChevronRight, Lock, Loader2, MoreHorizontal, Plus, RotateCcw, Send, Wrench, X } from 'lucide-react';
+import { ArrowLeft, Check as CheckIcon, ChevronDown, ChevronRight, Lock, Loader2, MoreHorizontal, Plus, RotateCcw, Wrench, X } from 'lucide-react';
 import { cloneElement, useEffect, useRef, useState } from 'react';
 import { api, ApiError, readImage, type AgentStep, type CheckResult, type HistoryItem, type CheckStart, type ProbeQuestion, type ReactionResult, type ReactionTest, type ReportCandidate, type SavedReport } from '../api';
 import { ago, loadChats, saveChat, type SavedChat } from '../chats';
+import { Chips, Choices, Composer, reserve, shrink, typeMs, Typewriter } from '../components/Chat';
 import { ReactionTests, SourceLine } from '../components/Evidence';
 import { MoIcon } from '../components/MoIcon';
 import { MyTofu } from '../components/Pet';
@@ -39,6 +40,8 @@ type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 let seq = 1;
 
 type Img = { base64: string; type: string; preview: string };
+/** One check in progress: the agent's start, which question is open, and the answers so far (tapped or typed). */
+type Flow = { start?: CheckStart; qi: number; answers: Record<string, string>; typed: Record<string, string>; result?: CheckResult; text?: string };
 const DEFAULT_LIMITS = { maxChars: 1000, maxImages: 3, maxImageKb: 2048, maxTurns: 20 };
 /** A chat session id (crypto.randomUUID needs https, so a plain fallback for phones on the LAN). */
 const newChatId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
@@ -62,7 +65,9 @@ export function Check() {
   const lim = me?.limits ?? DEFAULT_LIMITS;
   /** This chat session: Tofu remembers earlier messages of it, compressed; ↻ starts a new one. */
   const chatId = useRef<string>(newChatId());
-  const flow = useRef<{ start?: CheckStart; qi: number; answers: Record<string, string>; result?: CheckResult; text?: string }>({ qi: 0, answers: {} });
+  const flow = useRef<Flow>({ qi: 0, answers: {}, typed: {} });
+  /** The question waiting for an answer: tap an option, or write one's own in the box. */
+  const [askQ, setAskQ] = useState<ProbeQuestion | null>(null);
   /** True when the user came to report (the "Báo số lừa" shortcut): the next message is taken as a report. */
   const reportMode = useRef(false);
   /** Values found in the last risky message, offered as one-tap report chips. */
@@ -93,7 +98,7 @@ export function Check() {
   const resumeFor = useRef(useApp.getState().chatResume);
 
   function reset(asReport = false) {
-    flow.current = { qi: 0, answers: {} };
+    flow.current = { qi: 0, answers: {}, typed: {} };
     chatId.current = newChatId();
     setPending([]);
     setReacting(false);
@@ -121,7 +126,7 @@ export function Check() {
   }
   /** Reopens a saved chat as it was (no typing effect) and continues the same session, so Tofu keeps its notes. */
   function resume(c: SavedChat) {
-    flow.current = { qi: 0, answers: {} };
+    flow.current = { qi: 0, answers: {}, typed: {} };
     chatId.current = c.id;
     setPending([]);
     setReacting(false);
@@ -130,12 +135,13 @@ export function Check() {
     const restored = (c.msgs as Msg[]).map((m) => { const id = seq++; restoredIds.add(id); return { ...m, id } as Msg; });
     setMsgs([...restored, { id: seq++, from: 'sys', text: RESUMED }]);
     // A check that was waiting for an answer: offer the same question's answers again.
-    const f = c.flow as typeof flow.current | undefined;
+    const f = c.flow as Flow | undefined;
     const q = f?.start?.questions[f.qi];
     if (f && q) {
-      flow.current = f;
+      flow.current = { ...f, typed: f.typed ?? {} };
       setMode('ask');
-      setChips(q.options.map((o) => o.label));
+      setAskQ(q);
+      setChips([]);
       return;
     }
     setChips([]);
@@ -169,11 +175,12 @@ export function Check() {
 
   async function send(payload: { text: string; images?: Img[] }) {
     if (mode === 'busy') return;
+    if (mode === 'ask') { answer(null, payload.text); return; }
     const imgs = payload.images ?? [];
     setChips([]);
     setText('');
     setPending([]);
-    if (taRef.current) taRef.current.style.height = ''; // shrink back after a long paste
+    shrink(taRef.current); // back to one line after a long paste
     push(imgs.length ? { from: 'me', images: imgs.map((i) => i.preview), text: payload.text || undefined } : { from: 'me', text: payload.text });
     setMode('busy');
     if (reacting && flow.current.start && !imgs.length) push({ from: 'typing', label: 'Đang đọc phản ứng của họ' });
@@ -219,7 +226,7 @@ export function Check() {
         advanceLive(s);
       });
       dropTyping();
-      flow.current = { start, qi: 0, answers: {}, text: payload.text };
+      flow.current = { start, qi: 0, answers: {}, typed: {}, text: payload.text };
       push({ from: 'steps', steps, mode: start.mode });
       const ss = start.session;
       // Earlier messages of this session reach the AI only as a short compressed note.
@@ -249,7 +256,29 @@ export function Check() {
   function ask(q: ProbeQuestion, i: number, total: number) {
     setMode('ask');
     push({ from: 'bot', mood: 'calm', text: q.text, sub: `Câu ${i + 1}/${total} · ${q.why}` });
-    setChips(q.options.map((o) => o.label));
+    setChips([]);
+    setAskQ(q);
+  }
+
+  /** Answers the open question with a tapped option (`label`) or, when `label` is null, the user's own words. */
+  function answer(label: string | null, own = '') {
+    const f = flow.current;
+    const q = f.start?.questions[f.qi];
+    if (!q) return;
+    if (label) {
+      f.answers[q.id] = q.options.find((o) => o.label === label)!.id;
+      push({ from: 'me', text: label });
+    } else {
+      if (!own.trim()) return;
+      f.typed[q.id] = own.trim();
+      push({ from: 'me', text: own.trim() });
+      setText('');
+      shrink(taRef.current);
+    }
+    setAskQ(null);
+    f.qi++;
+    if (f.qi < f.start!.questions.length) setTimeout(() => ask(f.start!.questions[f.qi]!, f.qi, f.start!.questions.length), 350);
+    else setTimeout(finish, 300);
   }
 
   async function finish() {
@@ -257,7 +286,7 @@ export function Check() {
     setChips([]);
     push({ from: 'typing', label: 'Đang tính điểm' });
     try {
-      const r = await api.answer(flow.current.start!.checkId, flow.current.answers);
+      const r = await api.answer(flow.current.start!.checkId, flow.current.answers, flow.current.typed);
       flow.current.result = r;
       dropTyping();
       push({ from: 'result', result: r });
@@ -288,18 +317,6 @@ export function Check() {
       return;
     }
     if (mode === 'limit') { useApp.getState().signOut(); return; }
-    if (mode === 'ask') {
-      const f = flow.current;
-      const q = f.start!.questions[f.qi]!;
-      const opt = q.options.find((o) => o.label === label)!;
-      f.answers[q.id] = opt.id;
-      push({ from: 'me', text: label });
-      setChips([]);
-      f.qi++;
-      if (f.qi < f.start!.questions.length) setTimeout(() => ask(f.start!.questions[f.qi]!, f.qi, f.start!.questions.length), 350);
-      else setTimeout(finish, 300);
-      return;
-    }
     const qc = quick.current.find((c) => chipFor(c) === label);
     if (qc) {
       push({ from: 'me', text: label });
@@ -354,7 +371,7 @@ export function Check() {
     }
     if (picked.length) setPending((p) => [...p, ...picked].slice(0, lim.maxImages));
   }
-  const canSend = (text.trim().length > 0 || pending.length > 0) && mode !== 'busy' && mode !== 'ask';
+  const canSend = mode === 'ask' ? text.trim().length > 0 : (text.trim().length > 0 || pending.length > 0) && mode !== 'busy';
   const submit = () => { if (canSend) send({ text: text.trim(), images: pending }); };
 
   return (
@@ -401,6 +418,7 @@ export function Check() {
       </div>
 
       {chips.length > 0 && <Chips key={chips.join('|')} chips={chips} onChip={onChip} />}
+      {mode === 'ask' && askQ && <Choices key={askQ.id} options={askQ.options.map((o) => o.label)} onPick={(l) => answer(l)} onOther={() => taRef.current?.focus()} />}
 
       {pending.length > 0 && (
         <div className="attach">
@@ -414,39 +432,23 @@ export function Check() {
         </div>
       )}
 
-      <div className="composer">
-        <button className="w-11 h-11 grid place-items-center flex-none disabled:opacity-40" aria-label="Thêm ảnh chụp màn hình" onClick={() => fileRef.current?.click()} disabled={mode === 'busy' || reacting || pending.length >= lim.maxImages}>
-          <MoIcon name="image" size={30} />
-        </button>
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
-        <textarea
-          ref={taRef}
-          rows={1}
-          placeholder={reacting ? 'Dán câu trả lời của họ…' : reportMode.current ? 'Số, STK hoặc link của kẻ lừa…' : 'Dán tin nhắn hoặc báo số lừa…'}
-          value={text}
-          maxLength={lim.maxChars}
-          onPaste={(e) => {
-            const room = lim.maxChars - text.length;
-            if (e.clipboardData.getData('text').length > room) notify(`Tối đa ${lim.maxChars} ký tự, phần thừa đã bị cắt`);
-          }}
-          onChange={(e) => {
-            setText(e.target.value);
-            const ta = e.target;
-            ta.style.height = 'auto';
-            ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
-          }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}
-        />
-        {text.length > lim.maxChars * 0.8 && <span className={`count${text.length >= lim.maxChars ? ' full' : ''}`}>{text.length}/{lim.maxChars}</span>}
-        <button
-          className="w-11 h-11 rounded-full bg-brand text-white grid place-items-center flex-none disabled:bg-lip transition-colors"
-          aria-label="Gửi"
-          disabled={!canSend}
-          onClick={submit}
-        >
-          <Send size={20} />
-        </button>
-      </div>
+      <Composer
+        ref={taRef}
+        value={text}
+        onChange={setText}
+        onSubmit={submit}
+        canSend={canSend}
+        maxChars={lim.maxChars}
+        placeholder={askQ ? 'Hoặc tự trả lời ở đây…' : reacting ? 'Dán câu trả lời của họ…' : reportMode.current ? 'Số, STK hoặc link của kẻ lừa…' : 'Dán tin nhắn hoặc báo số lừa…'}
+        left={
+          <>
+            <button className="w-11 h-11 grid place-items-center flex-none disabled:opacity-40" aria-label="Thêm ảnh chụp màn hình" onClick={() => fileRef.current?.click()} disabled={mode === 'busy' || mode === 'ask' || reacting || pending.length >= lim.maxImages}>
+              <MoIcon name="image" size={30} />
+            </button>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
+          </>
+        }
+      />
     </section>
   );
 }
@@ -650,18 +652,6 @@ const REVEALED = new Set<Msg['from']>(['steps', 'result', 'report', 'tests', 're
 /** Messages of a reopened chat: shown as they were, without the typing effect. */
 const restoredIds = new Set<number>();
 const RESUMED = 'Tiếp tục chat · Tofu vẫn nhớ các tin trước';
-const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-/** Time to type a text: about 70 characters a second, never more than 2.2 s for a long one. */
-const typeMs = (t: string) => (reducedMotion() ? 0 : Math.min(2200, t.length * 14));
-let busyUntil = 0;
-/** Books the next free slot of `ms` and returns how long to wait before it starts. */
-function reserve(ms: number): number {
-  if (reducedMotion()) return 0;
-  const now = Date.now();
-  const start = Math.max(now, busyUntil);
-  busyUntil = start + ms;
-  return start - now;
-}
 
 /** One booking per message, even when React runs the initializer twice (dev StrictMode). */
 const slots = new Map<number, number>();
@@ -672,38 +662,6 @@ function slotFor(m: Msg): number {
     slots.set(m.id, Date.now() + at);
   }
   return Math.max(0, slots.get(m.id)! - Date.now());
-}
-
-/** Types `text` out after `delay` ms, keeping the chat scrolled to the bottom; `after` shows once it is done. */
-function Typewriter({ text, delay = 0, after, instant }: { text: string; delay?: number; after?: React.ReactNode; instant?: boolean }) {
-  const total = instant ? 0 : typeMs(text);
-  const [n, setN] = useState(total ? 0 : text.length);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!total) return;
-    const step = Math.max(1, Math.ceil(text.length / (total / 16)));
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const start = setTimeout(() => {
-      timer = setInterval(() => {
-        setN((x) => {
-          const next = Math.min(text.length, x + step);
-          if (next >= text.length) clearInterval(timer);
-          return next;
-        });
-        const thread = ref.current?.closest('.thread');
-        if (thread) thread.scrollTop = thread.scrollHeight;
-      }, 16);
-    }, delay);
-    return () => { clearTimeout(start); clearInterval(timer); };
-  }, [text, delay, total]);
-  const done = n >= text.length;
-  return <span ref={ref}>{text.slice(0, n)}{!done && <span className="caret" />}{done && after}</span>;
-}
-
-/** Quick replies show once Tofu has finished typing. */
-function Chips({ chips, onChip }: { chips: string[]; onChip: (c: string) => void }) {
-  const [delay] = useState(() => Math.max(0, busyUntil - Date.now()));
-  return <div className="quick live-in" style={{ animationDelay: `${delay}ms` }}>{chips.map((c) => <button key={c} className="qr" onClick={() => onChip(c)}>{c}</button>)}</div>;
 }
 
 const DOT = ['bg-ink-3', 'bg-info', 'bg-warn', 'bg-danger'];

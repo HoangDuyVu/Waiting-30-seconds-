@@ -24,7 +24,8 @@ data class CheckRequest(
   val sessionId: String? = null,
 )
 
-data class AnswersRequest(val answers: Map<String, String> = emptyMap())
+/** [answers]: question id -> picked option id; [typed]: question id -> an answer the user wrote in their own words. */
+data class AnswersRequest(val answers: Map<String, String> = emptyMap(), val typed: Map<String, String> = emptyMap())
 
 /** The test message the user sent and the other person's reply. */
 data class ReactionRequest(val test: String = "", val reply: String)
@@ -73,7 +74,7 @@ class CheckController(private val service: CheckService) {
   }
 
   @PostMapping("/{id}/answers")
-  fun answer(@PathVariable id: String, @RequestBody body: AnswersRequest) = service.answer(currentUserId(), id, body.answers)
+  fun answer(@PathVariable id: String, @RequestBody body: AnswersRequest) = service.answer(currentUserId(), id, body.answers, body.typed)
 
   @PostMapping("/{id}/reaction")
   fun reaction(@PathVariable id: String, @RequestBody body: ReactionRequest) = service.react(currentUserId(), id, body.test, body.reply)

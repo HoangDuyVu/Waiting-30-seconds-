@@ -33,6 +33,7 @@ import app.dung30s.risk.ProbeQuestion
 import app.dung30s.risk.ProbeQuestions
 import app.dung30s.risk.RiskScorer
 import app.dung30s.risk.Signals
+import app.dung30s.risk.RuleDetector
 import app.dung30s.usage.UsageMeter
 import app.dung30s.usage.UsageService
 import org.springframework.stereotype.Service
@@ -130,6 +131,7 @@ class CheckService(
   private val caseStats: CaseStats,
   private val judge: ReactionJudge,
   private val chats: ChatSessions,
+  private val reader: app.dung30s.ai.AnswerReader,
 ) {
   private val sessions = TtlStore<Session>(Duration.ofMinutes(30))
 
@@ -154,16 +156,30 @@ class CheckService(
     return CheckStart(id, inv.mode, inv.summary, inv.evidence.map { it.view() }, inv.cards.map { it.card.view(it.score) }, inv.questions, inv.transcript, inv.links, chats.view(userId, chatId))
   }
 
-  /** [answers]: question id -> option id. Unknown ids are ignored. */
-  fun answer(userId: UUID, checkId: String, answers: Map<String, String>): CheckResult {
+  /**
+   * [answers]: question id -> option id. Unknown ids are ignored. [typed]: answers written in the user's own words
+   * ("Khác…"); a light agent maps each to the option it means, and the option decides the evidence as for a tap.
+   */
+  fun answer(userId: UUID, checkId: String, answers: Map<String, String>, typed: Map<String, String> = emptyMap()): CheckResult {
     val s = sessions.get(checkId)?.takeIf { it.userId == userId } ?: throw NotFound("Lượt kiểm tra đã hết hạn, hãy kiểm tra lại")
     s.result?.let { return it }
     val inv = s.inv
-    val answerEvidence = answers.mapNotNull { (qid, oid) ->
+    // Only questions this check asked and the user did not tap; each typed answer is short.
+    val asked = inv.questions.map { it.id }.toSet()
+    val own = typed.filterKeys { it in asked && it !in answers }.mapValues { it.value.trim().take(app.dung30s.ai.AnswerReader.MAX_CHARS) }.filterValues { it.isNotBlank() }
+    if (own.isNotEmpty()) guard.enforce(userId, "answer", own.values.joinToString("\n"))
+    val readMeter = UsageMeter()
+    val read = reader.read(own, readMeter)
+    if (readMeter.calls.get() > 0) {
+      usage.record(userId, readMeter, countAction = false)
+      s.meter.add(readMeter.inputTokens.get(), readMeter.outputTokens.get(), readMeter.cachedTokens.get(), readMeter.costMicros.get())
+    }
+    val answerEvidence = (answers + read).mapNotNull { (qid, oid) ->
       val q = ProbeQuestions.get(qid) ?: return@mapNotNull null
       val opt = q.options.firstOrNull { it.id == oid } ?: return@mapNotNull null
-      opt.signal?.let { Evidence(it, "${q.text} → ${opt.label}", "answer") }
-    }
+      val said = own[qid]?.let { "\"${it.take(80)}\"" } ?: opt.label
+      opt.signal?.let { Evidence(it, "${q.text} → $said", "answer") }
+    } + own.values.flatMap { t -> RuleDetector.scan(t).map { it.copy(source = "answer") } }
     val evidence = (inv.evidence + answerEvidence).distinctBy { it.code }
     var risk = RiskScorer.score(evidence)
 

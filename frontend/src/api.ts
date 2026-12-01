@@ -175,7 +175,8 @@ export const api = {
     return req<Card[]>('GET', '/cards' + (p.size ? '?' + p : ''));
   },
   check: streamCheck,
-  answer: (id: string, answers: Record<string, string>) => req<CheckResult>('POST', `/checks/${id}/answers`, { answers }),
+  /** `answers`: question id -> tapped option id; `typed`: question id -> an answer written in the user's own words. */
+  answer: (id: string, answers: Record<string, string>, typed: Record<string, string> = {}) => req<CheckResult>('POST', `/checks/${id}/answers`, { answers, typed }),
   /** "Thử phản ứng": the test message the user sent and the other person's reply. */
   reaction: (id: string, test: string, reply: string) => req<ReactionResult>('POST', `/checks/${id}/reaction`, { test, reply }),
   recover: (body: { text: string; imageBase64?: string; imageType?: string }) => req<RecoveryCase>('POST', '/recover', body),
