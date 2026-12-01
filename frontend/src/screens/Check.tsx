@@ -20,6 +20,8 @@ type Msg =
   | { id: number; from: 'recent'; chats: SavedChat[] }
   | { id: number; from: 'me'; text?: string; images?: string[] }
   | { id: number; from: 'bot'; text: string; mood?: Mood; sub?: string }
+  /** The answers to a question of Tofu, right under it; `picked` once answered (a tapped option or typed words). */
+  | { id: number; from: 'choices'; qid: string; options: string[]; picked?: string; typed?: boolean }
   | { id: number; from: 'typing'; label: string }
   | { id: number; from: 'steps'; steps: AgentStep[]; mode: string }
   | { id: number; from: 'result'; result: CheckResult }
@@ -139,6 +141,7 @@ export function Check() {
     const q = f?.start?.questions[f.qi];
     if (f && q) {
       flow.current = { ...f, typed: f.typed ?? {} };
+      if (!restored.some((m) => m.from === 'choices' && m.qid === q.id && !m.picked)) setMsgs((ms) => [...ms, { id: seq++, from: 'choices', qid: q.id, options: q.options.map((o) => o.label) }]);
       setMode('ask');
       setAskQ(q);
       setChips([]);
@@ -256,6 +259,7 @@ export function Check() {
   function ask(q: ProbeQuestion, i: number, total: number) {
     setMode('ask');
     push({ from: 'bot', mood: 'calm', text: q.text, sub: `Câu ${i + 1}/${total} · ${q.why}` });
+    push({ from: 'choices', qid: q.id, options: q.options.map((o) => o.label) });
     setChips([]);
     setAskQ(q);
   }
@@ -267,14 +271,15 @@ export function Check() {
     if (!q) return;
     if (label) {
       f.answers[q.id] = q.options.find((o) => o.label === label)!.id;
-      push({ from: 'me', text: label });
     } else {
       if (!own.trim()) return;
       f.typed[q.id] = own.trim();
-      push({ from: 'me', text: own.trim() });
       setText('');
       shrink(taRef.current);
     }
+    // The answer stays in the question's card, like a question card in a chat with Claude.
+    const picked = label ?? own.trim();
+    setMsgs((ms) => ms.map((m) => (m.from === 'choices' && m.qid === q.id && !m.picked ? { ...m, picked, typed: !label } : m)));
     setAskQ(null);
     f.qi++;
     if (f.qi < f.start!.questions.length) setTimeout(() => ask(f.start!.questions[f.qi]!, f.qi, f.start!.questions.length), 350);
@@ -406,6 +411,9 @@ export function Check() {
             m={m}
             onDetail={(r) => { setResult(r); useApp.getState().setChatResume(chatId.current); go('result'); }}
             onResume={resume}
+            openQ={mode === 'ask' ? askQ?.id : undefined}
+            maxChars={lim.maxChars}
+            onAnswer={answer}
             onTestCopied={(say) => { lastTest.current = say; }}
             onReplied={() => {
               setReacting(true);
@@ -418,7 +426,6 @@ export function Check() {
       </div>
 
       {chips.length > 0 && <Chips key={chips.join('|')} chips={chips} onChip={onChip} />}
-      {mode === 'ask' && askQ && <Choices key={askQ.id} options={askQ.options.map((o) => o.label)} onPick={(l) => answer(l)} onOther={() => taRef.current?.focus()} />}
 
       {pending.length > 0 && (
         <div className="attach">
@@ -453,7 +460,10 @@ export function Check() {
   );
 }
 
-function Bubble({ m, onDetail, onTestCopied, onReplied, onResume }: { m: Msg; onDetail: (r: CheckResult) => void; onTestCopied: (say: string) => void; onReplied: () => void; onResume: (c: SavedChat) => void }) {
+function Bubble({ m, onDetail, onTestCopied, onReplied, onResume, openQ, maxChars, onAnswer }: {
+  m: Msg; onDetail: (r: CheckResult) => void; onTestCopied: (say: string) => void; onReplied: () => void; onResume: (c: SavedChat) => void;
+  openQ?: string; maxChars: number; onAnswer: (label: string | null, own?: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   // Tofu's bubbles come in one after another, each after the previous one finished typing.
   const [delay] = useState(() => slotFor(m));
@@ -478,6 +488,8 @@ function Bubble({ m, onDetail, onTestCopied, onReplied, onResume }: { m: Msg; on
       );
     case 'aiNote':
       return <AiNote />;
+    case 'choices':
+      return <Choices options={m.options} picked={m.picked} typed={m.typed} active={openQ === m.qid} maxChars={maxChars} onPick={(l) => onAnswer(l)} onOwn={(t) => onAnswer(null, t)} />;
     case 'recent':
       return (
         <div className="ml-10 self-stretch flex flex-col gap-1.5">

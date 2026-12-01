@@ -1,4 +1,4 @@
-import { PenLine, Send } from 'lucide-react';
+import { Check, PenLine, Send } from 'lucide-react';
 import { forwardRef, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../store';
 
@@ -53,23 +53,59 @@ export function Chips({ chips, onChip }: { chips: string[]; onChip: (c: string) 
 }
 
 /**
- * A multiple-choice answer: one row per option (A, B, C…) plus "Khác" to write an answer in one's own words in the
- * box below. Shown once the question has finished typing.
+ * A multiple-choice answer shown right under Tofu's question, like a question card in a chat with Claude: one row per
+ * option (A, B, C…) and "Khác" that opens a box to answer in one's own words. Once answered it keeps only the answer.
  */
-export function Choices({ options, onPick, onOther }: { options: string[]; onPick: (label: string) => void; onOther: () => void }) {
+export function Choices({ options, picked, typed, active, maxChars, onPick, onOwn }: {
+  options: string[]; picked?: string; typed?: boolean; active: boolean; maxChars: number;
+  onPick: (label: string) => void; onOwn: (text: string) => void;
+}) {
   const [delay] = useState(waitLeft);
+  const [other, setOther] = useState(false);
+  const [own, setOwn] = useState('');
+  const inRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (other) inRef.current?.focus(); }, [other]);
+  const sendOwn = () => { if (own.trim()) onOwn(own.trim()); };
+
+  if (picked) {
+    const k = options.indexOf(picked);
+    return (
+      <div className="choices done">
+        <div className="choice picked">
+          <span className="key">{typed || k < 0 ? <PenLine size={14} strokeWidth={2.5} /> : String.fromCharCode(65 + k)}</span>
+          <span className="flex-1 min-w-0">{picked}</span>
+          <Check size={16} strokeWidth={3} className="text-brand flex-none" />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="choices live-in" style={{ animationDelay: `${delay}ms` }} role="group" aria-label="Chọn câu trả lời">
       {options.map((o, i) => (
-        <button key={o} className="choice" onClick={() => onPick(o)}>
+        <button key={o} className="choice" disabled={!active} onClick={() => onPick(o)}>
           <span className="key">{String.fromCharCode(65 + i)}</span>
           <span className="flex-1 min-w-0">{o}</span>
         </button>
       ))}
-      <button className="choice other" onClick={onOther}>
-        <span className="key"><PenLine size={14} strokeWidth={2.5} /></span>
-        <span className="flex-1 min-w-0">Khác, tự trả lời</span>
-      </button>
+      {other ? (
+        <div className="choice own">
+          <span className="key"><PenLine size={14} strokeWidth={2.5} /></span>
+          <input
+            ref={inRef}
+            value={own}
+            maxLength={maxChars}
+            placeholder="Trả lời theo ý bạn…"
+            onChange={(e) => setOwn(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendOwn(); } if (e.key === 'Escape') setOther(false); }}
+          />
+          <button className="send" aria-label="Gửi câu trả lời" disabled={!own.trim() || !active} onClick={sendOwn}><Send size={16} /></button>
+        </div>
+      ) : (
+        <button className="choice other" disabled={!active} onClick={() => setOther(true)}>
+          <span className="key"><PenLine size={14} strokeWidth={2.5} /></span>
+          <span className="flex-1 min-w-0">Khác, tự trả lời</span>
+        </button>
+      )}
     </div>
   );
 }
