@@ -43,6 +43,7 @@ class CardSeeder(private val repo: ScamCardRepository, private val retriever: Ca
     log.info("Scam cards: {} seeded, {} refreshed, {} total", fresh.size, refreshed.size, repo.count())
     retriever.rebuild()
     feed.seedFromCards()
+    feed.seedCurated()
   }
 }
 
