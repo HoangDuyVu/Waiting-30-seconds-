@@ -71,9 +71,10 @@ app:
     # Daily at 06:00 Vietnam time (cron below); needs Claude. Drafts only: a person publishes.
     enabled: ${RESEARCH_ENABLED:true}
     cron: ${RESEARCH_CRON:0 0 6 * * *}
-    max-searches: ${RESEARCH_MAX_SEARCHES:5}
+    # Searches run from code (dynamic filtering) count too; one query list in code can use several at once.
+    max-searches: ${RESEARCH_MAX_SEARCHES:10}
     max-drafts: ${RESEARCH_MAX_DRAFTS:3}
-    max-runs-per-day: ${RESEARCH_MAX_RUNS:3}
+    max-runs-per-day: ${RESEARCH_MAX_RUNS:4}
     # "Lướt tin": the agent also keeps articles and videos it finds. Videos (any channel) wait for a person to approve.
     video-hosts: ${RESEARCH_VIDEO_HOSTS:youtube.com,youtu.be,tiktok.com}
     max-feed-items: ${RESEARCH_MAX_FEED:8}

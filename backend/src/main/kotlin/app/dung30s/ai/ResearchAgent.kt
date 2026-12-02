@@ -253,7 +253,7 @@ class ResearchAgent(
       MessageParam.ofUserOfContentBlockParams(
         listOf(
           com.anthropic.models.messages.ContentBlockParam.ofText(
-            "Hôm nay là ${LocalDate.now(vn)}. Tìm các bài báo và video cảnh báo thủ đoạn lừa đảo mới trong khoảng 14 ngày gần đây.\n" +
+            "Hôm nay là ${LocalDate.now(vn)}. Tìm các bài báo và video cảnh báo thủ đoạn lừa đảo mới trong khoảng 14 ngày gần đây. Bạn có tối đa ${props.research.maxSearches} lượt tìm (tính cả lượt tìm trong code).\n" +
               "<kho_hien_co>\n$known\n$drafts\n</kho_hien_co>\n<da_dang_luot_tin>\n$shown\n</da_dang_luot_tin>",
           ),
         ),
@@ -263,7 +263,7 @@ class ResearchAgent(
     var nudged = false
     while (turns++ < 6) {
       // Adaptive thinking with a readable summary: the admin tab shows why the agent searched what it did.
-      val b = claude.base(Prompts.researcher, 12000, claude.effort("low"), tier = ClaudeGateway.Tier.RESEARCH).messages(history)
+      val b = claude.base(Prompts.researcher, 16000, claude.effort("medium"), tier = ClaudeGateway.Tier.RESEARCH).messages(history)
       if (!basicSearch) b.thinking(ThinkingConfigAdaptive.builder().display(ThinkingConfigAdaptive.Display.SUMMARIZED).build())
       if (basicSearch) {
         b.addTool(com.anthropic.models.messages.WebSearchTool20250305.builder().maxUses(props.research.maxSearches).allowedDomains(domains).build())
