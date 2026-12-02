@@ -1,4 +1,4 @@
-import { ArrowLeft, Check as CheckIcon, ChevronDown, ChevronRight, Lock, Loader2, MoreHorizontal, Plus, RotateCcw, Wrench, X } from 'lucide-react';
+import { ArrowLeft, Check as CheckIcon, ChevronDown, ChevronRight, Landmark, Link2, Lock, Loader2, MoreHorizontal, Phone, Plus, RotateCcw, Users, Wrench, X } from 'lucide-react';
 import { cloneElement, useEffect, useRef, useState } from 'react';
 import { api, ApiError, readImage, type AgentStep, type CheckResult, type HistoryItem, type CheckStart, type ProbeQuestion, type ReactionResult, type ReactionTest, type ReportCandidate, type SavedReport } from '../api';
 import { ago, loadChats, saveChat, type SavedChat } from '../chats';
@@ -628,8 +628,9 @@ function Bubble({ m, onDetail, onTestCopied, onReplied, onResume, openQ, maxChar
               </ul>
             )}
             {(r.cards[0] || r.sources.length > 0) && (
-              <SourceLine title={r.cards[0]?.title} source={r.sources[0]} seen={r.seen} />
+              <SourceLine title={r.cards[0]?.title} source={r.sources[0]} />
             )}
+            <Community r={r} />
             <button className="h-10 rounded-xl bg-brand-soft text-brand-ink font-semibold text-[14px] w-full" onClick={() => onDetail(r)}>Xem chi tiết</button>
           </div>
         </div>
@@ -637,6 +638,35 @@ function Bubble({ m, onDetail, onTestCopied, onReplied, onResume, openQ, maxChar
     }
   }
   }
+}
+
+const KIND_ICON: Record<string, typeof Phone> = { PHONE: Phone, ACCOUNT: Landmark, LINK: Link2 };
+
+/**
+ * What other users already know: how many met the same scam lately, and for each number, account or link in the
+ * message how many people reported it (looked up by code for every value, not only the ones the agent checked).
+ */
+function Community({ r }: { r: CheckResult }) {
+  const reports = r.reports.slice(0, 3);
+  if (!r.seen && !reports.length) return null;
+  return (
+    <div className="mb-2.5 rounded-xl bg-bg px-3 py-2.5 flex flex-col gap-1.5 text-[13px] leading-snug">
+      {r.seen > 0 && (
+        <div className="flex items-center gap-2"><Users size={15} className="text-brand flex-none" /><span><b className="tabular">{r.seen} người</b> gặp chiêu này trong 30 ngày</span></div>
+      )}
+      {reports.map((h) => {
+        const Icon = KIND_ICON[h.kind] ?? Phone;
+        return (
+          <div key={h.kind + h.value} className="flex items-start gap-2">
+            <Icon size={15} className={`flex-none mt-px ${h.reports > 0 ? 'text-danger' : 'text-ink-3'}`} />
+            <span className="min-w-0 break-words"><b className="tabular">{h.value}</b>{' · '}
+              {h.reports > 0 ? <span className="text-danger font-semibold">{h.reports} người đã báo cáo lừa đảo</span> : <span className="text-ink-2">chưa ai báo cáo, chưa chắc an toàn</span>}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function AiNote() {

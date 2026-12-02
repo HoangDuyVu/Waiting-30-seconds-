@@ -217,7 +217,12 @@ class CheckService(
 
     // The card behind the verdict: the best match when the message looks risky (its sources are the evidence shown).
     val card = bestCard
-    val seen = card?.let { caseStats.recentByCard()[it.id] } ?: 0
+    // "N người gặp": other people whose message matched the same scam in the last 30 days (their checks, or the
+    // anonymized cases they chose to share), counted per person; nothing about them is shown.
+    val seen = card?.let {
+      val since = java.time.Instant.now().minus(CaseStats.WINDOW_DAYS.toLong(), java.time.temporal.ChronoUnit.DAYS)
+      maxOf(caseStats.recentByCard()[it.id] ?: 0, records.countOtherUsersByCardSince(it.id, since, userId).toInt())
+    } ?: 0
     val result = CheckResult(
       checkId, risk.level, risk.label, risk.points, risk.decisive,
       evidence.sortedBy { Signals.get(it.code)?.group?.ordinal ?: 9 }.map { it.view() },

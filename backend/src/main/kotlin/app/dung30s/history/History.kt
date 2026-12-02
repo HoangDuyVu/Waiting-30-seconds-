@@ -37,6 +37,10 @@ interface CheckRecordRepository : JpaRepository<CheckRecord, UUID> {
   fun findByKind(kind: String): List<CheckRecord>
 
   fun findByIdAndUserId(id: UUID, userId: UUID): CheckRecord?
+
+  /** How many other people had a message matched to this scam card since [after] (one per person, nothing else read). */
+  @org.springframework.data.jpa.repository.Query("select count(distinct r.userId) from CheckRecord r where r.cardId = :cardId and r.createdAt > :after and r.userId <> :me")
+  fun countOtherUsersByCardSince(cardId: String, after: Instant, me: UUID): Long
 }
 
 /** [hasResult]: the full result was saved and can be reopened. */

@@ -1,5 +1,7 @@
 package app.dung30s.ai
 
+import app.dung30s.knowledge.ReportExtractor
+
 import app.dung30s.security.AgentId
 import app.dung30s.security.AgentPolicy
 import app.dung30s.security.Guard
@@ -188,6 +190,7 @@ class InvestigationAgent(
       history += MessageParam.ofUserOfContentBlockParams(results)
     }
     if (run.ruleEvidence.isEmpty()) run.ruleEvidence = RuleDetector.scan(run.fullText)
+    sweepReports(run.fullText, run.reportHits, run.evidence)
 
     val chosen = run.chosenCards?.mapNotNull { run.cards[it] }?.takeIf { it.isNotEmpty() }
       ?: retriever.search(run.fullText, run.evidence.keys, profiles.tagsOf(userId), 2).filter { it.score > 4 }
@@ -287,6 +290,20 @@ class InvestigationAgent(
     else -> "Không có công cụ $name."
   }
 
+  /**
+   * Every phone number, account and link in the message is looked up in the community reports by code, whatever the
+   * model chose to check. Each lookup is kept, also "nobody reported it", so the verdict can say how many people
+   * reported that number; a reported one is evidence R1.
+   */
+  private fun sweepReports(text: String, hits: MutableList<app.dung30s.knowledge.ReportLookup>, evidence: MutableMap<String, Evidence>) {
+    for (f in ReportExtractor.extract(text)) {
+      if (hits.any { it.kind == f.kind && reports.normalize(it.kind, it.value) == f.norm }) continue
+      val hit = reports.lookup(f.value).copy(value = f.value.trim())
+      hits += hit
+      if (hit.reports > 0 && QuoteVerifier.appearsIn(f.value.trim(), text)) evidence.putIfAbsent("R1", Evidence("R1", f.value.trim(), "message", hit.note))
+    }
+  }
+
   private fun addReportHit(run: Run, hit: app.dung30s.knowledge.ReportLookup, raw: String) {
     run.reportHits += hit
     if (QuoteVerifier.appearsIn(raw, run.fullText)) run.evidence.putIfAbsent("R1", Evidence("R1", raw, "message", hit.note))
@@ -304,10 +321,8 @@ class InvestigationAgent(
     val links = LinkChecker.extractUrls(text).map(LinkChecker::check)
     val hits = mutableListOf<app.dung30s.knowledge.ReportLookup>()
     if (links.isNotEmpty()) emit(AgentStep("kiem_tra_link", "Đang kiểm tra link", links.first().host))
-    links.forEach { l -> reports.lookup(l.host).takeIf { it.reports > 0 }?.let { hits += it; evidence.putIfAbsent("R1", Evidence("R1", l.url, "message", it.note)) } }
-    val numbers = Regex("""(?<![\d])\d[\d .]{7,18}\d(?![\d])""").findAll(text).map { it.value }.filter { it.filter(Char::isDigit).length in 9..16 }.toList()
-    if (numbers.isNotEmpty()) emit(AgentStep("kiem_tra_tai_khoan", "Đang tra số trong báo cáo cộng đồng"))
-    numbers.forEach { n -> reports.lookup(n).takeIf { it.reports > 0 }?.let { hits += it; evidence.putIfAbsent("R1", Evidence("R1", n.trim(), "message", it.note)) } }
+    if (ReportExtractor.extract(text).any { it.kind != "LINK" }) emit(AgentStep("kiem_tra_tai_khoan", "Đang tra số trong báo cáo cộng đồng"))
+    sweepReports(text, hits, evidence)
     emit(AgentStep("tim_the_chieu_tro", "Đang so với các chiêu đã biết"))
     val cards = retriever.search(text, evidence.keys, profiles.tagsOf(userId), 3)
     evidence.values.filter { it.code != "R1" }.forEach { emit(AgentStep("ghi_bang_chung", "Ghi bằng chứng: ${Signals.get(it.code)?.name}", it.quote)) }
