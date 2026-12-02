@@ -27,4 +27,16 @@ class OffTopicTest {
     assertNull(OffTopicRules.precheck("Tối nay cả nhà ăn cơm lúc 7 giờ", false))
     assertTrue(OffTopicRules.mustCheck("Gửi mã OTP cho mình nhé"))
   }
+
+  @Test fun `a question about a number is answered from the reports, a message with a number is checked`() {
+    assertEquals(1, LookupQuestion.detect("check số 0347222533 có lừa đảo kh?")?.size)
+    assertEquals(1, LookupQuestion.detect("0347222533")?.size)
+    assertEquals(1, LookupQuestion.detect("STK 1903 5566 7788 Techcombank có uy tín không")?.size)
+    assertEquals(1, LookupQuestion.detect("tra giúp số 0912 345 678")?.size)
+    // A message from someone, with a request or a scam signal: the full check.
+    assertNull(LookupQuestion.detect("Em nạp 200k vào STK 1903556677 để nhận nhiệm vụ, hoàn 260k ngay nha"))
+    assertNull(LookupQuestion.detect("Gọi cho chị số 0912345678 nhé, chị chờ"))
+    assertNull(LookupQuestion.detect("link này có lừa không https://bit.ly/abc"))
+    assertNull(LookupQuestion.detect("Tối nay cả nhà ăn cơm lúc 7 giờ"))
+  }
 }

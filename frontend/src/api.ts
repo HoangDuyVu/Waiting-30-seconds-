@@ -69,7 +69,10 @@ export type CheckStart = { checkId: string; mode: string; summary: string; evide
   /** Answers from earlier in this chat that count again; their questions are not asked again. */
   reused?: number;
   /** Not a message to check (a greeting, a random photo, spam): show the reply, ask nothing. */
-  offTopic?: { kind: string; reply: string } | null };
+  offTopic?: { kind: string; reply: string } | null;
+  /** "Is this number a scam?": community reports for each number or account, answered without questions. */
+  lookups?: ReportLookup[] | null };
+export type ReportLookup = { value: string; kind: string; reports: number; lastReported: string | null; note: string };
 export type ImageIn = { data: string; type: string };
 export type Advice = { headline: string; advice: string; verifyStep: string; mode: string };
 export type CheckResult = {

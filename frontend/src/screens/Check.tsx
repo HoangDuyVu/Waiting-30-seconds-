@@ -1,6 +1,6 @@
 import { ArrowLeft, Check as CheckIcon, ChevronDown, ChevronRight, Landmark, Link2, Lock, Loader2, MoreHorizontal, Phone, Plus, RotateCcw, Users, Wrench, X } from 'lucide-react';
 import { cloneElement, useEffect, useRef, useState } from 'react';
-import { api, ApiError, readImage, type AgentStep, type CheckResult, type HistoryItem, type CheckStart, type ProbeQuestion, type ReactionResult, type ReactionTest, type ReportCandidate, type SavedReport } from '../api';
+import { api, ApiError, readImage, type AgentStep, type CheckResult, type HistoryItem, type CheckStart, type ProbeQuestion, type ReactionResult, type ReactionTest, type ReportCandidate, type ReportLookup, type SavedReport } from '../api';
 import { ago, loadChats, saveChat, type SavedChat } from '../chats';
 import { Chips, Choices, Composer, reserve, shrink, typeMs, Typewriter } from '../components/Chat';
 import { ReactionTests, SourceLine } from '../components/Evidence';
@@ -26,6 +26,7 @@ type Msg =
   | { id: number; from: 'steps'; steps: AgentStep[]; mode: string }
   | { id: number; from: 'result'; result: CheckResult }
   | { id: number; from: 'report'; items: SavedReport[] }
+  | { id: number; from: 'lookup'; items: ReportLookup[] }
   | { id: number; from: 'share'; text: string }
   | { id: number; from: 'tests'; tests: ReactionTest[]; note: string }
   | { id: number; from: 'reaction'; res: ReactionResult };
@@ -245,6 +246,16 @@ export function Check() {
         advanceLive(s);
       });
       dropTyping();
+      // "Is this number a scam?": the community reports, at once. No probe questions: there is no message to read.
+      if (start.lookups?.length) {
+        const hit = start.lookups.some((l) => l.reports > 0);
+        push({ from: 'bot', mood: hit ? 'alert' : 'calm', text: hit ? 'Cẩn thận! Cộng đồng đã báo cáo lừa đảo.' : 'Chưa ai báo cáo trong kho cộng đồng.' });
+        push({ from: 'lookup', items: start.lookups });
+        quick.current = start.lookups.filter((l) => l.kind !== 'LINK').map((l) => ({ kind: l.kind as ReportCandidate['kind'], value: l.value, bank: null, total: l.reports }));
+        setMode('done');
+        setChips([...quick.current.map(chipFor), 'Tin khác']);
+        return;
+      }
       // A greeting, a random photo, spam: Tofu says so and asks for a message, with nothing to answer.
       if (start.offTopic) {
         if (steps.length) push({ from: 'steps', steps, mode: start.mode });
@@ -548,6 +559,31 @@ function Bubble({ m, onDetail, onTestCopied, onReplied, onResume, openQ, maxChar
           {open && <ol className="mt-1.5 flex flex-col gap-1 list-decimal pl-4">{m.steps.map((s, i) => <li key={i}>{s.label}{s.detail ? <span className="text-ink-3">: {s.detail.slice(0, 70)}</span> : null}</li>)}</ol>}
         </button>
       );
+    case 'lookup': {
+      const hit = m.items.some((l) => l.reports > 0);
+      return (
+        <div className="msg bot wide">
+          <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood={hit ? 'alert' : 'calm'} size={30} /></span>
+          <div className="bb flex flex-col gap-2">
+            {m.items.map((l) => {
+              const Icon = KIND_ICON[l.kind] ?? Phone;
+              return (
+                <div key={l.kind + l.value} className="flex items-start gap-2.5">
+                  <span className={`w-8 h-8 rounded-full grid place-items-center flex-none ${l.reports > 0 ? 'bg-[#fde2e7] text-danger' : 'bg-bg text-ink-2'}`}><Icon size={16} /></span>
+                  <span className="min-w-0 text-[14px] leading-snug">
+                    <b className="block tabular break-words">{l.value}</b>
+                    {l.reports > 0
+                      ? <span className="text-danger font-semibold">{l.reports} người đã báo cáo lừa đảo{l.lastReported ? ` · gần nhất ${new Date(l.lastReported).toLocaleDateString('vi-VN')}` : ''}</span>
+                      : <span className="text-ink-2">Chưa ai báo cáo</span>}
+                  </span>
+                </div>
+              );
+            })}
+            <p className="text-[13px] text-ink-2 leading-snug">{hit ? 'Đừng chuyển tiền hay đọc mã OTP cho số này.' : 'Chưa có báo cáo chưa chắc là an toàn. Họ nhắn gì thì dán cả tin nhắn, Tofu xem kỹ giúp.'}</p>
+          </div>
+        </div>
+      );
+    }
     case 'report':
       return (
         <div className="msg bot wide">

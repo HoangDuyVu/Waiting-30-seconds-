@@ -47,3 +47,22 @@ object OffTopicRules {
   fun mustCheck(text: String): Boolean =
     text.isNotBlank() && (RuleDetector.scan(text).isNotEmpty() || ReportExtractor.extract(text).isNotEmpty() || LinkChecker.extractUrls(text).isNotEmpty())
 }
+
+/**
+ * "check số 0347 222 533 có lừa đảo không?", or a bare number: a question about a phone number or account, not a
+ * message from someone. Answered at once from the community reports, without probe questions or the AI.
+ * Links are left to the full check (it looks at the domain too); anything with a scam signal is a message to check.
+ */
+object LookupQuestion {
+  private val asking = Regex("""\b(check|chek|ck|kiem tra|ktra|tra|tra cuu|tra giup|xem|xem giup|lua|lua dao|scam|uy tin|an toan|co phai|dang tin|tin duoc|bao cao|cua ai|la ai|so nay|stk nay|tai khoan nay|co sao|co van de|nguy hiem)\b""")
+
+  fun detect(text: String): List<app.dung30s.knowledge.Found>? {
+    val found = ReportExtractor.extract(text)
+    if (found.isEmpty() || found.size > 3 || found.any { it.kind == "LINK" } || LinkChecker.extractUrls(text).isNotEmpty()) return null
+    val rest = found.fold(text) { t, f -> t.replace(f.value, " ") }
+    if (RuleDetector.scan(rest).isNotEmpty()) return null
+    val words = TextFold.loose(rest).lowercase().split(' ').filter { it.isNotBlank() }
+    val bare = words.size <= 3
+    return found.takeIf { words.size <= 14 && (bare || asking.containsMatchIn(words.joinToString(" "))) }
+  }
+}

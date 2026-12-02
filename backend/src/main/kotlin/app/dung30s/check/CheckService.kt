@@ -62,6 +62,8 @@ data class CheckStart(
   val reused: Int = 0,
   /** Not a message to check (a greeting, a random photo, spam): the chat shows [OffTopic.reply] and stops. */
   val offTopic: app.dung30s.risk.OffTopic? = null,
+  /** "Is this number a scam?": what the community reported about each number or account, answered without questions. */
+  val lookups: List<ReportLookup>? = null,
 )
 
 data class UsageReport(val inputTokens: Long, val outputTokens: Long, val llmCalls: Int, val costUsd: Double)
@@ -138,6 +140,7 @@ class CheckService(
   private val judge: ReactionJudge,
   private val chats: ChatSessions,
   private val reader: app.dung30s.ai.AnswerReader,
+  private val reportService: app.dung30s.knowledge.ReportService,
 ) {
   private val sessions = TtlStore<Session>(Duration.ofMinutes(30))
 
@@ -154,6 +157,10 @@ class CheckService(
     // Without the AI a photo is not read, so only its caption counts.
     app.dung30s.risk.OffTopicRules.precheck(input.text, input.images.isNotEmpty() && claude.enabled)?.let {
       return CheckStart(UUID.randomUUID().toString(), "rules", "", emptyList(), emptyList(), emptyList(), null, emptyList(), chats.view(userId, chatId), 0, it)
+    }
+    if (input.images.isEmpty()) app.dung30s.risk.LookupQuestion.detect(input.text)?.let { found ->
+      val lookups = found.map { reportService.lookup(it.value) }
+      return CheckStart(UUID.randomUUID().toString(), "rules", "", emptyList(), emptyList(), emptyList(), null, emptyList(), chats.view(userId, chatId), 0, lookups = lookups)
     }
     usage.ensureQuota(userId)
     chats.countTurn(userId, chatId)
