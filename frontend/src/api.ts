@@ -67,7 +67,9 @@ export type AgentStep = { tool: string; label: string; detail: string | null };
 export type SessionView = { turns: number; maxTurns: number; remembered: number; compressed: number; contextChars: number };
 export type CheckStart = { checkId: string; mode: string; summary: string; evidence: SignalView[]; cards: Card[]; questions: ProbeQuestion[]; transcript: string | null; links: LinkReport[]; session: SessionView | null;
   /** Answers from earlier in this chat that count again; their questions are not asked again. */
-  reused?: number };
+  reused?: number;
+  /** Not a message to check (a greeting, a random photo, spam): show the reply, ask nothing. */
+  offTopic?: { kind: string; reply: string } | null };
 export type ImageIn = { data: string; type: string };
 export type Advice = { headline: string; advice: string; verifyStep: string; mode: string };
 export type CheckResult = {

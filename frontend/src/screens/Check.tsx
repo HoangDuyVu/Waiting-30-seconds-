@@ -245,6 +245,15 @@ export function Check() {
         advanceLive(s);
       });
       dropTyping();
+      // A greeting, a random photo, spam: Tofu says so and asks for a message, with nothing to answer.
+      if (start.offTopic) {
+        if (steps.length) push({ from: 'steps', steps, mode: start.mode });
+        push({ from: 'bot', mood: 'think', text: start.offTopic.reply });
+        setMode('idle');
+        setChips(SAMPLES.map((s) => s.label));
+        refreshMe();
+        return;
+      }
       flow.current = { start, qi: 0, answers: {}, typed: {}, text: payload.text };
       push({ from: 'steps', steps, mode: start.mode });
       const ss = start.session;

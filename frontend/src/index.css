@@ -257,12 +257,16 @@ body {
 .msg.bot .bb { background: var(--color-surface); border-bottom-left-radius: 6px; box-shadow: var(--shadow-card); }
 .msg.bot.wide .bb { max-width: 88%; width: 88%; padding: 12px; }
 .msg.me { justify-content: flex-end; }
+/* Screenshots with a caption: the photos on top, the text under them, both on the right. */
+.msg.me:has(.imgs) { flex-direction: column; align-items: flex-end; gap: 4px; }
+.msg.me:has(.imgs) .imgs { max-width: 78%; }
 /* The bottom padding is a border in the bubble colour: a clamped box clips at its padding edge, so padding would show half of line 7. */
 .msg.me .bb { background: var(--color-brand); color: #fff; border-bottom-right-radius: 6px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0; border-bottom: 10px solid var(--color-brand); }
 .msg.me img { max-width: 70%; border-radius: 16px; }
 .msg.me .imgs { display: flex; gap: 4px; justify-content: flex-end; max-width: 78%; }
 .msg.me .imgs img { max-width: 100%; min-width: 0; flex: 1 1 0; object-fit: cover; max-height: 220px; }
-.msg.me .imgs.n1 img { flex: none; max-width: 100%; max-height: none; }
+/* A tall phone screenshot shows its top part, so it does not fill the whole chat. */
+.msg.me .imgs.n1 img { flex: none; max-width: 100%; max-height: 340px; object-position: top; }
 .attach { display: flex; align-items: center; gap: 8px; padding: 8px 12px 6px; background: var(--color-surface); box-shadow: 0 -1px 0 var(--color-line); flex: none; }
 .attach small { color: var(--color-ink-3); font-size: 13px; margin-left: 2px; }
 .att { position: relative; width: 56px; height: 56px; flex: none; }

@@ -60,6 +60,8 @@ data class CheckStart(
   val session: SessionView? = null,
   /** How many answers from earlier in this session count again (their questions are not asked again). */
   val reused: Int = 0,
+  /** Not a message to check (a greeting, a random photo, spam): the chat shows [OffTopic.reply] and stops. */
+  val offTopic: app.dung30s.risk.OffTopic? = null,
 )
 
 data class UsageReport(val inputTokens: Long, val outputTokens: Long, val llmCalls: Int, val costUsd: Double)
@@ -148,6 +150,11 @@ class CheckService(
   fun start(userId: UUID, input: CheckInput, chatId: String? = null, onStep: (AgentStep) -> Unit): CheckStart {
     validate(input)
     guard.enforce(userId, "check", input.text)
+    // "hi", "aaaaa": answered by code, before any AI call and without using a check of the day.
+    // Without the AI a photo is not read, so only its caption counts.
+    app.dung30s.risk.OffTopicRules.precheck(input.text, input.images.isNotEmpty() && claude.enabled)?.let {
+      return CheckStart(UUID.randomUUID().toString(), "rules", "", emptyList(), emptyList(), emptyList(), null, emptyList(), chats.view(userId, chatId), 0, it)
+    }
     usage.ensureQuota(userId)
     chats.countTurn(userId, chatId)
     // Earlier messages of this session reach the model only as the compressed memory, never in full.
@@ -155,6 +162,9 @@ class CheckService(
     val meter = UsageMeter()
     val found = agent.investigate(userId, withContext, meter, onStep)
     usage.record(userId, meter, countAction = true)
+    found.offTopic?.let {
+      return CheckStart(UUID.randomUUID().toString(), found.mode, "", emptyList(), emptyList(), emptyList(), found.transcript, emptyList(), chats.view(userId, chatId), 0, it)
+    }
     // A question answered earlier in this chat is never asked again (the model is told so, and code makes sure);
     // its answer still counts. Free places go to the next most useful questions not answered yet.
     val prior = chats.answered(userId, chatId)

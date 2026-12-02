@@ -51,6 +51,8 @@ data class Investigation(
   val mode: String,
   val rejectedQuotes: Int,
   val steps: List<AgentStep>,
+  /** Set when what was sent is not a message to check (a greeting, a random photo, spam): no questions, no verdict. */
+  val offTopic: app.dung30s.risk.OffTopic? = null,
 )
 
 /**
@@ -94,6 +96,11 @@ class InvestigationAgent(
         "trich_dan" to Tools.str("Câu trích nguyên văn, có thể nối hai đoạn bằng …"),
         "ly_do" to Tools.str("Một câu ngắn vì sao câu trích khớp dấu hiệu"),
       )),
+    Tools.tool("khong_lien_quan", "Dùng THAY cho ket_thuc_dieu_tra khi thứ người dùng gửi không phải tin nhắn, cuộc gọi hay giao dịch cần kiểm tra: ảnh không có đoạn chat/tin nhắn/màn hình chuyển tiền/trang web (ảnh thú cưng, phong cảnh, selfie, meme), chỉ chào hỏi hay thử, chữ vô nghĩa, hoặc câu hỏi không dính tới lừa đảo hay chuyển tiền.",
+      mapOf(
+        "loai" to Tools.str("not_a_message: ảnh không phải tin nhắn hay màn hình giao dịch; greeting: chỉ chào hỏi, thử; spam: chữ vô nghĩa, lặp; off_topic: câu hỏi ngoài phạm vi", app.dung30s.risk.OffTopicRules.KINDS),
+        "tra_loi" to Tools.str("Một câu ngắn, thân thiện, xưng Tofu gọi bạn: nói thấy gì và hỏi bạn có gửi nhầm không, mời gửi tin nhắn hoặc ảnh chụp đoạn chat. Không kết luận an toàn."),
+      )),
     Tools.tool("ket_thuc_dieu_tra", "Kết thúc điều tra: chọn thẻ chiêu trò giống nhất và câu hỏi dò cần hỏi người dùng.",
       mapOf(
         "the_giong_nhat" to Tools.strArray("Tối đa 3 id thẻ từ tim_the_chieu_tro, giống nhất trước. Rỗng nếu không thẻ nào giống."),
@@ -126,6 +133,7 @@ class InvestigationAgent(
     var chosenCards: List<String>? = null
     var chosenQuestions: List<String>? = null
     var summary = ""
+    var offTopic: app.dung30s.risk.OffTopic? = null
     val steps = mutableListOf<AgentStep>()
     val fullText: String get() = listOfNotNull(input.text.takeIf { it.isNotBlank() }, transcript).joinToString("\n")
   }
@@ -184,10 +192,15 @@ class InvestigationAgent(
         } catch (e: Exception) {
           ("Lỗi công cụ: ${e.message}") to true
         }
-        if (use.name() == "ket_thuc_dieu_tra") finished = true
+        if (use.name() == "ket_thuc_dieu_tra" || use.name() == "khong_lien_quan") finished = true
         ContentBlockParam.ofToolResult(ToolResultBlockParam.builder().toolUseId(use.id()).content(out).isError(isError).build())
       }
       history += MessageParam.ofUserOfContentBlockParams(results)
+    }
+    // Off topic only when nothing in it could be a scam: a number, an account, a link or a signal always gets checked.
+    val off = run.offTopic?.takeIf { run.evidence.isEmpty() && !app.dung30s.risk.OffTopicRules.mustCheck(run.fullText) }
+    if (off != null) {
+      return Investigation(emptyList(), emptyList(), emptyList(), emptyList(), "", run.transcript, emptyList(), emptyList(), "ai", run.rejected, run.steps, off)
     }
     if (run.ruleEvidence.isEmpty()) run.ruleEvidence = RuleDetector.scan(run.fullText)
     sweepReports(run.fullText, run.reportHits, run.evidence)
@@ -277,6 +290,13 @@ class InvestigationAgent(
           "Đã ghi $code."
         }
       }
+    }
+    "khong_lien_quan" -> {
+      val kind = (args["loai"] as? String)?.takeIf { it in app.dung30s.risk.OffTopicRules.KINDS } ?: "off_topic"
+      val said = (args["tra_loi"] as? String)?.trim()?.take(240)?.takeIf { it.isNotEmpty() && !it.contains("an toàn", ignoreCase = true) }
+      run.offTopic = app.dung30s.risk.OffTopic(kind, said ?: app.dung30s.risk.OffTopicRules.reply(kind))
+      emit(AgentStep(name, "Không phải tin nhắn cần kiểm tra"))
+      "Đã ghi nhận."
     }
     "ket_thuc_dieu_tra" -> {
       @Suppress("UNCHECKED_CAST")

@@ -121,6 +121,7 @@ class AgentPolicy(private val audit: AuditService) {
       "xem_ho_so_nguoi_dung" to Capability.READ_OWN_PROFILE,
       "ghi_bang_chung" to Capability.RECORD_EVIDENCE,
       "ket_thuc_dieu_tra" to Capability.RECORD_EVIDENCE,
+      "khong_lien_quan" to Capability.RECORD_EVIDENCE,
       "web_search" to Capability.WEB_SEARCH_ALLOWLIST,
       "web_fetch" to Capability.WEB_FETCH_ALLOWLIST,
       "luu_ket_qua" to Capability.WRITE_DRAFT_CARD,

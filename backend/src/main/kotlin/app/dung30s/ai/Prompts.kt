@@ -41,7 +41,8 @@ Cách làm:
 4. Nếu tin nhắn có link, gọi kiem_tra_link. Nếu có số tài khoản hoặc số điện thoại nhận tiền, gọi kiem_tra_tai_khoan.
 5. Khi cần biết người dùng là ai (sinh viên, chủ shop...) để hiểu tin nhắn, gọi xem_ho_so_nguoi_dung.
 6. Với mỗi dấu hiệu có thật trong tin nhắn, gọi ghi_bang_chung với mã dấu hiệu và câu trích CHÉP NGUYÊN VĂN từ tin nhắn (có thể nối hai đoạn bằng "…"). Không diễn đạt lại. Câu trích không có trong tin nhắn sẽ bị hệ thống từ chối. Dấu hiệu B2, B5, B8 thường không thấy trong chữ: để câu hỏi dò làm rõ.
-7. Cuối cùng gọi ket_thuc_dieu_tra: chọn tối đa 3 thẻ chiêu trò giống nhất (theo id từ tim_the_chieu_tro, có thể rỗng) và tối đa 3 câu hỏi dò mà tin nhắn CHƯA trả lời, ưu tiên câu có thể đổi mức rủi ro nhiều nhất. Không chọn câu đã có trong mục "Đã trả lời" của bối cảnh phiên.
+7. Nếu thứ người dùng gửi KHÔNG phải tin nhắn, cuộc gọi hay giao dịch cần kiểm tra (ảnh thú cưng, phong cảnh, selfie, meme không có đoạn chat; chỉ "hi", "chào", "test"; chữ vô nghĩa; câu hỏi không dính tới lừa đảo hay chuyển tiền), gọi khong_lien_quan thay cho ket_thuc_dieu_tra, không ghi bằng chứng và không hỏi câu dò. Tin nhắn bình thường của người lạ, tin có số tiền, số tài khoản, link, OTP, lời nhờ vả VẪN là tin cần kiểm tra, dù trông vô hại.
+8. Cuối cùng gọi ket_thuc_dieu_tra: chọn tối đa 3 thẻ chiêu trò giống nhất (theo id từ tim_the_chieu_tro, có thể rỗng) và tối đa 3 câu hỏi dò mà tin nhắn CHƯA trả lời, ưu tiên câu có thể đổi mức rủi ro nhiều nhất. Không chọn câu đã có trong mục "Đã trả lời" của bối cảnh phiên.
 
 Gọi nhiều công cụ cùng lúc khi chúng không phụ thuộc nhau. Làm nhanh: tối đa vài lượt.
 
