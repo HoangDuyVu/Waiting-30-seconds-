@@ -2,6 +2,7 @@ package app.dung30s.auth
 
 import app.dung30s.common.ApiException
 import app.dung30s.common.BadInput
+import app.dung30s.common.NotFound
 import app.dung30s.config.AppProperties
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
@@ -33,6 +34,7 @@ class AuthService(
   private val encoder: PasswordEncoder,
   private val jwt: JwtEncoder,
   private val props: AppProperties,
+  private val tokens: TokenCheck,
 ) {
   private val guestsByIp = ConcurrentHashMap<String, Pair<LocalDate, AtomicInteger>>()
 
@@ -51,7 +53,7 @@ class AuthService(
   fun register(email: String, password: String, name: String, upgradeFrom: UUID?): AuthResult {
     val mail = email.trim().lowercase()
     if (!mail.matches(Regex("""[^@\s]+@[^@\s]+\.[^@\s]+"""))) throw BadInput("Email chưa đúng")
-    if (password.length < 8) throw BadInput("Mật khẩu cần ít nhất 8 ký tự")
+    checkNewPassword(password)
     if (users.findByEmail(mail) != null) throw ApiException(HttpStatus.CONFLICT, "Email này đã có tài khoản", "exists")
     val role = if (mail in props.auth.adminEmails.map { it.lowercase() }) "ADMIN" else "USER"
     // A guest who signs up keeps their profile and history: the same row becomes a real account.
@@ -67,16 +69,101 @@ class AuthService(
     return AuthResult(issue(user), user.view())
   }
 
-  fun login(email: String, password: String): AuthResult {
-    val user = users.findByEmail(email.trim().lowercase())
+  /** [ip] keys the wrong-password limit, so nobody can lock others (the judges share one login) out of an account. */
+  fun login(email: String, password: String, ip: String = "-"): AuthResult {
+    val mail = email.trim().lowercase()
+    val key = "login|$ip|$mail"
+    tooManyMisses(key)
+    val user = users.findByEmail(mail)
     if (user?.passwordHash == null || !encoder.matches(password, user.passwordHash)) {
+      miss(key)
       throw ApiException(HttpStatus.UNAUTHORIZED, "Email hoặc mật khẩu chưa đúng", "auth")
     }
     return AuthResult(issue(user), user.view())
   }
 
-  private fun issue(user: User): String {
-    val now = Instant.now()
+  // Wrong passwords: after MAX_MISSES within MISS_WINDOW the same key waits.
+  private val misses = ConcurrentHashMap<String, MutableList<Instant>>()
+
+  private fun tooManyMisses(key: String) {
+    val list = misses[key] ?: return
+    val recent = synchronized(list) { list.removeIf { it.isBefore(Instant.now().minus(MISS_WINDOW)) }; list.size }
+    if (recent >= MAX_MISSES) throw ApiException(HttpStatus.TOO_MANY_REQUESTS, "Sai mật khẩu nhiều lần, thử lại sau 15 phút", "quota")
+  }
+
+  private fun miss(key: String) {
+    val list = misses.computeIfAbsent(key) { mutableListOf() }
+    synchronized(list) { list.add(Instant.now()) }
+  }
+
+  /** Checks the password of a signed-in account (change password, delete account), with the same wrong-password limit. */
+  private fun checkPassword(user: User, password: String, message: String) {
+    val key = "account|${user.id}"
+    tooManyMisses(key)
+    if (!encoder.matches(password, user.passwordHash)) { miss(key); throw BadInput(message) }
+  }
+
+  companion object {
+    const val MAX_MISSES = 10
+    val MISS_WINDOW: java.time.Duration = java.time.Duration.ofMinutes(15)
+  }
+
+  /** Signs out every other device: their tokens are older than the change. This device gets a fresh token. */
+  @Transactional
+  fun changePassword(userId: UUID, current: String, next: String): AuthResult {
+    val user = account(userId)
+    checkPassword(user, current, "Mật khẩu hiện tại chưa đúng")
+    checkNewPassword(next)
+    if (encoder.matches(next, user.passwordHash)) throw BadInput("Mật khẩu mới cần khác mật khẩu cũ")
+    // Tokens carry whole seconds: the cut-off is the next second, and the new token is dated to it.
+    val at = Instant.now().truncatedTo(ChronoUnit.SECONDS).plusSeconds(1)
+    user.passwordHash = encoder.encode(next)
+    user.passwordChangedAt = at
+    users.save(user)
+    tokens.refuseBefore(user.id, at)
+    return AuthResult(issue(user, at), user.view())
+  }
+
+  @Transactional
+  fun rename(userId: UUID, name: String): UserView {
+    val user = users.findById(userId).orElseThrow { NotFound("Tài khoản không còn") }
+    if (user.guest) throw BadInput("Tạo tài khoản trước để đặt tên")
+    val clean = name.trim().replace(Regex("""\s+"""), " ")
+    if (clean.isEmpty() || clean.length > 40) throw BadInput("Tên cần từ 1 đến 40 ký tự")
+    user.name = clean
+    return users.save(user).view()
+  }
+
+  /** Checks the password before the account is deleted; the caller deletes the data. */
+  fun confirmDelete(userId: UUID, password: String): User {
+    val user = account(userId)
+    checkPassword(user, password, "Mật khẩu chưa đúng")
+    return user
+  }
+
+  @Transactional
+  fun delete(user: User) {
+    users.delete(user)
+    tokens.refuseAll(user.id)
+  }
+
+  /** A real account (not a guest) that is not a shared, locked login. */
+  private fun account(userId: UUID): User {
+    val user = users.findById(userId).orElseThrow { NotFound("Tài khoản không còn") }
+    if (user.guest || user.passwordHash == null) throw BadInput("Tài khoản dùng thử chưa có mật khẩu")
+    if (user.email in props.auth.lockedEmails.map { it.lowercase() }) {
+      throw ApiException(HttpStatus.FORBIDDEN, "Tài khoản dùng chung cho giám khảo: không đổi mật khẩu hay xóa được", "locked")
+    }
+    return user
+  }
+
+  private fun checkNewPassword(password: String) {
+    if (password.length < 8) throw BadInput("Mật khẩu cần ít nhất 8 ký tự")
+    if (password.length > 72) throw BadInput("Mật khẩu tối đa 72 ký tự")
+  }
+
+  private fun issue(user: User, at: Instant = Instant.now()): String {
+    val now = at
     val claims = JwtClaimsSet.builder()
       .subject(user.id.toString())
       .issuedAt(now)

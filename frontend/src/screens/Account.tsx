@@ -1,6 +1,6 @@
 import { ChevronRight, Lock, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { api, ApiError, type AiStats, type AuditEntry, type Card, type FeedItem, type ResearchRun } from '../api';
+import { api, ApiError, tokenStore, type AiStats, type AuditEntry, type Card, type FeedItem, type ResearchRun } from '../api';
 import { clearChats } from '../chats';
 import { MoIcon } from '../components/MoIcon';
 import { ReportBox } from '../components/Report';
@@ -85,13 +85,103 @@ export function Account({ onRedoProfile }: { onRedoProfile: () => void }) {
 
       <div className="list mt-1">
         {me.user.role === 'ADMIN' && <button className="li" onClick={() => go('admin')}><MoIcon name="doc" size={32} /><span className="flex-1"><h4 className="!mb-0">Quản trị: thẻ nháp, nghiên cứu, nhật ký</h4></span><ChevronRight size={18} className="text-ink-3" /></button>}
+        {!me.user.guest && <Settings />}
         <button className="li" onClick={async () => {
           if (!confirm('Xóa toàn bộ lịch sử, chat đã lưu, hồ sơ và báo cáo của bạn? Không hoàn tác được.')) return;
           await api.wipe(); clearChats(me.user.id); await refreshMe(); notify('Đã xóa dữ liệu');
         }}><MoIcon name="trash" size={32} /><span className="flex-1"><h4 className="!mb-0">Xóa dữ liệu của tôi</h4></span><ChevronRight size={18} className="text-ink-3" /></button>
+        {!me.user.guest && !me.locked && <DeleteAccount />}
       </div>
       <button className="btn btn-line mt-4 !text-danger" onClick={signOut}><LogOut size={18} />{me.user.guest ? 'Thoát chế độ dùng thử' : 'Đăng xuất'}</button>
     </section>
+  );
+}
+
+/** A row of the account list that opens a small form under it. */
+function Row({ icon, title, open, onToggle, danger, children }: { icon: string; title: string; open: boolean; onToggle: () => void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <>
+      <button className="li" onClick={onToggle}>
+        <MoIcon name={icon} size={32} />
+        <span className="flex-1"><h4 className={`!mb-0 ${danger ? 'text-danger' : ''}`}>{title}</h4></span>
+        <ChevronRight size={18} className={`text-ink-3 transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && <div className="pb-4">{children}</div>}
+    </>
+  );
+}
+
+/** Name and password. The shared judges' account keeps its password (the server refuses too). */
+function Settings() {
+  const { me, notify, refreshMe } = useApp();
+  const [open, setOpen] = useState<'name' | 'pw' | null>(null);
+  const [name, setName] = useState('');
+  const [pw, setPw] = useState({ current: '', next: '', again: '' });
+  const [busy, setBusy] = useState(false);
+  if (!me) return null;
+  const toggle = (k: 'name' | 'pw') => { setOpen(open === k ? null : k); setName(me.user.name); setPw({ current: '', next: '', again: '' }); };
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    try { await fn(); } catch (e) { notify(e instanceof ApiError ? e.message : 'Có lỗi, thử lại nhé'); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <Row icon="user" title="Đổi tên" open={open === 'name'} onToggle={() => toggle('name')}>
+        <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.rename(name); await refreshMe(); setOpen(null); notify('Đã đổi tên'); }); }}>
+          <input className="field" value={name} maxLength={40} autoComplete="name" placeholder="Tên của bạn" onChange={(e) => setName(e.target.value)} />
+          <button className="btn btn-primary" disabled={busy || !name.trim() || name.trim() === me.user.name}>Lưu</button>
+        </form>
+      </Row>
+      {!me.locked && (
+        <Row icon="lock" title="Đổi mật khẩu" open={open === 'pw'} onToggle={() => toggle('pw')}>
+          <form className="flex flex-col gap-2.5" onSubmit={(e) => {
+            e.preventDefault();
+            if (pw.next !== pw.again) { notify('Hai mật khẩu mới chưa khớp'); return; }
+            run(async () => {
+              const r = await api.changePassword(pw.current, pw.next);
+              tokenStore.set(r.token);
+              await refreshMe();
+              setOpen(null);
+              notify('Đã đổi mật khẩu, máy khác đã đăng xuất');
+            });
+          }}>
+            <input className="field" type="password" required autoComplete="current-password" placeholder="Mật khẩu hiện tại" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+            <input className="field" type="password" required minLength={8} autoComplete="new-password" placeholder="Mật khẩu mới (ít nhất 8 ký tự)" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+            <input className="field" type="password" required minLength={8} autoComplete="new-password" placeholder="Nhập lại mật khẩu mới" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} />
+            <button className="btn btn-primary" disabled={busy}>Đổi mật khẩu</button>
+          </form>
+        </Row>
+      )}
+    </>
+  );
+}
+
+/** Deletes the account and all its data, after the password. */
+function DeleteAccount() {
+  const { me, notify, signOut } = useApp();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!me) return null;
+  return (
+    <Row icon="stop" title="Xóa tài khoản" danger open={open} onToggle={() => { setOpen(!open); setPassword(''); }}>
+      <form className="flex flex-col gap-2.5" onSubmit={async (e) => {
+        e.preventDefault();
+        if (!confirm('Xóa hẳn tài khoản cùng lịch sử, hồ sơ, báo cáo và Tofu của bạn? Không hoàn tác được.')) return;
+        setBusy(true);
+        try {
+          await api.deleteAccount(password);
+          clearChats(me.user.id);
+          signOut();
+          notify('Đã xóa tài khoản');
+        } catch (err) { notify(err instanceof ApiError ? err.message : 'Có lỗi, thử lại nhé'); } finally { setBusy(false); }
+      }}>
+        <p className="text-[13.5px] text-ink-2">Xóa hẳn tài khoản và mọi dữ liệu. Nhập mật khẩu để xác nhận.</p>
+        <input className="field" type="password" required autoComplete="current-password" placeholder="Mật khẩu" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button className="btn btn-line !text-danger" disabled={busy || !password}>Xóa tài khoản</button>
+      </form>
+    </Row>
   );
 }
 

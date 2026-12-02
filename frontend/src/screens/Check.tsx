@@ -464,7 +464,7 @@ export function Check() {
         onSubmit={submit}
         canSend={canSend}
         maxChars={lim.maxChars}
-        placeholder={askQ ? 'Hoặc tự trả lời ở đây…' : reacting ? 'Dán câu trả lời của họ…' : reportMode.current ? 'Số, STK hoặc link của kẻ lừa…' : 'Dán tin nhắn hoặc báo số lừa…'}
+        placeholder={askQ ? 'Hoặc tự trả lời ở đây…' : reacting ? 'Dán câu trả lời của họ…' : reportMode.current ? 'Số, STK hoặc link lừa…' : 'Dán tin nhắn hoặc số lừa…'}
         left={
           <>
             <button className="w-11 h-11 grid place-items-center flex-none disabled:opacity-40" aria-label="Thêm ảnh chụp màn hình" onClick={() => fileRef.current?.click()} disabled={mode === 'busy' || mode === 'ask' || reacting || pending.length >= lim.maxImages}>

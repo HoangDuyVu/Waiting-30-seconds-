@@ -30,6 +30,8 @@ data class AppProperties(
     val jwtSecret: String = "dev-only-secret-change-me-dev-only-secret-change-me",
     val tokenDays: Long = 30,
     val adminEmails: List<String> = emptyList(),
+    /** Shared accounts (the judges' login): nobody can change their password or delete them from the app. */
+    val lockedEmails: List<String> = emptyList(),
     val publicDeploy: Boolean = false,
   )
 

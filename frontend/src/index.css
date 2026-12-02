@@ -257,7 +257,8 @@ body {
 .msg.bot .bb { background: var(--color-surface); border-bottom-left-radius: 6px; box-shadow: var(--shadow-card); }
 .msg.bot.wide .bb { max-width: 88%; width: 88%; padding: 12px; }
 .msg.me { justify-content: flex-end; }
-.msg.me .bb { background: var(--color-brand); color: #fff; border-bottom-right-radius: 6px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+/* The bottom padding is a border in the bubble colour: a clamped box clips at its padding edge, so padding would show half of line 7. */
+.msg.me .bb { background: var(--color-brand); color: #fff; border-bottom-right-radius: 6px; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0; border-bottom: 10px solid var(--color-brand); }
 .msg.me img { max-width: 70%; border-radius: 16px; }
 .msg.me .imgs { display: flex; gap: 4px; justify-content: flex-end; max-width: 78%; }
 .msg.me .imgs img { max-width: 100%; min-width: 0; flex: 1 1 0; object-fit: cover; max-height: 220px; }
@@ -395,7 +396,7 @@ body {
 .reels-hook { margin-top: 8px; font-size: 14.5px; line-height: 1.45; padding: 10px 12px; border-radius: 14px; background: rgb(255 255 255 / 0.12); backdrop-filter: blur(10px); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .reels-hook b { color: #ffd27a; }
 .reels-src { margin-top: 8px; font-size: 13px; opacity: 0.8; }
-.reels-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 14px; border-radius: 12px; border: 0; font-size: 14px; font-weight: 700; color: #fff; background: rgb(255 255 255 / 0.16); backdrop-filter: blur(8px); text-decoration: none; }
+.reels-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 14px; white-space: nowrap; border-radius: 12px; border: 0; font-size: 14px; font-weight: 700; color: #fff; background: rgb(255 255 255 / 0.16); backdrop-filter: blur(8px); text-decoration: none; }
 .reels-btn.primary { background: var(--color-brand); }
 .reels-btn:active { transform: scale(0.97); }
 .reels-rail { position: absolute; right: 8px; bottom: calc(var(--safe-b) + 30px); z-index: 2; display: flex; flex-direction: column; gap: 18px; }
@@ -423,7 +424,7 @@ body {
 .vid-bars i { display: block; height: 100%; background: #fff; }
 .vid-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: linear-gradient(120deg, #a50064, #d82d8b); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0.01em; }
 .vid-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / 0.14); color: #fff; border: 0; }
-.vid-stage { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; padding: 6px 0; }
+.vid-stage { flex: 1; min-height: 0; position: relative; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 6px 0; overflow: hidden; }
 .vid-tap { position: absolute; top: 0; bottom: 0; width: 30%; z-index: 2; background: transparent; border: 0; }
 .vid-tap.left { left: 0; } .vid-tap.right { right: 0; }
 .vid-phone { height: min(100%, 520px); aspect-ratio: 9 / 18.5; border-radius: 30px; padding: 7px; background: #0b0b10; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.12), 0 24px 60px rgb(0 0 0 / 0.55); }
@@ -485,7 +486,9 @@ body {
 .call-label { font-size: 13.5px; color: rgb(255 255 255 / 0.55); margin: 4px 0 0; }
 .call.ended .call-status { color: #ff8a8a; }
 
-.call-mid { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; padding: 12px 0; }
+.call-mid { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 0; padding: 12px 0; overflow-y: auto; }
+/* Long captions scroll inside .call-mid; they start at the top so the first line is never cut off. */
+.call-mid:has(.call-cap) { justify-content: safe center; }
 .call-cap { border-radius: 18px; padding: 10px 14px; background: rgb(255 255 255 / 0.1); backdrop-filter: blur(10px); animation: pop 0.25s var(--ease) both; }
 .call-cap small { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: rgb(255 255 255 / 0.55); margin-bottom: 3px; }
 .call-cap p { margin: 0; font-size: 16px; line-height: 1.45; }
@@ -521,6 +524,20 @@ body {
 .call-key.on span { background: #fff; color: #1d1d22; }
 .call-key:disabled { opacity: 0.38; cursor: default; }
 
+/* Short phones (iPhone SE, small Androids): a smaller caller block and keys, so captions have room. */
+@media (max-height: 720px) {
+  .call-who { margin-top: 10px; }
+  .call-av { width: 72px; height: 72px; margin-bottom: 8px; }
+  .call-av svg { width: 38px; height: 38px; }
+  .call-who h1 { font-size: 26px; }
+  .call-status { font-size: 15px; margin-top: 4px; }
+  .call-grid { gap: 10px 10px; }
+  .call-key span { width: 56px; height: 56px; }
+  .call-key span svg { width: 24px; height: 24px; }
+  .call-ctl { gap: 14px; }
+  .call-btn { width: 64px; height: 64px; }
+  .call-cap p { font-size: 15px; }
+}
 .call-keypad { width: 100%; display: flex; flex-direction: column; gap: 8px; animation: pop 0.25s var(--ease) both; }
 .call-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .call-quick button { border: 0; border-radius: 16px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; background: rgb(255 255 255 / 0.14); color: #fff; text-align: left; }

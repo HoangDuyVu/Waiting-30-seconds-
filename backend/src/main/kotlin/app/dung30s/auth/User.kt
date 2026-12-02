@@ -17,6 +17,8 @@ class User(
   var name: String,
   var guest: Boolean,
   var role: String = "USER",
+  /** Tokens issued before this moment are refused (set when the password changes, so other devices sign out). */
+  @Column(name = "password_changed_at") var passwordChangedAt: Instant? = null,
   @Column(name = "created_at") val createdAt: Instant = Instant.now(),
 )
 

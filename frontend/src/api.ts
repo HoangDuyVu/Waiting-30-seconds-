@@ -19,7 +19,7 @@ export type Assessment = { answers: Record<string, string[]>; score: number; lev
 export type HistoryItem = { id: string; kind: string; level: number; title: string; signals: string[]; at: string; hasResult?: boolean };
 /** Per-message chat limits (characters, screenshots, image size) and messages per session. */
 export type ChatLimits = { maxChars: number; maxImages: number; maxImageKb: number; maxTurns: number };
-export type Me = { user: User; usage: Usage; profile: Assessment | null; history: HistoryItem[]; aiMode: 'ai' | 'rules'; limits?: ChatLimits };
+export type Me = { user: User; usage: Usage; profile: Assessment | null; history: HistoryItem[]; aiMode: 'ai' | 'rules'; limits?: ChatLimits; locked?: boolean };
 export type OnboardingQuestion = { key: string; text: string; hint: string; multi: boolean; options: { label: string; icon: string | null; weight: number }[]; more: string[] };
 
 export type QuizQuestion = { q: string; options: string[]; answer: number; why: string; evidence: string | null };
@@ -190,6 +190,10 @@ export const api = {
   /** A past result from the history. */
   historyResult: (id: string) => req<CheckResult>('GET', `/history/${id}`),
   wipe: () => req<{ deleted: boolean }>('DELETE', '/me/data'),
+  rename: (name: string) => req<User>('PUT', '/me/name', { name }),
+  /** Returns a fresh token for this device: other devices are signed out. */
+  changePassword: (current: string, next: string) => req<{ token: string; user: User }>('PUT', '/me/password', { current, next }),
+  deleteAccount: (password: string) => req<{ deleted: boolean }>('DELETE', '/me', { password }),
   questions: () => req<OnboardingQuestion[]>('GET', '/profile/questions'),
   saveProfile: (answers: Record<string, string[]>) => req<Assessment>('POST', '/profile', { answers }),
   cards: (params: { group?: string; forMe?: boolean; q?: string } = {}) => {

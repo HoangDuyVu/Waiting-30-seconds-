@@ -89,7 +89,7 @@ const SCENES: Scene[] = [
       <div className="vm-intro">
         <span className="vid-pill" style={{ opacity: prog(t, 200, 700) }}>Sắp ra mắt</span>
         <div style={{ transform: `scale(${0.6 + 0.4 * prog(t, 0, 600)})` }}><MyTofu mood="happy" size={110} /></div>
-        <b className="text-[19px] leading-tight text-center" style={{ opacity: prog(t, 600, 1100) }}>Tofu trong<br />màn hình chuyển tiền</b>
+        <b className="text-[19px] leading-tight text-center text-balance" style={{ opacity: prog(t, 600, 1100) }}>Tofu trong màn hình chuyển tiền</b>
         <span className="text-[11.5px] text-ink-2 text-center px-4" style={{ opacity: prog(t, 1300, 1800) }}>Cảnh báo ngay trước khi bạn bấm chuyển</span>
       </div>
     ),

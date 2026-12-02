@@ -18,6 +18,7 @@ const ICONS: Record<string, ReactNode> = {
   phone: (<><path d="M15 7h-4a4 4 0 0 0-4 4c0 16.6 13.4 30 30 30a4 4 0 0 0 4-4v-4l-8-4-4 4c-5-2-9-6-11-11l4-4z" {...tint(C.B)} /><path d="M28 7a13 13 0 0 1 13 13M28 14a6 6 0 0 1 6 6" stroke={C.P} /></>),
   folder: (<><path d="M6 14a4 4 0 0 1 4-4h9l4 5h15a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" {...tint(C.O)} /><path d="M24 21v11M19 27l5 5 5-5" stroke={C.B} /></>),
   doc: (<><path d="M12 6h16l10 10v23a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" {...tint(C.B)} /><path d="M28 6v10h10" stroke={C.B} /><path d="M15 26h12M15 33h8" stroke={C.P} /></>),
+  user: (<><circle cx="24" cy="16" r="8" {...tint(C.P)} /><path d="M8 41a16 16 0 0 1 32 0z" {...tint(C.B)} /></>),
   lock: (<><rect x="9" y="21" width="30" height="21" rx="5" {...tint(C.V)} /><path d="M15 21v-6a9 9 0 0 1 18 0v6" stroke={C.V} /><circle cx="24" cy="30" r="3" fill={C.K} stroke="none" /><path d="M24 33v3" stroke={C.K} /></>),
   shield: (<><path d="M24 5l15 6v11c0 10-6.5 17-15 21C15.5 39 9 32 9 22V11z" {...tint(C.B)} /><path d="M24 16v9" stroke={C.O} /><circle cx="24" cy="31" r="2" fill={C.O} stroke="none" /></>),
   police: (<><path d="M24 5l15 6v11c0 10-6.5 17-15 21C15.5 39 9 32 9 22V11z" {...tint(C.R)} /><path d="M24 15l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill={C.Y} stroke="none" /></>),

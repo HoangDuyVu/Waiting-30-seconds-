@@ -40,7 +40,7 @@ Tài khoản quản trị (duyệt thẻ chiêu trò): đăng ký bằng email t
 | **Lướt tin** | Vuốt dọc từng video, reel về chiêu lừa mới (kiểu reel, không có bài viết). Agent nghiên cứu gom mỗi sáng 6h: video YouTube/TikTok chờ quản trị duyệt (tab "Lướt tin" trong Quản trị), bài báo thành thẻ chiêu trò nháp. Video tự phát khi lướt tới và nhớ vị trí đang xem; nút "Học chiêu này" mở thẻ liên quan, "Gửi" chia sẻ cho người thân. Có sẵn các video, reel nhóm đã chọn và kiểm tra (`data/feed.json`). Người dùng **đề xuất tin, video** (nút bóng đèn): agent sàng lọc kiểm tra sơ bộ ngay, tin được giữ lại chờ admin duyệt, người dùng theo dõi trạng thái ở "Đề xuất của bạn" |
 | Giờ vàng | AI đọc biên lai/lời kể → 6 bước, câu nói với tổng đài soạn sẵn, **đơn trình báo nháp**, **gói chứng cứ .zip** |
 | Diễn tập | AI đóng vai kẻ lừa theo kịch bản đã công khai, cuối bài chỉ ra dấu hiệu. **Cuộc gọi lạ** (giả công an, giả ngân hàng đòi OTP, người thân "cấp cứu"): màn hình cuộc gọi đến như điện thoại thật, chuông, kẻ lừa nói bằng giọng đọc tiếng Việt của trình duyệt, người dùng trả lời bằng giọng nói (Web Speech API, chạy trên máy, không tốn token); nút đỏ cúp máy được chấm như từ chối. Máy không có giọng tiếng Việt → phụ đề; trình duyệt không nhận giọng nói hoặc chặn micro → gõ trả lời |
-| Tài khoản | Lượt AI hôm nay, token tháng này, lịch sử (chỉ kết quả), báo số điện thoại/STK/link lừa (dán cả đoạn chat, Tofu tự tìm, tick chọn rồi báo; danh sách "Bạn đã báo" có hoàn tác), xóa dữ liệu, đăng xuất |
+| Tài khoản | Lượt AI hôm nay, token tháng này, lịch sử (chỉ kết quả), báo số điện thoại/STK/link lừa (dán cả đoạn chat, Tofu tự tìm, tick chọn rồi báo; danh sách "Bạn đã báo" có hoàn tác), **đổi tên, đổi mật khẩu** (các máy khác tự đăng xuất), xóa dữ liệu, **xóa tài khoản** (cần mật khẩu), đăng xuất |
 
 ## Ảnh chụp theo tình huống sử dụng
 
@@ -521,6 +521,7 @@ Theo 6 bước xây agent: phạm vi → dữ liệu/RAG → prompt và guardrai
 | Quyền tối thiểu cho agent | Mỗi agent có tập quyền riêng (`AgentId` → `Capability`); mỗi lần gọi công cụ được kiểm tra trước khi chạy, gọi sai bị từ chối và ghi nhật ký. Chỉ agent biên tập và nghiên cứu được tạo **thẻ nháp**; **không agent nào được đăng thẻ** | `AgentPolicy` |
 | Phân quyền người dùng (RBAC) | Khách / Tài khoản / Admin. Admin mới được duyệt nháp, đăng thẻ, chạy nghiên cứu, xem nhật ký (kiểm tra cả ở URL và trong từng API). Giới hạn ghi mỗi ngày theo vai trò: báo cáo (10/30), chia sẻ ca (3/10). Người dùng chỉ xem/xóa/hoàn tác dữ liệu của chính mình | `Rbac`, `RoleLimits` |
 | Nhật ký kiểm toán | Ghi quyết định của bộ chặn, công cụ bị từ chối, thao tác của agent và admin; chỉ ghi tên luật, **không ghi nội dung tin nhắn**. Admin xem ở tab Nhật ký | `AuditService`, `/api/admin/audit` |
+| Tài khoản | Mật khẩu băm bằng bcrypt. Sai mật khẩu 10 lần trong 15 phút (theo mạng + email khi đăng nhập, theo tài khoản khi đổi mật khẩu/xóa) thì phải chờ. Đổi mật khẩu làm mọi phiên cũ hết hạn ngay; xóa tài khoản xóa cả dữ liệu. Tài khoản giám khảo dùng chung (`LOCKED_EMAILS`) không đổi mật khẩu hay xóa được | `AuthService`, `TokenCheck` |
 | Deploy an toàn | Ảnh Docker bật `PUBLIC_DEPLOY=true`: không khởi động nếu còn dùng khóa JWT hoặc email admin mặc định (đã công khai trên GitHub) | `StartupChecks` |
 
 Test: `GuardTest` kiểm tra các kiểu tấn công trên, **không chặn nhầm tin nào trong 40 tin của bộ đo**, và ma trận quyền.
@@ -544,13 +545,13 @@ Kết quả hiện tại, **bộ dò dự phòng** (chưa chạy với Claude):
 | **Vụ lừa bị bỏ sót** | 0% | 0% |
 | Tin bình thường bị báo nhầm | 0% | 15% |
 
-Lưu ý trung thực: luật đã được chỉnh trên chính bộ này, nên số liệu đang lạc quan. Cần thêm một bộ **giữ riêng** (tin nhắn thật bạn học gửi, đã xin phép) để đo lại trước khi đưa lên slide.
+Lưu ý trung thực: luật đã được chỉnh trên chính bộ này, nên số liệu đang lạc quan (slide ghi rõ "đo ở chế độ luật"). Bước tiếp theo: một bộ **giữ riêng** (tin nhắn thật, đã xin phép) để đo lại.
 
 ## Quyền riêng tư
 
 - Nội dung tin nhắn **không lưu vào cơ sở dữ liệu**; chỉ giữ trong bộ nhớ tối đa 30 phút giữa hai bước kiểm tra. Hồ sơ Giờ vàng giữ tối đa 2 giờ để tải gói chứng cứ.
 - Lịch sử chỉ lưu: mức rủi ro, mã dấu hiệu, nhóm chiêu, thời gian, số token.
-- Số điện thoại/số tài khoản được che trong log (`Redact`). Người dùng xóa được toàn bộ dữ liệu của mình.
+- Số điện thoại/số tài khoản được che trong log (`Redact`). Người dùng xóa được toàn bộ dữ liệu của mình, hoặc xóa hẳn tài khoản.
 - Khi dùng Claude, nội dung tin nhắn được gửi tới Anthropic (hoặc Bedrock) để phân tích.
 
 ## Hướng phát triển
@@ -559,7 +560,7 @@ Lưu ý trung thực: luật đã được chỉnh trên chính bộ này, nên 
 - Bảng số tổng đài ngân hàng lấy từ trang chính thức (bảng `hotlines` đang để trống có chủ đích: AI không được tự sinh số).
 - Chạy bộ đo 40 tin nhắn với Claude (hiện đã đo ở chế độ luật), thử với người dùng thật, chỉnh trọng số.
 - Đối chiếu mẫu đơn trình báo với mẫu của cơ quan công an; thêm kịch bản diễn tập cho phụ huynh, người lớn tuổi.
-- Bot Telegram/Zalo, đăng nhập Google.
+- Bot Telegram/Zalo, đăng nhập Google, quên mật khẩu qua email.
 
 ## Triển khai
 

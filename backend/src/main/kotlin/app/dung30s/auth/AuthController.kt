@@ -23,12 +23,14 @@ data class LoginRequest(
 @RequestMapping("/api/auth")
 class AuthController(private val auth: AuthService) {
   @PostMapping("/guest")
-  fun guest(req: HttpServletRequest) = auth.guest(req.getHeader("X-Forwarded-For")?.substringBefore(',')?.trim() ?: req.remoteAddr)
+  fun guest(req: HttpServletRequest) = auth.guest(clientIp(req))
 
   /** Also upgrades a guest account in place when the request carries the guest's token. */
   @PostMapping("/register")
   fun register(@Valid @RequestBody body: RegisterRequest) = auth.register(body.email, body.password, body.name, currentUserIdOrNull())
 
   @PostMapping("/login")
-  fun login(@Valid @RequestBody body: LoginRequest) = auth.login(body.email, body.password)
+  fun login(@Valid @RequestBody body: LoginRequest, req: HttpServletRequest) = auth.login(body.email, body.password, clientIp(req))
+
+  private fun clientIp(req: HttpServletRequest) = req.getHeader("X-Forwarded-For")?.substringBefore(',')?.trim() ?: req.remoteAddr
 }

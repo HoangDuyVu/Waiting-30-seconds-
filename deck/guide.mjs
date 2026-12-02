@@ -28,7 +28,8 @@ writeFileSync('out-guide.html', html);
 const p = await b.newPage();
 await p.goto(pathToFileURL('out-guide.html').href, { waitUntil: 'load' });
 await p.evaluate(() => document.fonts.ready);
-const over = await p.evaluate(() => { const g = document.querySelector('.page'); return g.scrollHeight - g.clientHeight; });
+// Content must end above the footer line (the footer is pinned, so scrollHeight alone misses an overlap).
+const over = await p.evaluate(() => { const b = document.querySelector('.body').lastElementChild.getBoundingClientRect().bottom; return Math.ceil(b + 8 - document.querySelector('.foot').getBoundingClientRect().top); });
 await p.pdf({ path: 'out/HuongDanSuDung-Dung30Giay.pdf', format: 'A4', printBackground: true, preferCSSPageSize: true });
 await p.setViewportSize({ width: 794, height: 1123 });
 await p.screenshot({ path: 'out/guide-preview.png', fullPage: false });

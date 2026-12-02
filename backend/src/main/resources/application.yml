@@ -56,6 +56,8 @@ app:
     jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
     token-days: 30
     admin-emails: ${ADMIN_EMAILS:admin@dung30s.app}
+    # Shared logins (the judges' account): the app refuses to change their password or delete them.
+    locked-emails: ${LOCKED_EMAILS:giamkhao@tofulingo.com}
     # true in the Docker image: refuses to start with the dev JWT secret or the default admin email (both are public on GitHub).
     public-deploy: ${PUBLIC_DEPLOY:false}
   quota:

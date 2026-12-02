@@ -158,7 +158,7 @@ export function Reels({ onOpenCard }: { onOpenCard: (c: Card) => void }) {
                   </button>
                 )}
                 <a className="reels-btn" href={it.url} target="_blank" rel="noreferrer noopener">
-                  <ExternalLink size={16} />{it.kind === 'ARTICLE' ? 'Đọc bài gốc' : 'Xem tại nguồn'}
+                  <ExternalLink size={16} />{it.kind === 'ARTICLE' ? 'Bài gốc' : 'Xem nguồn'}
                 </a>
               </div>
             </div>
