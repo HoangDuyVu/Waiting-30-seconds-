@@ -36,7 +36,11 @@ export type SavedReport = { id: string; kind: ReportKind; value: string; bank: s
 export type ReportCandidate = { kind: ReportKind; value: string; bank: string | null; total: number };
 export type IntakeResult = { isReport: boolean; items: SavedReport[]; reply: string; mode: string };
 export type CaseView = { id: string; story: string; signals: string[]; cardId: string | null; cardTitle: string | null; status: string; mode: string; at: string };
-export type ResearchRun = { id: string; startedAt: string; finishedAt: string | null; triggerBy: string; found: number; drafted: number; status: string; note: string | null };
+export type ResearchRun = { id: string; startedAt: string; finishedAt: string | null; triggerBy: string; found: number; drafted: number; status: string; note: string | null; /** JSON list of TraceStep */ trace: string | null };
+/** One line under a research step: a search result, a pick, a filter decision. ok: true passed, false dropped, null neutral. */
+export type TraceItem = { label: string; url: string | null; note: string | null; ok: boolean | null };
+/** One step of a research run: what the agent thought, which tool it called, what code did next. t, ms: milliseconds (ms null = still running). */
+export type TraceStep = { t: number; kind: string; title: string; tool: string | null; text: string | null; items: TraceItem[]; ms: number | null };
 /** "Lướt tin": an article, video or reel about a scam, found by the daily research agent. */
 export type FeedItem = {
   id: string; kind: 'ARTICLE' | 'VIDEO' | 'REEL'; title: string; hook: string | null; url: string; host: string; sourceName: string;

@@ -9,6 +9,7 @@ import app.dung30s.security.Capability
 import app.dung30s.usage.UsageMeter
 import com.anthropic.models.messages.MessageParam
 import com.anthropic.models.messages.StopReason
+import com.anthropic.models.messages.ThinkingConfigAdaptive
 import com.anthropic.models.messages.WebSearchTool20260209
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -35,6 +36,8 @@ class ResearchRun(
   var drafted: Int = 0,
   var status: String = "RUNNING",
   var note: String? = null,
+  /** JSON list of [TraceStep]: the agent's thinking and tool calls, then what code did with the result. */
+  @Column(length = 200000) var trace: String? = null,
 )
 
 interface ResearchRunRepository : JpaRepository<ResearchRun, UUID> {
@@ -111,32 +114,76 @@ class ResearchAgent(
 
   private fun work(row: ResearchRun) {
     val meter = UsageMeter()
+    // Every step is written to the row as it happens, so the admin tab can follow a run live.
+    val trace = ResearchTrace { json -> row.trace = json; runCatching { runs.save(row) } }
     try {
       policy.require(AgentId.RESEARCHER, Capability.WEB_SEARCH_ALLOWLIST, null)
-      val picked = search(meter)
+      val searchHosts = props.curator.allowedHosts + props.research.videoHosts
+      trace.add(
+        "guard", "Kiểm tra quyền của agent", "AgentPolicy",
+        "Agent RESEARCHER chỉ có 4 quyền: đọc kho thẻ, tìm web và đọc trang trong danh sách cho phép, viết thẻ NHÁP. Không đăng được gì.",
+        listOf(
+          TraceItem("Tìm web: chỉ ${searchHosts.size} trang cho phép", note = searchHosts.joinToString(", "), ok = true),
+          TraceItem("Tối đa ${props.research.maxSearches} lượt tìm, ${props.research.maxDrafts} thẻ nháp, ${props.research.maxRunsPerDay} lần chạy/ngày", ok = true),
+          TraceItem("Đăng thẻ, đăng video", note = "cần người duyệt", ok = false),
+        ),
+      )
+      val picked = search(meter, trace)
       row.found = picked.size
-      val draftedFrom = mutableMapOf<String, String>()
+
+      // Code, not the model, decides what becomes a card: allowed host, not already in the store, within the cap.
       val known = cards.findAll().mapNotNull { it.sourceUrl?.lowercase()?.trimEnd('/') }.toSet()
       val hosts = props.curator.allowedHosts.map { it.lowercase() }
-      val fresh = picked.filter { p ->
+      val decisions = picked.map { p ->
         val url = p["url"].orEmpty()
         val host = runCatching { URI(url).host?.lowercase()?.removePrefix("www.") }.getOrNull()
-        host != null && hosts.any { host == it || host.endsWith(".$it") } && url.lowercase().trimEnd('/') !in known
-      }.take(props.research.maxDrafts)
+        val reason = when {
+          host == null -> "link hỏng"
+          hosts.none { host == it || host.endsWith(".$it") } -> if (p["loai"] == "video") "video: chỉ vào Lướt tin" else "ngoài danh sách nguồn"
+          url.lowercase().trimEnd('/') in known -> "đã có thẻ từ bài này"
+          else -> null
+        }
+        p to reason
+      }
+      val fresh = decisions.filter { it.second == null }.map { it.first }.take(props.research.maxDrafts)
+      if (picked.isNotEmpty()) {
+        trace.add(
+          "filter", "Lọc: ${fresh.size}/${picked.size} bài đi tiếp thành thẻ", "code",
+          items = decisions.map { (p, reason) ->
+            val over = reason == null && p !in fresh
+            TraceItem(p["tieu_de"].orEmpty().ifBlank { p["url"].orEmpty() }, p["url"], reason ?: if (over) "quá giới hạn ${props.research.maxDrafts} thẻ/lượt" else "bài mới, nguồn chính thức", reason == null && !over)
+          },
+        )
+      }
+
+      val draftedFrom = mutableMapOf<String, String>()
       val notes = mutableListOf<String>()
       for (p in fresh) {
+        val url = p["url"].orEmpty()
+        val i = trace.add("draft", "Đọc bài và viết thẻ nháp", "CardCuratorAgent", items = listOf(TraceItem(p["tieu_de"].orEmpty(), url, "đang đọc trang…")), done = false)
         try {
-          val r = curator.draft(null, p["url"], meter, AgentId.RESEARCHER)
+          val r = curator.draft(null, url, meter, AgentId.RESEARCHER)
           row.drafted++
-          draftedFrom[p["url"].orEmpty()] = r.card.id
+          draftedFrom[url] = r.card.id
           notes += "Nháp: ${r.card.title}" + if (r.possibleDuplicates.isNotEmpty()) " (có thể trùng ${r.possibleDuplicates.joinToString()})" else ""
+          trace.finish(
+            i, "Thẻ nháp: ${r.card.title}",
+            items = listOfNotNull(
+              TraceItem("Đọc trang ${runCatching { URI(url).host }.getOrNull().orEmpty()}", url, ok = true),
+              TraceItem(if (r.mode == "ai") "Claude tách kịch bản, câu nói, dấu hiệu" else "Bộ luật tách nội dung (AI không chạy)", note = "${r.card.signals.size} dấu hiệu", ok = true),
+              if (r.possibleDuplicates.isNotEmpty()) TraceItem("Có thể trùng: ${r.possibleDuplicates.joinToString()}", note = "tìm BM25 trong kho", ok = false) else TraceItem("Không trùng thẻ nào", note = "tìm BM25 trong kho", ok = true),
+              TraceItem("Lưu trạng thái NHÁP", note = "chờ người duyệt", ok = null),
+            ),
+          )
         } catch (e: Exception) {
-          notes += "Bỏ qua ${p["url"]}: ${e.message?.take(80)}"
+          notes += "Bỏ qua $url: ${e.message?.take(80)}"
+          trace.finish(i, "Bỏ qua bài", items = listOf(TraceItem(p["tieu_de"].orEmpty(), url, e.message?.take(120), false)))
         }
       }
+
       // "Lướt tin": keep every pick (new links only), linked to the card drafted from it when there is one.
-      val added = picked.mapNotNull { p ->
-        runCatching {
+      val added = picked.map { p ->
+        p to runCatching {
           feed.add(
             app.dung30s.knowledge.FeedCandidate(
               url = p["url"].orEmpty(), title = p["tieu_de"].orEmpty(), hook = p["thu_doan"],
@@ -147,29 +194,61 @@ class ResearchAgent(
           )
         }.getOrNull()
       }
-      val waiting = added.count { it.status == "PENDING" }
-      notes += "Lướt tin: thêm ${added.size} mục" + if (waiting > 0) " ($waiting video chờ duyệt)" else ""
+      val saved = added.mapNotNull { it.second }
+      val waiting = saved.count { it.status == "PENDING" }
+      notes += "Lướt tin: thêm ${saved.size} mục" + if (waiting > 0) " ($waiting video chờ duyệt)" else ""
+      if (picked.isNotEmpty()) {
+        trace.add(
+          "feed", "Lướt tin: thêm ${saved.size} mục", "FeedService",
+          items = added.map { (p, item) ->
+            TraceItem(p["tieu_de"].orEmpty().ifBlank { p["url"].orEmpty() }, p["url"], when {
+              item == null -> "đã có, hoặc ngoài danh sách"
+              item.status == "PENDING" -> "video chờ duyệt"
+              else -> "bài báo, lưu làm nguồn"
+            }, item != null)
+          },
+        )
+      }
       row.status = "DONE"
       row.note = (listOf("Tìm thấy ${picked.size} mục, ${fresh.size} bài mới cho thẻ.") + notes + "Token: vào ${meter.inputTokens.get()}, ra ${meter.outputTokens.get()}").joinToString("\n").take(2000)
+      trace.add("done", "Xong", text = summary(meter))
       audit.record(null, AgentId.RESEARCHER.name, "research-run", true, "found=${picked.size} drafted=${row.drafted}")
     } catch (e: Exception) {
       log.warn("Research run failed: {}", e.toString())
       row.status = "FAILED"
       row.note = (e.message ?: e.toString()).take(500)
+      trace.add("error", "Dừng vì lỗi", text = "${(e.message ?: e.toString()).take(300)}\n${summary(meter)}")
     } finally {
       row.finishedAt = Instant.now()
+      row.trace = trace.json()
       runs.save(row)
     }
   }
 
+  private fun summary(m: UsageMeter) =
+    "${m.calls.get()} lần gọi Claude · ${m.inputTokens.get()} token vào, ${m.outputTokens.get()} ra · ≈ $" + "%.3f".format(m.costMicros.get() / 1e6)
+
   /** The search loop: web_search runs on Anthropic's side; the model ends by calling luu_ket_qua. */
-  private fun search(meter: UsageMeter): List<Map<String, String>> {
-    val known = cards.findByStatus("PUBLISHED").joinToString("\n") { "- ${it.title}" }
-    val drafts = cards.findByStatus("DRAFT").joinToString("\n") { "- ${it.title}" }
-    val shown = feed.recentTitles(30).joinToString("\n") { "- $it" }
+  private fun search(meter: UsageMeter, trace: ResearchTrace): List<Map<String, String>> {
+    val published = cards.findByStatus("PUBLISHED")
+    val draftCards = cards.findByStatus("DRAFT")
+    val recent = feed.recentTitles(30)
+    val known = published.joinToString("\n") { "- ${it.title}" }
+    val drafts = draftCards.joinToString("\n") { "- ${it.title}" }
+    val shown = recent.joinToString("\n") { "- $it" }
     val domains = props.curator.allowedHosts + props.research.videoHosts
     // The newer web search (dynamic filtering) exists on Opus/Sonnet 5.x; Haiku 5.5 gets the basic version.
     val basicSearch = claude.researchModel.contains("haiku")
+    val fromDay = LocalDate.now(vn).minusDays(14)
+    trace.add(
+      "context", "Đọc kho để không tìm lại chiêu cũ", "READ_KNOWLEDGE",
+      "Nhiệm vụ gửi Claude: tìm bài báo và video cảnh báo thủ đoạn mới từ $fromDay đến ${LocalDate.now(vn)}, bỏ qua chiêu đã có.",
+      listOf(
+        TraceItem("${published.size} thẻ đã đăng", note = "gửi kèm tên thẻ"),
+        TraceItem("${draftCards.size} thẻ nháp", note = "gửi kèm tên thẻ"),
+        TraceItem("${recent.size} tin Lướt tin gần đây", note = "để không chọn trùng"),
+      ),
+    )
     val history = mutableListOf(
       MessageParam.ofUserOfContentBlockParams(
         listOf(
@@ -181,15 +260,23 @@ class ResearchAgent(
       ),
     )
     var turns = 0
+    var nudged = false
     while (turns++ < 6) {
-      val b = claude.base(Prompts.researcher, 6000, claude.effort("low"), tier = ClaudeGateway.Tier.RESEARCH).messages(history)
+      // Adaptive thinking with a readable summary: the admin tab shows why the agent searched what it did.
+      val b = claude.base(Prompts.researcher, 12000, claude.effort("low"), tier = ClaudeGateway.Tier.RESEARCH).messages(history)
+      if (!basicSearch) b.thinking(ThinkingConfigAdaptive.builder().display(ThinkingConfigAdaptive.Display.SUMMARIZED).build())
       if (basicSearch) {
         b.addTool(com.anthropic.models.messages.WebSearchTool20250305.builder().maxUses(props.research.maxSearches).allowedDomains(domains).build())
       } else {
         b.addTool(WebSearchTool20260209.builder().maxUses(props.research.maxSearches).allowedDomains(domains).build())
       }
       val params = b.addTool(saveTool).build()
+      val turn = trace.add("turn", "Vòng $turns · ${claude.researchModel.removePrefix("anthropic.")}", done = false)
       val msg = claude.create(params, meter)
+      val usage = msg.usage()
+      val tokensIn = usage.inputTokens() + usage.cacheReadInputTokens().orElse(0L) + usage.cacheCreationInputTokens().orElse(0L)
+      trace.finish(turn, text = "$tokensIn token vào · ${usage.outputTokens()} ra · ${msg.stopReason().map { it.asString() }.orElse("")}")
+      trace.reply(msg)
       history += msg.toParam()
       val uses = msg.content().mapNotNull { it.toolUse().orElse(null) }
       val save = uses.firstOrNull { it.name() == "luu_ket_qua" }
@@ -211,9 +298,25 @@ class ResearchAgent(
           }
           history += MessageParam.ofUserOfContentBlockParams(results)
         }
-        else -> return emptyList()
+        StopReason.END_TURN -> {
+          // It answered in text without saving: ask once for the save call, so the searches are not wasted.
+          if (nudged) {
+            trace.add("error", "Claude dừng mà không gọi luu_ket_qua", text = "Đã nhắc một lần. Không lưu mục nào.")
+            return emptyList()
+          }
+          nudged = true
+          trace.add("say", "Nhắc Claude lưu kết quả", "code", "Claude trả lời bằng chữ mà chưa gọi luu_ket_qua: nhắc gọi luu_ket_qua với các mục đã tìm được.")
+          history += MessageParam.ofUserOfContentBlockParams(
+            listOf(com.anthropic.models.messages.ContentBlockParam.ofText("Hãy gọi luu_ket_qua ngay với các mục phù hợp đã tìm được ở trên. Không tìm thêm.")),
+          )
+        }
+        else -> {
+          trace.add("error", "Claude dừng mà không gọi luu_ket_qua", text = "Lý do dừng: ${msg.stopReason().map { it.asString() }.orElse("?")}. Không lưu mục nào.")
+          return emptyList()
+        }
       }
     }
+    trace.add("error", "Hết 6 vòng mà chưa lưu kết quả", text = "Không lưu mục nào.")
     return emptyList()
   }
 }

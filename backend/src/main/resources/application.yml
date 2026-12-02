@@ -64,8 +64,9 @@ app:
     guests-per-ip-per-day: 20
   cors-origins: ${CORS_ORIGINS:http://localhost:5180,http://127.0.0.1:5180}
   curator:
-    # The card-curator agent may only read pages on these hosts.
-    allowed-hosts: ${CURATOR_HOSTS:bocongan.gov.vn,congan.com.vn,sbv.gov.vn,vnba.org.vn,chinhphu.vn,tienphong.vn,lsvn.vn,htv.vn,cafef.vn}
+    # The card-curator agent may only read pages on these hosts; the research agent may only search them (plus video-hosts).
+    # Official bodies first, then the main national press, which reports new scams almost daily.
+    allowed-hosts: ${CURATOR_HOSTS:bocongan.gov.vn,congan.com.vn,sbv.gov.vn,vnba.org.vn,chinhphu.vn,baochinhphu.vn,ncsc.gov.vn,tienphong.vn,lsvn.vn,htv.vn,cafef.vn,vnexpress.net,tuoitre.vn,thanhnien.vn,dantri.com.vn,vietnamnet.vn,nld.com.vn,vtv.vn,nhandan.vn}
   research:
     # Daily at 06:00 Vietnam time (cron below); needs Claude. Drafts only: a person publishes.
     enabled: ${RESEARCH_ENABLED:true}

@@ -4,6 +4,7 @@ import { api, ApiError, type AiStats, type AuditEntry, type Card, type FeedItem,
 import { clearChats } from '../chats';
 import { MoIcon } from '../components/MoIcon';
 import { ReportBox } from '../components/Report';
+import { AgentFlow, ResearchRunCard } from '../components/ResearchTrace';
 import { NavBar } from '../components/ui';
 import { useApp } from '../store';
 
@@ -114,6 +115,14 @@ export function Admin() {
   const [rejected, setRejected] = useState<FeedItem[]>([]);
   const [showRejected, setShowRejected] = useState(false);
   const [link, setLink] = useState('');
+  // Which research run is open (null: the newest). While a run is going, the tab refreshes every 3 s to show its steps live.
+  const [openRun, setOpenRun] = useState<string | null>(null);
+  const researching = tab === 'Nghiên cứu' && runs.some((r) => r.status === 'RUNNING');
+  useEffect(() => {
+    if (!researching) return;
+    const t = setInterval(() => api.admin.research().then(setRuns).catch(() => null), 3000);
+    return () => clearInterval(t);
+  }, [researching]);
 
   const fail = (e: unknown) => notify(e instanceof ApiError ? e.message : 'Có lỗi');
   const load = () => {
@@ -198,23 +207,16 @@ export function Admin() {
         <>
           <div className="card">
             <b className="text-[15px]">Agent nghiên cứu mỗi ngày</b>
-            <p className="text-[13px] text-ink-2 mt-1 mb-3">6h sáng, Claude tìm cảnh báo lừa đảo mới (bài báo trên các trang chính thức, báo chí được phép, và video YouTube/TikTok), video đưa vào Lướt tin, bài báo thành thẻ nháp. Thẻ và video cần người duyệt mới đăng.</p>
-            <button className="btn btn-soft !h-11" disabled={busy} onClick={async () => {
+            <p className="text-[13px] text-ink-2 mt-1 mb-2.5">6h sáng, Claude tìm cảnh báo lừa đảo mới trên trang chính thức, báo chí và YouTube/TikTok. Mở từng lượt để xem agent nghĩ gì, gọi công cụ nào.</p>
+            <AgentFlow />
+            <button className="btn btn-soft !h-11 mt-3" disabled={busy || runs.some((r) => r.status === 'RUNNING')} onClick={async () => {
               setBusy(true);
-              try { const r = await api.admin.runResearch(); notify(r.status === 'SKIPPED' ? (r.note ?? 'Bỏ qua') : 'Đã chạy, xem kết quả sau ít phút'); load(); } catch (e) { fail(e); } finally { setBusy(false); }
-            }}>Chạy ngay</button>
+              try { const r = await api.admin.runResearch(); notify(r.status === 'SKIPPED' ? (r.note ?? 'Bỏ qua') : 'Đang chạy, xem từng bước bên dưới'); setOpenRun(r.id); load(); } catch (e) { fail(e); } finally { setBusy(false); }
+            }}>{runs.some((r) => r.status === 'RUNNING') ? 'Đang chạy…' : 'Chạy ngay'}</button>
           </div>
-          <div className="list">
-            {runs.length ? runs.map((r) => (
-              <div key={r.id} className="li items-start">
-                <span className={`tag ${r.status === 'DONE' ? 'tag-ok' : r.status === 'FAILED' ? 'tag-hot' : 'tag-g'}`}>{r.status}</span>
-                <span className="flex-1">
-                  <h4 className="!text-[14px]">{new Date(r.startedAt).toLocaleString('vi-VN')} · {r.drafted} nháp / {r.found} bài</h4>
-                  {r.note && <p className="text-[12.5px] text-ink-2 whitespace-pre-line">{r.note}</p>}
-                </span>
-              </div>
-            )) : <p className="py-4 text-center text-ink-3 text-[14px]">Chưa chạy lần nào</p>}
-          </div>
+          {runs.length ? runs.map((r) => (
+            <ResearchRunCard key={r.id} run={r} open={(openRun ?? runs[0]?.id) === r.id} onToggle={() => setOpenRun((openRun ?? runs[0]?.id) === r.id ? '' : r.id)} />
+          )) : <p className="py-4 text-center text-ink-3 text-[14px]">Chưa chạy lần nào</p>}
         </>
       )}
 
