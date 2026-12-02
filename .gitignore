@@ -23,3 +23,5 @@ frontend/*.tsbuildinfo
 deck/out/
 deck/deck.html
 deck/out-pages.html
+# Files to upload for the contest
+submission/
