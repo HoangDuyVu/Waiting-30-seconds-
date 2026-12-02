@@ -160,6 +160,53 @@ export function ReportBox() {
 }
 
 /**
+ * In the check chat, after a risky verdict: the numbers, accounts and links found in the message (or read from the
+ * screenshot), each ticked, to add to the shared warning store with one tap. Nothing is saved until the user taps.
+ */
+export function ReportOffer({ items }: { items: ReportCandidate[] }) {
+  const notify = useApp((s) => s.notify);
+  const [pick, setPick] = useState<boolean[]>(() => items.map(() => true));
+  const [saved, setSaved] = useState<SavedReport[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const count = pick.filter(Boolean).length;
+  if (saved) {
+    return (
+      <>
+        <small className="block text-[12.5px] font-bold text-brand-ink mb-1">Đã thêm vào kho cảnh báo</small>
+        <ReportRows items={saved} />
+      </>
+    );
+  }
+  return (
+    <>
+      <b className="block text-[14.5px]">Thêm vào kho cảnh báo?</b>
+      <p className="text-[12.5px] text-ink-2 mt-0.5 mb-2">Ai kiểm tra trúng sẽ được Tofu cảnh báo.</p>
+      <ul className="rk-list">
+        {items.map((c, i) => (
+          <li key={c.kind + c.value} className={pick[i] ? '' : 'off'}>
+            <button className={`rk-check ${pick[i] ? 'on' : ''}`} aria-label="Chọn" onClick={() => setPick(pick.map((p, k) => (k === i ? !p : p)))}>
+              {pick[i] && <Check size={14} strokeWidth={3} />}
+            </button>
+            <KindIcon kind={c.kind} />
+            <span className="flex-1 min-w-0">
+              <b className="tabular">{prettyValue(c.kind, c.value)}</b>
+              <small>{[KIND_LABEL[c.kind], c.bank].filter(Boolean).join(' · ')}</small>
+            </span>
+            {c.total > 0 ? <span className="rk-hit">{c.total} đã báo</span> : <span className="rk-new">Mới</span>}
+          </li>
+        ))}
+      </ul>
+      <button className="btn btn-primary !h-11 mt-2.5" disabled={!count || busy} onClick={async () => {
+        setBusy(true);
+        try { setSaved(await api.reportBatch(items.filter((_, i) => pick[i]), 'check')); notify('Đã thêm, cảm ơn bạn!'); }
+        catch (e) { notify(e instanceof ApiError ? e.message : 'Chưa lưu được, thử lại nhé'); }
+        finally { setBusy(false); }
+      }}>Thêm {count} mục</button>
+    </>
+  );
+}
+
+/**
  * "Chia sẻ ẩn danh": the user taps to share what happened; the case agent rewrites it without names, numbers or links,
  * matches it to a known scam, and the saved story is shown with an Undo.
  */

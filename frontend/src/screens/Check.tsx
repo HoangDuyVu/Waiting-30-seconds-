@@ -6,7 +6,7 @@ import { Chips, Choices, Composer, reserve, shrink, typeMs, Typewriter } from '.
 import { ReactionTests, SourceLine } from '../components/Evidence';
 import { MoIcon } from '../components/MoIcon';
 import { MyTofu } from '../components/Pet';
-import { ReportRows, ShareCase } from '../components/Report';
+import { ReportOffer, ReportRows, ShareCase } from '../components/Report';
 import { type Mood } from '../components/Tofu';
 import { useApp } from '../store';
 
@@ -27,6 +27,7 @@ type Msg =
   | { id: number; from: 'result'; result: CheckResult }
   | { id: number; from: 'report'; items: SavedReport[] }
   | { id: number; from: 'lookup'; items: ReportLookup[] }
+  | { id: number; from: 'offer'; items: ReportCandidate[] }
   | { id: number; from: 'share'; text: string }
   | { id: number; from: 'tests'; tests: ReactionTest[]; note: string }
   | { id: number; from: 'reaction'; res: ReactionResult };
@@ -338,11 +339,12 @@ export function Check() {
       loadPet(); // a finished check gives Tofu a few points
       const base = r.level === 3 ? ['Báo người thân', 'Tôi lỡ chuyển rồi', 'Chia sẻ ẩn danh', 'Tin khác'] : ['Hỏi người thân', 'Chia sẻ ẩn danh', 'Tin khác'];
       setChips(base);
-      // Risky message: offer to report the numbers and links in it with one tap (offline extraction, no tokens).
-      if (r.level >= 2 && flow.current.text) {
-        api.reportExtract(flow.current.text, false).then((x) => {
-          quick.current = x.items.slice(0, 2);
-          if (quick.current.length) setChips([...quick.current.map(chipFor), ...base]);
+      // Risky message: offer to add the numbers, accounts and links in it (typed, or read from the screenshot) to the
+      // shared warning store. Offline extraction, no tokens; nothing is saved until the user taps.
+      const said = flow.current.text || flow.current.start?.transcript || '';
+      if (r.level >= 2 && said) {
+        api.reportExtract(said, false).then((x) => {
+          if (x.items.length) push({ from: 'offer', items: x.items.slice(0, 4) });
         }).catch(() => {});
       }
     } catch (e) {
@@ -584,6 +586,13 @@ function Bubble({ m, onDetail, onTestCopied, onReplied, onResume, openQ, maxChar
         </div>
       );
     }
+    case 'offer':
+      return (
+        <div className="msg bot wide">
+          <span className="w-8 h-8 grid place-items-center flex-none"><MyTofu mood="calm" size={30} /></span>
+          <div className="bb"><ReportOffer items={m.items} /></div>
+        </div>
+      );
     case 'report':
       return (
         <div className="msg bot wide">

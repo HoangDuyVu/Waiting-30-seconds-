@@ -105,7 +105,12 @@ object ReportExtractor {
       val before = text.substring((m.range.first - 30).coerceAtLeast(0), m.range.first)
       val bank = bankNear(text, m.range.first)
       val looksPhone = phoneRe.matches(raw)
+      // The cue nearest before the number wins: "STK … Techcombank hoặc gọi chị 0933 111 222" is a phone number.
+      val phoneCue = phoneWords.findAll(before).lastOrNull()?.range?.last ?: -1
+      val lowerBefore = before.lowercase()
+      val accountCue = maxOf(accountWords.findAll(before).lastOrNull()?.range?.last ?: -1, BANKS.values.flatten().maxOf { lowerBefore.lastIndexOf(it) })
       val kind = when {
+        looksPhone && phoneCue > accountCue -> "PHONE"
         accountWords.containsMatchIn(before) || bank != null -> if (looksPhone && phoneWords.containsMatchIn(before) && bank == null) "PHONE" else "ACCOUNT"
         looksPhone -> "PHONE"
         digits.length in 6..19 -> "ACCOUNT"

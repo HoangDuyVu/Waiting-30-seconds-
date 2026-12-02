@@ -40,4 +40,13 @@ class ReportExtractorTest {
     assertNull(ReportExtractor.normalize("ACCOUNT", "12a"))
     assertNull(ReportExtractor.normalize("LINK", "abc"))
   }
+
+  @Test fun `the cue nearest the number decides phone or account`() {
+    assertEquals(
+      listOf("ACCOUNT" to "190311223344", "PHONE" to "0933111222"),
+      kinds("Chuyển vào STK 1903 1122 3344 Techcombank hoặc gọi chị 0933 111 222 nha"),
+    )
+    // A phone number used as an account number (MB, MoMo) stays an account.
+    assertEquals(listOf("ACCOUNT" to "0933111222"), kinds("Gọi rồi thì chuyển vào STK 0933111222 MB nhé"))
+  }
 }
