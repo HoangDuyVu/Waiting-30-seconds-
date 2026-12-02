@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Dừng 30 Giây · video giới thiệu</title>
+<style>
+/*FONTS*/
+:root { --brand:#00a19b; --brand-press:#00756f; --brand-soft:#dff5f3; --brand-ink:#00625e; --gold:#f5a524; --gold-press:#c7820a;
+  --ink:#1d1d22; --ink2:#686875; --ink3:#a4a4b0; --line:#ececf2; --bg:#f3f4f7; --danger:#e0364b; --done:#1fa463; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { width:1920px; height:1080px; overflow:hidden; background:#000; }
+body { font-family:Inter, system-ui, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+#stage { position:absolute; inset:0; overflow:hidden;
+  background: radial-gradient(70% 70% at 0% 0%, #c6efea 0%, transparent 60%), radial-gradient(60% 60% at 100% 0%, #ffefc7 0%, transparent 55%),
+              radial-gradient(60% 60% at 100% 100%, #d8f3ef 0%, transparent 60%), linear-gradient(180deg, #eefaf8 0%, #f3f4f7 100%); }
+.baloo { font-family:Baloo, Inter, sans-serif; }
+
+/* phone: the live app */
+#phone { position:absolute; left:1060px; top:46px; width:478px; height:996px; border-radius:64px; background:#15151b; padding:17px;
+  box-shadow: 0 40px 80px rgba(0,60,58,.25), 0 8px 20px rgba(0,0,0,.18), inset 0 0 0 2px #2c2c36; transform-origin:50% 50%; }
+#screen { position:relative; width:444px; height:962px; border-radius:48px; overflow:hidden; background:#f3f4f7; }
+#screen img { position:absolute; left:0; top:0; width:444px; height:962px; display:block; }
+#finger { position:absolute; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%; background:rgba(255,255,255,.35);
+  border:4px solid #fff; box-shadow:0 0 0 3px rgba(0,161,155,.9), 0 6px 18px rgba(0,0,0,.25); z-index:5; opacity:0; }
+#ring { position:absolute; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%; border:4px solid var(--gold); z-index:4; opacity:0; }
+#live { position:absolute; left:1060px; top:14px; width:478px; text-align:center; font-size:19px; font-weight:700; color:var(--brand-ink); opacity:.85; }
+#live i { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--danger); margin-right:8px; vertical-align:1px; }
+
+/* left column: what to do, step by step */
+#left { position:absolute; left:110px; top:110px; width:880px; }
+.kicker { display:inline-flex; align-items:center; gap:12px; height:48px; padding:0 22px 0 8px; border-radius:24px; background:var(--brand-soft); color:var(--brand-ink); font-weight:800; font-size:23px; }
+.kicker b { width:34px; height:34px; border-radius:17px; background:var(--brand); color:#fff; display:grid; place-items:center; font-family:Baloo, Inter; font-size:21px; }
+.kicker.gold { background:#fff1d6; color:#8a5800; } .kicker.gold b { background:var(--gold); }
+.kicker.pink { background:#fde3f1; color:#a3155f; } .kicker.pink b { background:#d82d8b; }
+h1.t { font-family:Baloo, Inter, sans-serif; font-weight:800; font-size:70px; line-height:1.04; margin-top:20px; letter-spacing:-.5px; }
+h1.t em { font-style:normal; color:var(--brand); }
+.steps { margin-top:34px; display:flex; flex-direction:column; gap:14px; }
+.step { display:flex; align-items:center; gap:18px; padding:16px 22px; border-radius:22px; background:rgba(255,255,255,.55); font-size:27px; font-weight:600; color:var(--ink2); transition:none; }
+.step .n { flex:none; width:46px; height:46px; border-radius:14px; display:grid; place-items:center; background:#dcdce6; color:#fff; font-family:Baloo, Inter; font-weight:800; font-size:26px; }
+.step small { display:block; font-size:20px; font-weight:500; color:var(--ink3); margin-top:2px; }
+.step.done { color:var(--ink); background:rgba(255,255,255,.8); }
+.step.done .n { background:var(--brand); }
+.step.on { color:var(--ink); background:#fff; box-shadow:0 0 0 3px var(--brand), 0 14px 34px rgba(0,120,114,.16); }
+.step.on .n { background:var(--gold); }
+.step.on small { color:var(--ink2); }
+
+/* full-screen cards (titles, explainers) */
+.full { position:absolute; left:0; top:0; width:1920px; height:1080px; opacity:0; }
+.big { font-family:Baloo, Inter; font-weight:800; }
+.logo { display:flex; align-items:center; gap:18px; font-family:Baloo, Inter; font-weight:800; }
+.logo span { font-size:120px; line-height:1; letter-spacing:-1px; }
+.logo b { font-size:126px; line-height:1; color:#fff; background:var(--brand); border-radius:34px; padding:6px 26px 0; box-shadow:0 10px 0 var(--brand-press); }
+.who { display:inline-flex; align-items:center; gap:12px; height:64px; padding:0 26px; border-radius:32px; background:#fff; font-size:27px; font-weight:700; box-shadow:0 10px 26px rgba(0,80,76,.10); }
+.node { position:absolute; background:#fff; border-radius:24px; padding:18px 22px; box-shadow:0 12px 30px rgba(0,80,76,.10); font-size:25px; font-weight:700; line-height:1.25; }
+.node small { display:block; font-size:19px; font-weight:500; color:var(--ink2); margin-top:6px; line-height:1.3; }
+.node.dark { background:#1d1d22; color:#fff; } .node.dark small { color:#c9c9d6; }
+.node.brand { background:var(--brand); color:#fff; } .node.brand small { color:#d9f6f3; }
+.node.gold { background:#fff1d6; }
+.pill { display:inline-flex; align-items:center; height:42px; padding:0 16px; border-radius:21px; background:#fff; font-size:19px; font-weight:650; box-shadow:inset 0 0 0 2px var(--line); margin:4px; }
+.card { position:absolute; background:#fff; border-radius:28px; padding:24px 26px; box-shadow:0 14px 34px rgba(0,80,76,.10); }
+.card .v { font-family:Baloo, Inter; font-weight:800; font-size:58px; line-height:1; color:var(--brand); }
+.card .l { font-size:22px; font-weight:650; margin-top:8px; line-height:1.3; } .card .l small { display:block; font-size:18px; color:var(--ink2); font-weight:500; margin-top:3px; }
+.dot { position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 6px rgba(245,165,36,.28); }
+#cap { position:absolute; left:110px; width:880px; top:930px; display:flex; }
+#cap.wide { left:260px; width:1400px; justify-content:center; text-align:center; top:958px; }
+#cap span { display:inline-block; background:rgba(29,29,34,.86); color:#fff; font-size:30px; line-height:1.36; font-weight:600; padding:11px 22px; border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,.16); }
+#draft { position:absolute; right:26px; bottom:18px; font-size:18px; color:var(--ink3); font-weight:600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="fulls"></div>
+  <div id="left"></div>
+  <div id="live"><i></i>Quay trực tiếp trên 30s.tofulingo.com</div>
+  <div id="phone"><div id="screen"><img id="shot" alt=""><div id="ring"></div><div id="finger"></div></div></div>
+  <div id="draft">BẢN NHÁP · CHƯA CÓ LỜI</div>
+  <div id="cap"><span id="capText"></span></div>
+</div>
+
+<script>
+/*DATA*/
+/*TOFU*/
+const D = window.DATA;
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const out = (k) => 1 - Math.pow(1 - k, 3);
+const back = (k) => { const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const STAGES = [
+  { name: 'Mèo con', xp: 0, scale: .68, g: { scarf: false, bow: true } },
+  { name: 'Mèo nhỡ', xp: 100, scale: .8, g: { scarf: false } },
+  { name: 'Mèo lớn', xp: 300, scale: .9, g: { scarf: true } },
+  { name: 'Mèo canh gác', xp: 600, scale: 1, g: { scarf: true, star: true } },
+  { name: 'Hộ vệ Tofu', xp: 1000, scale: 1, g: { scarf: true, star: true, crown: true } },
+];
+
+/* ================= the story =================
+   A list of segments played one after another:
+   - title: a full-screen card naming the next feature (n, title, sub).
+   - app: the live app in the phone, `ranges` [from, to, weight] of a recorded clip laid end to end over `dur`
+     seconds (time given to a range ~ its length x weight, so taps get more time than waiting); `steps` on the left
+     light up at clip times [t, text, sub].
+   - full: a full-screen explainer (html, with data-in="seconds" reveals). */
+const FEATURE = (n, kicker, title, cls = '') => ({ n, kicker, title, cls });
+const SEG = [
+  { type: 'full', dur: 5.8, id: 'intro' },
+
+  { type: 'title', id: 't1', dur: 1.7, n: 1, title: 'Bắt đầu', sub: 'Mở web là dùng, không cần cài app' },
+  { type: 'app', id: 'login', dur: 9.5, clip: 'login', f: FEATURE(1, 'Bắt đầu', 'Dùng thử<br><em>không cần tài khoản</em>'),
+    ranges: [[0.4, 3.2, 1.6], [3.2, 12.4, 1], [12.4, 23.2, 0.9]],
+    steps: [[0, 'Mở 30s.tofulingo.com'], [2.3, 'Bấm "Dùng thử không cần tài khoản"', 'Hoặc tạo tài khoản bằng email'], [4.2, 'Trả lời 5 câu làm quen', 'Học sinh, đi làm, nghỉ hưu... ai cũng dùng được'], [12.2, 'Nhận hồ sơ "mức dễ bị nhắm"', 'Kèm 3 chiêu bạn dễ gặp nhất'], [19.0, 'Bấm "Vào app"']] },
+
+  { type: 'title', id: 't2', dur: 1.7, n: 2, title: 'Trang chủ & nuôi Tofu', sub: 'Học chống lừa như nuôi thú cưng', cls: 'gold' },
+  { type: 'app', id: 'home', dur: 7, clip: 'home', f: FEATURE(2, 'Trang chủ', 'Tofu nhắc bạn<br><em>mỗi ngày</em>', 'gold'),
+    ranges: [[0.4, 7.6, 1.2], [7.6, 13.5, 1]],
+    steps: [[0, 'Bong bóng nhắc bài hôm nay, chiêu mới'], [5.8, 'Chạm Tofu để vuốt ve'], [8.0, '4 lối tắt', 'Chat Tofu · Chuyển tiền · Báo số lừa · Lỡ chuyển'], [10.5, '"Lỡ bị lừa thì làm gì": 4 bài hướng dẫn']] },
+  { type: 'full', dur: 6, id: 'pet' },
+
+  { type: 'title', id: 't3', dur: 1.7, n: 3, title: 'Hỏi Tofu trước khi chuyển', sub: 'Nhận tin nhắn lạ? Dán vào, Tofu điều tra giúp' },
+  { type: 'app', id: 'check', dur: 25, clip: 'check', f: FEATURE(3, 'Kiểm tra tin nhắn', 'Hỏi Tofu<br><em>trước khi chuyển</em>'),
+    ranges: [[0.3, 4.0, 2.0], [4.0, 11.4, 0.45], [11.4, 22.3, 0.6], [22.3, 36.6, 0.85], [36.6, 51.4, 0.7], [51.4, 60.2, 0.45], [60.2, 71.8, 0.9]],
+    steps: [[0, 'Trang chủ → bấm "Kiểm tra tin nhắn"'], [4.0, 'Dán tin nhắn hoặc ảnh chụp → Gửi'], [11.4, 'Tofu điều tra từng bước', 'Quét dấu hiệu · so chiêu đã biết · ghi bằng chứng'], [22.3, 'Trả lời tối đa 3 câu', 'Bấm chọn, hoặc "Khác, tự trả lời"'], [36.6, 'Kết luận: mức nguy hiểm, câu trích, nguồn'], [51.4, '"Họ trả lời rồi" → dán câu trả lời', 'Tofu chỉ ra họ né tránh, giục giã → tính lại mức']] },
+  { type: 'full', dur: 8.6, id: 'agent' },
+  { type: 'full', dur: 5, id: 'limits' },
+
+  { type: 'title', id: 't4', dur: 1.6, n: 4, title: 'Báo số lừa', sub: 'Nhắn như nói chuyện, Tofu lưu vào kho cảnh báo chung', cls: 'pink' },
+  { type: 'app', id: 'report', dur: 5.5, clip: 'report', f: FEATURE(4, 'Báo số lừa', 'Gặp số lừa?<br><em>Báo trong 1 câu</em>', 'pink'),
+    ranges: [[0.4, 5.0, 1.6], [5.0, 13.6, 0.45], [13.6, 21.6, 1]],
+    steps: [[0, 'Trang chủ → bấm "Báo số lừa"'], [4.8, 'Nhắn tự nhiên: số, STK, link'], [14.2, 'Tofu tách từng mục, lưu kho chung'], [18.2, 'Nhầm? Bấm "Hoàn tác"']] },
+
+  { type: 'title', id: 't5', dur: 1.6, n: 5, title: 'Học chiêu mới', sub: 'Mỗi chiêu có nguồn cảnh báo chính thức' },
+  { type: 'app', id: 'learn', dur: 9.6, clip: 'learn', f: FEATURE(5, 'Học chiêu mới', 'Bài hôm nay<br><em>nhân đôi KN</em>'),
+    ranges: [[0.6, 5.2, 1.5], [5.2, 18.6, 0.6], [18.6, 41.4, 0.55], [41.4, 47.6, 1]],
+    steps: [[0, 'Trang chủ → bấm "Bài hôm nay"'], [5.2, 'Đọc kịch bản, câu hay gặp, cách kiểm chứng', 'Kèm nguồn: công an, ngân hàng nhà nước...'], [17.0, '"Đã đọc xong" → 5 câu trắc nghiệm', 'Sai là được giải thích ngay'], [41.4, 'Được KN cho Tofu']] },
+  { type: 'app', id: 'reels', dur: 4, clip: 'reels', f: FEATURE(5, 'Lướt tin', 'Video cảnh báo<br><em>dạng reel</em>'),
+    ranges: [[0.4, 9.2, 1.2], [9.2, 21.0, 0.8]],
+    steps: [[0, 'Tab "Chiêu mới" → "Lướt tin lừa đảo mới"'], [8.6, 'Video tự phát, vuốt lên xem tiếp'], [15.5, '"Học chiêu này" mở bài liên quan']] },
+
+  { type: 'app', id: 'suggest', dur: 7, clip: 'suggest', f: FEATURE(5, 'Người dùng đề xuất', 'Gửi video cảnh báo<br><em>cho Lướt tin</em>'),
+    ranges: [[0.5, 5.5, 0.8], [5.5, 9.5, 0.6], [9.5, 13.4, 0.4], [13.4, 19.0, 0.8]],
+    steps: [[0, 'Tab "Chiêu mới" → "Đề xuất tin, video"'], [5.5, 'Dán link, ghi vì sao nên đăng'], [9.5, 'Tofu sàng lọc sơ bộ', 'Có liên quan? An toàn? → chờ đội duyệt']] },
+  { type: 'app', id: 'feedok', dur: 5, clip: 'feedok', f: FEATURE(5, 'Quản trị viên duyệt', 'Duyệt rồi mới<br><em>lên Lướt tin</em>'),
+    ranges: [[5.2, 8.2, 0.6], [8.2, 12.2, 0.9], [12.2, 15.5, 0.9]],
+    steps: [[0, 'Quản trị → tab "Lướt tin"', 'Kèm đánh giá của Tofu, lời nhắn người đề xuất'], [11.6, 'Bấm "Duyệt" → video lên Lướt tin']] },
+
+  { type: 'title', id: 't5b', dur: 1.6, n: 5, title: 'Chiêu mới từ đâu?', sub: 'Agent tự tìm cảnh báo mỗi sáng, người duyệt mới được đăng' },
+  { type: 'app', id: 'research', dur: 11, clip: 'research', f: FEATURE(5, 'Agent nghiên cứu', 'Tự tìm chiêu mới<br><em>mỗi sáng</em>'),
+    ranges: [[0.4, 3.95, 0.8], [5.9, 8.4, 0.8], [8.4, 13.0, 1.2], [13.0, 50.3, 0.3], [50.3, 86.8, 0.6]],
+    steps: [[0, 'Tài khoản → Quản trị → "Nghiên cứu"', 'Chỉ tài khoản quản trị'], [8.4, 'Bấm "Chạy ngay"', '6h sáng mỗi ngày agent cũng tự chạy'], [13.0, 'Xem agent làm từng bước', 'Kiểm tra quyền · đọc kho · viết code gọi web_search'], [50.3, 'Chọn 5 bài → code lọc → 2 thẻ nháp', 'Mỗi bước ghi rõ AI hay CODE, công cụ, kết quả'], [62.0, '1 lượt chạy ≈ 0,1 USD', '≤ 10 lượt tìm · ≤ 3 thẻ nháp · 22 trang được phép']] },
+  { type: 'app', id: 'approve', dur: 4, clip: 'approve', f: FEATURE(5, 'Người duyệt', 'Không agent nào<br><em>tự đăng thẻ</em>'),
+    ranges: [[1.8, 2.55, 1], [8.2, 8.7, 2.2], [8.7, 11.5, 1]],
+    steps: [[0, 'Quản trị → tab "Thẻ nháp"', 'Thẻ agent vừa viết chờ duyệt'], [8.1, 'Bấm "Đăng"', 'Thẻ vào kho, Tofu dùng được ngay']] },
+  { type: 'app', id: 'tryit', dur: 14, clip: 'tryit2', f: FEATURE(5, 'Làm thử', 'Tofu nhận ra chiêu<br><em>và số bị báo cáo</em>'),
+    ranges: [[0.4, 3.9, 1.1], [3.9, 10.4, 0.45], [10.4, 40.1, 0.2], [40.1, 48.3, 0.8], [48.3, 53.0, 0.6], [53.0, 61.3, 0.7]],
+    steps: [[0, 'Trang chủ → "Kiểm tra tin nhắn"'], [3.9, 'Dán tin giả công an VNeID, kèm số gọi lại'], [10.4, 'Tofu tra kho chiêu và kho báo cáo'], [40.1, 'Khớp thẻ vừa duyệt: "Giả công an VNeID"', 'Số trong tin: 2 người đã báo cáo lừa đảo'], [48.3, '"Chia sẻ ẩn danh"? Tofu hỏi trước', 'Chỉ lưu khi bạn đồng ý · tự bỏ tên, số, link'], [56.5, 'Đổi ý? Bấm "Hoàn tác"']] },
+
+  { type: 'title', id: 't6', dur: 1.6, n: 6, title: 'Diễn tập', sub: 'AI đóng vai kẻ lừa, bạn luyện dừng đúng lúc', cls: 'gold' },
+  { type: 'app', id: 'drill', dur: 7, clip: 'drill', f: FEATURE(6, 'Diễn tập', 'Luyện phản xạ<br><em>dừng đúng lúc</em>', 'gold'),
+    ranges: [[0.4, 9.0, 1.3], [9.0, 34.4, 0.45], [34.4, 44.4, 1]],
+    steps: [[0, 'Tab "Diễn tập" → chọn kịch bản → "Chơi"'], [9.0, 'Trả lời kẻ lừa như thật', 'Dấu hiệu lừa lộ ra từ tin thứ 3'], [34.4, 'Dừng đúng lúc: +30 KN', 'Tofu lớn thành Mèo nhỡ']] },
+  { type: 'app', id: 'call', dur: 4.5, clip: 'call', f: FEATURE(6, 'Cuộc gọi lạ', 'Chuông reo<br><em>như thật</em>', 'gold'),
+    ranges: [[0.3, 8.2, 1.2], [8.2, 18.0, 0.6], [28.6, 40.8, 0.9]],
+    steps: [[0, 'Diễn tập → "Nghe máy"'], [6.2, 'Bấm Trả lời, nghe và nói như ngoài đời', 'Giọng nói xử lý ngay trên máy'], [29.2, 'Cúp máy → Tofu nhận xét', 'Cúp sớm quá cũng được nhắc']] },
+
+  { type: 'title', id: 't7', dur: 1.6, n: 7, title: 'Lỡ chuyển: Giờ vàng', sub: 'Những phút đầu quyết định có lấy lại được tiền hay không', cls: 'pink' },
+  { type: 'app', id: 'golden', dur: 10, clip: 'golden', f: FEATURE(7, 'Giờ vàng', 'Lỡ chuyển rồi?<br><em>6 bước làm ngay</em>', 'pink'),
+    ranges: [[0.4, 5.4, 1.5], [5.4, 13.6, 0.45], [13.6, 42.6, 1]],
+    steps: [[0, 'Trang chủ → bấm "Lỡ chuyển"'], [5.2, 'Kể ngắn chuyện vừa xảy ra → "Bắt đầu"', 'Có thể thêm ảnh biên lai'], [13.6, '1 · Dừng ngay'], [17.2, '2 · Gọi ngân hàng: câu nói soạn sẵn'], [21.0, '3 · Giữ chứng cứ: tải gói .zip'], [24.6, '4 · Trình báo công an: đơn nháp'], [36.4, '5 · Khóa lỗ hổng · 6 · Cảnh giác lừa lần hai']] },
+
+  { type: 'title', id: 't8', dur: 1.6, n: 8, title: 'Tiềm năng: Tofu trong MoMo', sub: 'Demo tính năng sắp ra mắt', cls: 'pink' },
+  { type: 'app', id: 'transfer', dur: 9.5, clip: 'transfer', f: FEATURE(8, 'Tiềm năng phát triển · Demo', 'Tofu ngay trong<br><em>màn hình chuyển tiền</em>', 'pink'),
+    ranges: [[0.4, 3.0, 1.4], [3.0, 28.6, 0.9]],
+    steps: [[0, 'Trang chủ → "Chuyển tiền" (Demo)'], [3.0, 'Chuyển cho số lạ, tài khoản mới mở', 'Tofu bật cảnh báo 30 giây'], [12.0, 'Chuyển nhỏ rồi lớn dần: 50k → 200k', 'Tofu nhận ra hành vi đáng ngờ'], [21.0, 'Chat với Tofu trước khi quyết định']] },
+
+  { type: 'full', dur: 4.5, id: 'outro' },
+];
+
+/* full-screen explainers */
+const FULL = {
+  intro: `
+    <div style="position:absolute;left:0;right:0;top:120px;display:flex;flex-direction:column;align-items:center">
+      <div data-in="0.0">${tofu({ mood: 'alert', size: 230 })}</div>
+      <div class="logo" data-in="0.3" style="margin-top:24px"><span>DỪNG</span><b>30</b><span>GIÂY</span></div>
+      <div data-in="0.9" class="big" style="font-size:52px;margin-top:26px;text-align:center">Trợ lý AI <span style="color:var(--brand)">phòng, chống lừa đảo</span> cho mọi người</div>
+      <div style="margin-top:34px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:1500px">
+        ${['Học sinh', 'Sinh viên', 'Người đi làm', 'Người bán hàng online', 'Người lớn tuổi', 'Gia đình bạn'].map((w, i) => `<span class="who" data-in="${(1.6 + i * 0.25).toFixed(2)}">${w}</span>`).join('')}
+      </div>
+      <div data-in="3.6" style="margin-top:34px;font-size:30px;color:var(--ink2);font-weight:600">Dừng lại 30 giây · kiểm tra · rồi mới chuyển tiền</div>
+    </div>`,
+  pet: `
+    <div style="position:absolute;left:0;right:0;top:100px;text-align:center"><span class="kicker gold"><b>2</b>Tofu lớn lên theo kinh nghiệm (KN)</span></div>
+    <div style="position:absolute;left:160px;right:160px;top:230px;height:420px;display:flex;justify-content:space-between;align-items:flex-end">
+      ${STAGES.map((s, i) => `<div data-in="${(0.2 + i * 0.6).toFixed(2)}" style="display:flex;flex-direction:column;align-items:center;width:300px">
+        <div style="height:320px;display:flex;align-items:flex-end">${tofu({ mood: i === 4 ? 'happy' : 'calm', size: Math.round(280 * s.scale), ...s.g })}</div>
+        <div class="big" style="font-size:38px;margin-top:14px">${s.name}</div><div style="font-size:22px;color:var(--ink2);font-weight:600">${s.xp} KN</div></div>`).join('')}
+    </div>
+    <div style="position:absolute;left:290px;right:290px;top:755px;height:16px;border-radius:8px;background:#dcdce6"><i id="petBar" style="position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--brand),var(--gold));width:0"></i></div>
+    <div data-in="2.8" style="position:absolute;left:0;right:0;top:810px;display:flex;gap:16px;justify-content:center">
+      <span class="who">+10 KN mỗi câu đúng</span><span class="who">Bài hôm nay x2</span><span class="who">+5 KN mỗi lần kiểm tra</span><span class="who">Diễn tập đến +30 KN</span></div>`,
+  agent: `
+    <div style="position:absolute;left:110px;top:80px"><span class="kicker"><b>3</b>Bên trong: agent điều tra hoạt động thế nào</span></div>
+    <div class="node" data-in="0.0" style="left:110px;top:200px;width:250px">Tin nhắn / ảnh<small>≤ 1.000 ký tự · ≤ 3 ảnh</small></div>
+    <div class="node dark" data-in="0.6" style="left:430px;top:180px;width:340px">InputGuard<small>Chặn câu dò dữ liệu, dò bí mật, lệnh SQL · bọc tin trong thẻ dữ liệu, vô hiệu câu chen lệnh</small></div>
+    <div class="node brand" data-in="1.4" style="left:850px;top:170px;width:400px">Agent điều tra<small>Claude Sonnet 5.5 · tối đa 6 vòng · tự chọn công cụ</small></div>
+    <div class="node" data-in="2.2" style="left:1330px;top:150px;width:480px">AgentPolicy · 8 công cụ chạy bằng code<small>Công cụ ngoài quyền → từ chối, ghi nhật ký kiểm toán</small></div>
+    ${['Đọc chữ trong ảnh', 'Quét dấu hiệu', 'Tìm chiêu (RAG)', 'Kiểm tra link', 'Báo cáo cộng đồng', 'Hồ sơ người dùng', 'Ghi bằng chứng', 'Kết thúc điều tra']
+      .map((t, i) => `<span class="pill" data-in="${(2.6 + i * 0.18).toFixed(2)}" style="position:absolute;left:${1330 + (i % 2) * 245}px;top:${300 + Math.floor(i / 2) * 56}px">${t}</span>`).join('')}
+    <div class="node gold" data-in="4.2" style="left:850px;top:600px;width:400px">Kiểm câu trích<small>Câu trích không có thật trong tin nhắn → loại</small></div>
+    <div class="node gold" data-in="5.2" style="left:430px;top:600px;width:340px">RiskScorer<small>Code tính mức theo bảng dấu hiệu A/B/C, AI không tự phán</small></div>
+    <div class="node brand" data-in="6.2" style="left:110px;top:610px;width:260px">Kết luận<small>Tên chiêu + nguồn chính thức + câu thử phản ứng</small></div>
+    <svg width="1920" height="1080" style="position:absolute;left:0;top:0">
+      <defs><marker id="ah" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M1 1l9 5-9 5z" fill="#00a19b"/></marker></defs>
+      <g fill="none" stroke="#00a19b" stroke-width="4" stroke-linecap="round" marker-end="url(#ah)">
+        <path data-in="0.5" d="M362 250H422"/><path data-in="1.3" d="M772 250H842"/><path data-in="2.1" d="M1252 230H1322"/>
+        <path data-in="4.0" d="M1050 330V590"/><path data-in="5.0" d="M842 680H778"/><path data-in="6.0" d="M422 690H378"/></g></svg>
+    <div class="dot" id="agentDot"></div>`,
+  limits: `
+    <div style="position:absolute;left:110px;top:80px"><span class="kicker gold"><b>3</b>Giới hạn để an toàn và kiểm soát chi phí</span></div>
+    ${[['1.000', 'ký tự mỗi tin', 'Ô nhập đếm từ 800'], ['3', 'ảnh mỗi tin', 'Tự thu nhỏ ≤ 1.568 px'], ['20', 'tin mỗi phiên', 'Nén ngữ cảnh ≤ 800 ký tự'], ['3 · 20', 'lượt kiểm tra mỗi ngày', 'Khách · tài khoản'],
+       ['6', 'vòng tối đa của agent', '≤ 8.000 token ra mỗi vòng'], ['10', 'agent, mỗi agent một quyền', 'Sonnet điều tra · Haiku việc nhẹ'], ['0', 'agent được chuyển tiền, xóa hay đăng bài', 'Mọi thẻ mới đều qua người duyệt'], ['Luật', 'dự phòng khi mất AI', 'App vẫn chạy đủ luồng']]
+      .map(([b, l, s], i) => `<div class="card" data-in="${(0.2 + i * 0.3).toFixed(2)}" style="left:${110 + (i % 4) * 430}px;top:${210 + Math.floor(i / 4) * 300}px;width:400px;height:260px"><div class="v">${b}</div><div class="l">${l}<small>${s}</small></div></div>`).join('')}`,
+  rag: `
+    <div style="position:absolute;left:110px;top:80px"><span class="kicker"><b>5</b>Tofu thu thập tri thức thế nào (RAG)</span></div>
+    <div class="node" data-in="0.0" style="left:110px;top:200px;width:330px">Nguồn chính thức<small>Bộ Công an · Công an tỉnh, thành · Ngân hàng Nhà nước · Cổng Chính phủ · báo chính thống</small></div>
+    <div class="node brand" data-in="0.8" style="left:520px;top:190px;width:360px">Agent nghiên cứu · 6h sáng<small>Web search chỉ trên trang được phép · ≤ 5 lần tìm, ≤ 3 bài nháp mỗi lần</small></div>
+    <div class="node brand" data-in="1.6" style="left:960px;top:190px;width:360px">Agent biên tập thẻ<small>Đọc bài, lập thẻ: kịch bản, câu hay gặp, cách kiểm chứng, nguồn + ngày · báo thẻ trùng</small></div>
+    <div class="node dark" data-in="2.4" style="left:1400px;top:200px;width:400px">Người duyệt đăng<small>Không agent nào tự đăng thẻ</small></div>
+    <div class="node" data-in="3.2" style="left:110px;top:560px;width:330px">Cộng đồng góp thêm<small>Báo số lừa · ca thực tế ẩn danh · đề xuất tin, video</small></div>
+    <div class="node gold" data-in="4.0" style="left:960px;top:560px;width:360px">Kho thẻ chiêu lừa<small>RAG: tìm BM25 tiếng Việt trên kho đã duyệt</small></div>
+    <div class="node brand" data-in="4.8" style="left:1400px;top:560px;width:400px">Tofu dùng khi kiểm tra<small>Khớp rõ một thẻ → nêu tên chiêu, nguồn, ngày cảnh báo</small></div>
+    <svg width="1920" height="1080" style="position:absolute;left:0;top:0">
+      <defs><marker id="ah2" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M1 1l9 5-9 5z" fill="#00a19b"/></marker></defs>
+      <g fill="none" stroke="#00a19b" stroke-width="4" stroke-linecap="round" marker-end="url(#ah2)">
+        <path data-in="0.7" d="M442 260H512"/><path data-in="1.5" d="M882 260H952"/><path data-in="2.3" d="M1322 260H1392"/>
+        <path data-in="3.1" d="M1600 380V480Q1600 520 1560 520H1150Q1140 520 1140 548"/><path data-in="3.9" d="M442 630H952"/><path data-in="4.7" d="M1322 630H1392"/></g></svg>`,
+  outro: `
+    <div style="position:absolute;left:0;right:0;top:150px;display:flex;flex-direction:column;align-items:center">
+      <div data-in="0">${tofu({ mood: 'happy', size: 250, scarf: true, star: true, crown: true })}</div>
+      <div class="logo" data-in="0.4" style="margin-top:30px"><span>DỪNG</span><b>30</b><span>GIÂY</span></div>
+      <div data-in="1.2" style="margin-top:34px;font-size:42px;font-weight:800;color:var(--brand-ink);background:#fff;border-radius:24px;padding:12px 34px;box-shadow:0 10px 30px rgba(0,80,76,.12)">30s.tofulingo.com</div>
+      <div data-in="1.9" style="margin-top:22px;font-size:27px;color:var(--ink2);font-weight:600">MoMo Tech Contest 2026 · Chống lừa đảo + Trợ lý AI</div>
+    </div>`,
+};
+
+/* ================= layout of the timeline ================= */
+let T = 0;
+const layout = () => { T = 0; for (const s of SEG) { s.t0 = T; T += s.dur; s.t1 = T; } };
+const SEGID = (id) => SEG.findIndex((s) => s.id === id);
+/* narration: a line starts 0.3 s into its segment (or 0.35 s after the line before); when the line before runs
+   over, the segment before this one is stretched until it fits */
+const LINES = D.lines || [];
+for (let pass = 0; pass < 20; pass++) {
+  layout();
+  let prevEnd = 0, grew = false;
+  for (const l of LINES) {
+    const k = l.seg ? SEGID(l.seg) : -1;
+    const anchor = k >= 0 ? SEG[k].t0 + 0.3 : prevEnd + 0.35;
+    if (k >= 0 && prevEnd + 0.3 > anchor) {
+      let j = k - 1; while (j > 0 && SEG[j].type === 'title') j--;
+      SEG[j].dur += prevEnd + 0.3 - anchor + 0.05; grew = true; break;
+    }
+    l.at = Math.max(anchor, prevEnd + 0.35); prevEnd = l.at + (l.end - l.start);
+  }
+  if (!grew) { if (prevEnd + 0.6 > T) SEG[SEG.length - 1].dur += prevEnd + 0.6 - T; layout(); break; }
+}
+window.VIDEO = { w: 1920, h: 1080, fps: 30, duration: +T.toFixed(2) };
+
+/* captions: each line cut into short chunks, timed by length */
+const CHUNKS = [];
+for (const l of LINES) {
+  const parts = l.say.match(/[^.?!:,]+[.?!:,]?/g).map((x) => x.trim()).filter(Boolean), merged = [];
+  for (const p of parts) { const last = merged[merged.length - 1]; if (last && (last.length < 24 || last.length + p.length < 64)) merged[merged.length - 1] = last + ' ' + p; else merged.push(p); }
+  const tot = merged.reduce((a, x) => a + x.length, 0), d = l.end - l.start; let acc = 0;
+  for (const m of merged) { CHUNKS.push({ text: m.replace(/,$/, ''), a: l.at + d * acc / tot, b: l.at + d * (acc + m.length) / tot }); acc += m.length; }
+}
+
+/* full-screen layers */
+const fulls = $('#fulls');
+for (const s of SEG) {
+  if (s.type === 'app') continue;
+  const el = document.createElement('div');
+  el.className = 'full';
+  el.innerHTML = s.type === 'title' ? `
+    <div style="position:absolute;left:0;right:0;top:300px;display:flex;flex-direction:column;align-items:center">
+      <div data-in="0" class="big" style="width:120px;height:120px;border-radius:36px;display:grid;place-items:center;font-size:72px;color:#fff;background:${s.cls === 'gold' ? 'var(--gold)' : s.cls === 'pink' ? '#d82d8b' : 'var(--brand)'};box-shadow:0 10px 0 rgba(0,0,0,.12)">${s.n}</div>
+      <div data-in="0.12" class="big" style="font-size:96px;margin-top:30px;text-align:center">${s.title}</div>
+      <div data-in="0.3" style="font-size:34px;color:var(--ink2);font-weight:600;margin-top:10px;text-align:center">${s.sub}</div>
+    </div>` : FULL[s.id];
+  fulls.appendChild(el);
+  s.el = el;
+  s.ins = [...el.querySelectorAll('[data-in]')].map((e) => ({ e, t: +e.dataset.in }));
+}
+
+/* app segments: precompute range timing */
+for (const s of SEG) if (s.type === 'app') {
+  const tot = s.ranges.reduce((a, [x, y, w]) => a + (y - x) * w, 0);
+  let acc = 0;
+  s.map = s.ranges.map(([x, y, w]) => { const len = (y - x) * w / tot * s.dur; const r = { x, y, a: acc, b: acc + len }; acc += len; return r; });
+  const c = D.clips[s.clip];
+  s.taps = c ? c.taps.filter((tp) => !tp.dy && s.ranges.some(([x, y]) => tp.t >= x && tp.t <= y)) : [];
+}
+/** clip time <-> segment-local time */
+const toClip = (s, lt) => { for (const r of s.map) if (lt <= r.b) return r.x + (r.y - r.x) * clamp((lt - r.a) / (r.b - r.a)); const r = s.map[s.map.length - 1]; return r.y; };
+const toLocal = (s, ct) => { for (const r of s.map) if (ct >= r.x && ct <= r.y) return r.a + (r.b - r.a) * (ct - r.x) / (r.y - r.x); return null; };
+
+/* left column per app segment */
+const left = $('#left');
+for (const s of SEG) if (s.type === 'app') {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:absolute;left:0;top:0;width:880px;opacity:0';
+  el.innerHTML = `<span class="kicker ${s.f.cls}"><b>${s.f.n}</b>${s.f.kicker}</span><h1 class="t">${s.f.title}</h1>
+    <div class="steps">${s.steps.map(([, t, sub], i) => `<div class="step"><span class="n">${i + 1}</span><span>${t}${sub ? `<small>${sub}</small>` : ''}</span></div>`).join('')}</div>`;
+  left.appendChild(el);
+  s.el = el; s.stepEls = [...el.querySelectorAll('.step')];
+}
+
+/* ================= footage ================= */
+const img = $('#shot'), finger = $('#finger'), ring = $('#ring');
+const SX = 444 / 430, SY = 962 / 932;
+function frameAt(c, ct) {
+  const f = c.frames; let lo = 0, hi = f.length - 1;
+  if (ct <= f[0][0]) return f[0][1];
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (f[m][0] <= ct) lo = m; else hi = m - 1; }
+  return f[lo][1];
+}
+let lastSrc = '';
+async function drawApp(s, lt) {
+  const c = D.clips[s.clip]; if (!c) return;
+  const ct = toClip(s, lt);
+  const src = `clips/${s.clip}/${frameAt(c, ct)}`;
+  if (src !== lastSrc) { img.src = src; lastSrc = src; try { await img.decode(); } catch {} }
+  // the finger: glides to each tap 0.55 s before it, presses, lingers, then fades
+  let fx = null, fy = null, fo = 0, press = 0, ringA = -1;
+  const taps = s.taps.map((tp) => ({ ...tp, lt: toLocal(s, tp.t) })).filter((tp) => tp.lt != null);
+  for (let i = 0; i < taps.length; i++) {
+    const tp = taps[i], prev = taps[i - 1], d = lt - tp.lt;
+    if (d >= -0.6 && d <= 0.5) {
+      const k = clamp((d + 0.6) / 0.5);
+      const ox = prev && tp.lt - prev.lt < 1.6 ? prev.x : tp.x + 60, oy = prev && tp.lt - prev.lt < 1.6 ? prev.y : tp.y + 140;
+      fx = ox + (tp.x - ox) * ease(k); fy = oy + (tp.y - oy) * ease(k);
+      fo = d < 0.3 ? clamp((d + 0.6) / 0.2) : 1 - clamp((d - 0.3) / 0.2);
+      press = d >= -0.06 && d <= 0.14 ? 1 : 0;
+      if (d >= 0 && d <= 0.5) ringA = d / 0.5;
+    }
+  }
+  if (fx != null) { finger.style.left = fx * SX + 'px'; finger.style.top = fy * SY + 'px'; }
+  finger.style.opacity = fo; finger.style.transform = `scale(${press ? 0.82 : 1})`;
+  if (ringA >= 0 && fx != null) { ring.style.left = fx * SX + 'px'; ring.style.top = fy * SY + 'px'; ring.style.opacity = 1 - ringA; ring.style.transform = `scale(${1 + ringA * 1.2})`; }
+  else ring.style.opacity = 0;
+  // steps
+  let k = -1; s.steps.forEach(([at], i) => { if (ct >= at) k = i; });
+  s.stepEls.forEach((e, i) => { e.className = 'step' + (i === k ? ' on' : i < k ? ' done' : ''); });
+}
+
+/* ================= seek ================= */
+window.seek = async function (t) {
+  const i = Math.max(0, SEG.findIndex((s) => t >= s.t0 && t < s.t1));
+  const s = SEG[i] || SEG[SEG.length - 1], prev = SEG[i - 1], next = SEG[i + 1];
+  const lt = t - s.t0;
+  // full-screen layers: in over 0.35 s, out over the last 0.25 s
+  for (const x of SEG) if (x.type !== 'app') {
+    let o = 0;
+    if (x === s) o = Math.min(clamp(lt / 0.35), x === SEG[SEG.length - 1] ? 1 : clamp((x.t1 - t) / 0.25));
+    x.el.style.opacity = o;
+    if (o > 0) for (const { e, t: ti } of x.ins) { const q = out(clamp((lt - ti) / 0.45)); e.style.opacity = q; e.style.transform = `translateY(${(1 - q) * 26}px)`; }
+  }
+  // left column
+  for (const x of SEG) if (x.type === 'app') {
+    const same = prev && prev.type === 'app' && x === s, o = x === s ? (same && prev.f.n === s.f.n ? 1 : clamp(lt / 0.35)) : 0;
+    x.el.style.opacity = o;
+  }
+  // phone: on screen during app segments; slides in from the right after a full-screen card
+  const ph = $('#phone'), live = $('#live');
+  if (s.type === 'app') {
+    const fromCard = !prev || prev.type !== 'app';
+    const toCard = !next || next.type !== 'app';
+    const k = fromCard ? out(clamp(lt / 0.45)) : 1, k2 = toCard ? clamp((s.t1 - t) / 0.3) : 1;
+    ph.style.transform = `translateX(${(1 - k) * 700}px) scale(${0.96 + 0.04 * k})`;
+    ph.style.opacity = Math.min(1, k2 * 1.2); live.style.opacity = 0.85 * k * k2;
+    ph.style.visibility = 'visible';
+    await drawApp(s, lt);
+  } else { ph.style.visibility = 'hidden'; live.style.opacity = 0; }
+  // caption
+  const cap = $('#cap'), ct = $('#capText'), c = CHUNKS.find((c) => t >= c.a - 0.05 && t < c.b + 0.3);
+  ct.textContent = c ? c.text : ''; cap.style.visibility = c ? 'visible' : 'hidden';
+  cap.classList.toggle('wide', s.type !== 'app');
+  // scene motion
+  const bar = $('#petBar'); if (bar && s.id === 'pet') bar.style.width = clamp((lt - 0.2) / 3.0) * 100 + '%';
+  const dot = $('#agentDot');
+  if (dot && s.id === 'agent') {
+    const P = [[362, 250, 0.5], [800, 250, 1.4], [1290, 230, 2.2], [1050, 330, 4.0], [1050, 590, 4.4], [810, 680, 5.2], [400, 690, 6.2]];
+    let x = P[0][0], y = P[0][1];
+    for (let j = 0; j < P.length - 1; j++) if (lt >= P[j][2]) { const q = ease(clamp((lt - P[j][2]) / Math.max(0.3, P[j + 1][2] - P[j][2]))); x = P[j][0] + (P[j + 1][0] - P[j][0]) * q; y = P[j][1] + (P[j + 1][1] - P[j][1]) * q; }
+    dot.style.left = x + 'px'; dot.style.top = y + 'px'; dot.style.opacity = lt > 0.4 ? 1 : 0;
+  }
+};
+
+/* audio (narration, when built with it) over a soft synthesised bed */
+window.buildAudio = async function (ctx) {
+  if (window.VOICE) {
+    const bin = atob(window.VOICE), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const buf = await ctx.decodeAudioData(u8.buffer);
+    for (const l of LINES) { const v = ctx.createBufferSource(); v.buffer = buf; v.connect(ctx.destination); v.start(l.at, l.start, l.end - l.start + 0.05); }
+  }
+  const dur = window.VIDEO.duration, master = ctx.createGain(); master.connect(ctx.destination);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.connect(master);
+  const chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  for (let t0 = 0, i = 0; t0 < dur; t0 += 4, i++) {
+    const ch = chords[i % 4];
+    for (const n of ch) for (const det of [-4, 4]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz(n); o.detune.value = det;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.16, t0 + 1.2); g.gain.linearRampToValueAtTime(0.13, t0 + 3.2); g.gain.linearRampToValueAtTime(0, t0 + 4.3);
+      o.connect(g).connect(lp); o.start(t0); o.stop(t0 + 4.4);
+    }
+    for (let b = 0; b < 8; b++) {
+      const tt = t0 + b * 0.5, n = ch[[0, 1, 2, 1, 2, 0, 1, 2][b]] + 12, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = hz(n);
+      g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(0.10, tt + 0.01); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.45);
+      o.connect(g).connect(master); o.start(tt); o.stop(tt + 0.5);
+    }
+  }
+  const lvl = window.VOICE ? 0.09 : 0.16;
+  master.gain.setValueAtTime(0, 0); master.gain.linearRampToValueAtTime(lvl, 1.5);
+  master.gain.setValueAtTime(lvl, Math.max(2, dur - 3)); master.gain.linearRampToValueAtTime(0, dur);
+};
+
+if (window.VOICE) $('#draft').style.display = 'none';
+if (!location.search.includes('render')) {
+  let playing = false, t0 = 0, actx = null;
+  const tick = async () => { if (!playing) return; const t = (performance.now() - t0) / 1000; await window.seek(t); if (t < window.VIDEO.duration) requestAnimationFrame(tick); };
+  document.addEventListener('click', async () => {
+    if (playing) { playing = false; actx && actx.close(); return; }
+    actx = new AudioContext(); await window.buildAudio(actx); playing = true; t0 = performance.now(); tick();
+  });
+  window.seek(0.5);
+}
+</script>
+</body>
+</html>

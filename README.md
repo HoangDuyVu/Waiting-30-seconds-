@@ -1,6 +1,9 @@
 # Dừng 30 Giây
 
-Trợ lý AI giúp sinh viên **dừng lại 30 giây trước khi chuyển tiền cho người lạ**, và hướng dẫn từng bước nếu đã lỡ chuyển. Bài dự thi MoMo Tech Contest 2026 (chủ đề Chống lừa đảo + Trợ lý AI).
+Trợ lý AI giúp **mọi người** (học sinh, sinh viên, người đi làm, người bán hàng online, người lớn tuổi) **dừng lại 30 giây trước khi chuyển tiền cho người lạ**, và hướng dẫn từng bước nếu đã lỡ chuyển. Bài dự thi MoMo Tech Contest 2026 (chủ đề Chống lừa đảo + Trợ lý AI).
+
+- **Dùng ngay:** https://30s.tofulingo.com (bấm "Dùng thử không cần tài khoản"). Tài khoản quản trị cho Ban giám khảo nằm trong file hướng dẫn sử dụng nộp kèm.
+- **Video demo** và **slide**: nộp kèm bài; mã dựng video ở [video/](video/README.md), mã dựng slide ở [deck/](deck/).
 
 Nhân vật dẫn chuyện: mèo **Tofu** (lấy từ dự án Tofu Lingo của đội), đeo khăn vàng: "chú mèo canh giờ vàng".
 
@@ -32,8 +35,8 @@ Tài khoản quản trị (duyệt thẻ chiêu trò): đăng ký bằng email t
 | Làm quen 5 câu | Vai trò, nơi ở, kênh chat, từng bị lừa chưa, đang quan tâm gì → **hồ sơ "mức dễ bị nhắm"** + 3 chiêu dễ gặp |
 | Trang chủ | **Nuôi Tofu**: mèo con lớn dần theo kinh nghiệm (KN), bong bóng chat trên đầu nhắc bài hôm nay, chiêu mới, bài chưa đọc. **Bài hôm nay x2 KN**, kiểm tra tin nhắn, 4 lối tắt, lời hứa 30 giây, "Dành cho bạn", **Lỡ bị lừa thì làm gì** (4 bài hướng dẫn) |
 | **Kiểm tra = chat với Tofu** | Dán tin nhắn hoặc **ảnh chụp màn hình** → các bước của agent hiện trực tiếp → câu hỏi dò bằng nút trả lời nhanh → thẻ kết quả trong chat. **Báo số lừa ngay trong chat** ("báo giúp số 09xx này lừa mình"): Tofu tự lưu, mỗi mục có nút **Hoàn tác**. Tin đáng ngờ có nút báo nhanh số/link trong đó |
-| Kết quả | **Kết luận trực tiếp** ("Gần như chắc chắn là lừa đảo: … Khớp kịch bản X mà Công an TP.HCM đã cảnh báo"), từng dấu hiệu **kèm câu trích nguyên văn**, **nguồn cảnh báo chính thức có link và ngày**, số người đã gặp, cách kiểm chứng. **Thử phản ứng**: 2–3 câu để nhắn lại cho họ; dán câu trả lời, Tofu đánh giá họ né tránh, giục giã hay hợp tác rồi tính lại mức |
-| Chiêu mới | Kho 22 thẻ chiêu trò: lọc theo nhóm, tìm kiếm, "Dành cho bạn". Đọc xong → **5 câu trắc nghiệm** → tích **Hoàn thành** + KN cho Tofu |
+| Kết quả | **Kết luận trực tiếp** ("Gần như chắc chắn là lừa đảo: … Khớp kịch bản X mà Công an TP.HCM đã cảnh báo"), từng dấu hiệu **kèm câu trích nguyên văn**, **nguồn cảnh báo chính thức có link và ngày**, cách kiểm chứng. **Cộng đồng đã biết gì:** mọi số điện thoại, STK, link trong tin được code tra trong kho báo cáo ("0901 234 567 · 2 người đã báo cáo lừa đảo" hoặc "chưa ai báo cáo, chưa chắc an toàn"), và "N người gặp chiêu này trong 30 ngày" (đếm người khác có tin khớp cùng thẻ, mỗi người một lần). **Thử phản ứng**: 2–3 câu để nhắn lại cho họ; dán câu trả lời, Tofu đánh giá họ né tránh, giục giã hay hợp tác rồi tính lại mức |
+| Chiêu mới | Kho thẻ chiêu trò (23 thẻ có sẵn, thêm thẻ mới mỗi ngày qua agent nghiên cứu và người duyệt): lọc theo nhóm, tìm kiếm, "Dành cho bạn". Đọc xong → **5 câu trắc nghiệm** → tích **Hoàn thành** + KN cho Tofu |
 | **Lướt tin** | Vuốt dọc từng video, reel về chiêu lừa mới (kiểu reel, không có bài viết). Agent nghiên cứu gom mỗi sáng 6h: video YouTube/TikTok chờ quản trị duyệt (tab "Lướt tin" trong Quản trị), bài báo thành thẻ chiêu trò nháp. Video tự phát khi lướt tới và nhớ vị trí đang xem; nút "Học chiêu này" mở thẻ liên quan, "Gửi" chia sẻ cho người thân. Có sẵn các video, reel nhóm đã chọn và kiểm tra (`data/feed.json`). Người dùng **đề xuất tin, video** (nút bóng đèn): agent sàng lọc kiểm tra sơ bộ ngay, tin được giữ lại chờ admin duyệt, người dùng theo dõi trạng thái ở "Đề xuất của bạn" |
 | Giờ vàng | AI đọc biên lai/lời kể → 6 bước, câu nói với tổng đài soạn sẵn, **đơn trình báo nháp**, **gói chứng cứ .zip** |
 | Diễn tập | AI đóng vai kẻ lừa theo kịch bản đã công khai, cuối bài chỉ ra dấu hiệu. **Cuộc gọi lạ** (giả công an, giả ngân hàng đòi OTP, người thân "cấp cứu"): màn hình cuộc gọi đến như điện thoại thật, chuông, kẻ lừa nói bằng giọng đọc tiếng Việt của trình duyệt, người dùng trả lời bằng giọng nói (Web Speech API, chạy trên máy, không tốn token); nút đỏ cúp máy được chấm như từ chối. Máy không có giọng tiếng Việt → phụ đề; trình duyệt không nhận giọng nói hoặc chặn micro → gõ trả lời |
@@ -99,7 +102,7 @@ AI đóng vai kẻ lừa theo kịch bản đã được cảnh báo. Hai tin đ
 
 ### 10. Quản trị (chỉ admin)
 
-Duyệt thẻ nháp, chạy agent nghiên cứu, duyệt tin/video cho Lướt tin (kèm kết luận sàng lọc của Tofu và danh sách đề xuất Tofu đã loại để duyệt lại), xem ca cộng đồng và nhật ký kiểm toán (lệnh bị chặn, công cụ bị từ chối).
+Duyệt thẻ nháp, chạy agent nghiên cứu (mỗi lượt chạy mở ra **nhật ký từng bước**: kiểm tra quyền, đọc kho, Claude suy nghĩ gì, mỗi câu `web_search` và kết quả, đoạn code lọc, các bài được chọn, rồi code lọc, viết thẻ nháp, đưa vào Lướt tin; tự cập nhật khi đang chạy), duyệt tin/video cho Lướt tin (kèm kết luận sàng lọc của Tofu và danh sách đề xuất Tofu đã loại để duyệt lại), xem ca cộng đồng và nhật ký kiểm toán (lệnh bị chặn, công cụ bị từ chối).
 
 <table><tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/17-quan-tri-nhat-ky.png" width="250" alt="Nhật ký kiểm toán"/><br/><sub>Nhật ký kiểm toán</sub></td></tr></table>
 
@@ -112,7 +115,7 @@ flowchart TB
   U(["Người dùng<br/>trên điện thoại"]) --> FE["Web app<br/>React 19 + Tailwind 4<br/>Vite, PWA"]
   FE -- "REST + SSE /api" --> SEC["Spring Boot 4 · Kotlin<br/>JWT · RBAC · InputGuard"]
   SEC --> SVC["Dịch vụ<br/>kiểm tra · báo cáo · bài học<br/>Tofu · Giờ vàng · diễn tập"]
-  SVC --> AG["10 agent AI"]
+  SVC --> AG["12 agent AI"]
   SCH(["Lịch 6h sáng"]) --> AG
   AG --> GW["ClaudeGateway<br/>quy tắc an toàn chung<br/>cache prompt · đếm token"]
   GW --> CL["Claude Sonnet 5.5 + Haiku 5.5<br/>Anthropic API hoặc Bedrock"]
@@ -156,7 +159,7 @@ Mã nguồn:
 |---|---|
 | `frontend/src/screens` | 5 tab và các màn con (Login, Onboarding, Home, Feed, Check, Result, Golden, Drill, Account) |
 | `frontend/src/components` | Tofu và thú nuôi, icon kiểu MoMo, bài học và trắc nghiệm, báo cáo, dẫn chứng |
-| `backend/.../ai` | 10 agent, `ClaudeGateway`, `Prompts` |
+| `backend/.../ai` | 12 agent, `ClaudeGateway`, `Prompts`, `ResearchTrace` |
 | `backend/.../security` | `Guard`, `InputGuard`, `Rbac`, `AgentPolicy`, `AuditService`, `StartupChecks` |
 | `backend/.../risk` | bảng dấu hiệu A/B/C, bộ dò theo luật, kiểm tra link, chấm điểm |
 | `backend/.../knowledge` | thẻ chiêu trò, RAG, báo cáo cộng đồng, ca thực tế |
@@ -386,7 +389,7 @@ Không có key thì app chạy bằng bộ dò dự phòng theo luật. Để b�
 
 Muốn rẻ hơn nữa: `AI_MODEL=claude-haiku-5-5` (tất cả chạy Haiku, khoảng 0,003 $/lượt; nên chạy bộ đo trước). Trên AWS: `AI_PROVIDER=bedrock` (xem [docs/DEPLOY-AWS.md](docs/DEPLOY-AWS.md)).
 
-### 10 agent: ai làm gì, chạy model nào
+### 12 agent: ai làm gì, chạy model nào
 
 | # | Agent | Việc | Model | Chạy khi | Giới hạn | Không có AI thì |
 |---|---|---|---|---|---|---|
@@ -399,9 +402,11 @@ Muốn rẻ hơn nữa: `AI_MODEL=claude-haiku-5-5` (tất cả chạy Haiku, kh
 | 7 | `GoldenHourAgent` | Trích số tiền, giờ, tài khoản nhận từ lời kể và ảnh biên lai | Haiku | Màn Giờ vàng | 1 ảnh, ≤ 3.000 token ra | Regex |
 | 8 | `DrillAgent` | Đóng vai kẻ lừa để luyện phản xạ | Haiku | Màn Diễn tập | ≤ 5 lượt người dùng, mỗi câu ≤ 400 ký tự | Kịch bản viết sẵn |
 | 9 | `CardCuratorAgent` | Đọc bài cảnh báo, lập **thẻ nháp**, báo thẻ có thể trùng | Sonnet | Admin dán link, hoặc agent 10 giao | Chỉ đọc trang trong danh sách cho phép | Không chạy |
-| 10 | `ResearchAgent` | Tìm chiêu mới trên web mỗi ngày | Sonnet | 6h sáng hoặc admin bấm | ≤ 5 lần tìm, ≤ 3 nháp, ≤ 3 lần chạy mỗi ngày | Bỏ qua |
+| 10 | `ResearchAgent` | Tìm chiêu mới trên web mỗi ngày (web search có lọc bằng code), ghi nhật ký từng bước | Sonnet | 6h sáng hoặc admin bấm | 22 trang được phép, ≤ 10 lần tìm, ≤ 3 nháp, ≤ 4 lần chạy mỗi ngày | Bỏ qua |
+| 11 | `SuggestionScreener` | Sàng lọc tin, video người dùng đề xuất cho Lướt tin | Haiku | Người dùng gửi đề xuất | Chỉ đọc tiêu đề, kênh; không mở trang lạ; khách 2, tài khoản 5 đề xuất/ngày | Luật từ khóa, chỉ đánh dấu OK/UNSURE |
+| 12 | `AnswerReader` | Đọc câu trả lời người dùng tự gõ ("Khác…") → lựa chọn tương ứng của câu hỏi dò | Haiku | Trả lời câu hỏi dò bằng chữ | Câu trả lời ngắn, qua InputGuard | Bộ dò luật trên câu trả lời |
 
-Không agent nào được đăng thẻ, xóa dữ liệu hay chuyển tiền: quyền của từng agent nằm trong `AgentPolicy` (xem sơ đồ 5). Model của nhóm 1 đổi bằng `AI_MODEL`, nhóm 2–8 bằng `AI_MODEL_FAST`, nhóm 9–10 bằng `AI_MODEL_RESEARCH`.
+Không agent nào được đăng thẻ, xóa dữ liệu hay chuyển tiền: quyền của từng agent nằm trong `AgentPolicy` (xem sơ đồ 5). Model của agent 1 đổi bằng `AI_MODEL`, agent 2–8 và 11–12 bằng `AI_MODEL_FAST`, agent 9–10 bằng `AI_MODEL_RESEARCH`. Quyền: 10 danh tính trong `AgentPolicy` (agent đọc câu trả lời và lời khuyên không có quyền đọc/ghi dữ liệu nào), 9 loại quyền.
 
 ### Giới hạn khi chat
 
@@ -489,13 +494,13 @@ Kế hoạch gốc: [docs/KE-HOACH-CODE.md](docs/KE-HOACH-CODE.md).
 
 **Agent đánh giá phản ứng** (`ReactionJudge`): người dùng gửi câu thử (gặp trực tiếp, gọi lại tổng đài chính thức, COD…) rồi dán câu trả lời. Claude phân loại né tránh / giục giã / hợp tác và trích nguyên văn; code kiểm tra câu trích, thêm dấu hiệu B9 (né kiểm chứng), B1, A6… rồi **tính lại mức bằng luật**. Hợp tác rõ ràng chỉ được hạ một mức khi chưa từng có dấu hiệu nặng (nhóm A), để giảm báo nhầm mà không bỏ sót.
 
-**10. Agent nghiên cứu mỗi ngày** (`ResearchAgent`, 6h sáng giờ VN): Claude dùng công cụ **web search chỉ trên danh sách trang chính thức và báo chí** (`allowedDomains`), bỏ qua chiêu đã có trong kho, rồi giao từng bài cho agent biên tập tạo **thẻ nháp**. Giới hạn số lần tìm, số thẻ nháp và số lần chạy mỗi ngày. Admin có nút "Chạy ngay". Không có Claude thì bỏ qua.
+**10. Agent nghiên cứu mỗi ngày** (`ResearchAgent`, 6h sáng giờ VN): Claude dùng công cụ **web search chỉ trên danh sách trang chính thức và báo chí** (`allowedDomains`, 19 trang + YouTube/TikTok), có thể chạy các lượt tìm trong code để lọc kết quả, bỏ qua chiêu đã có trong kho, rồi gọi `luu_ket_qua`. Code lọc (đúng nguồn, chưa có thẻ, ≤ 3 bài) và giao từng bài cho agent biên tập tạo **thẻ nháp**. Giới hạn 10 lần tìm (tính cả lượt trong code), 3 thẻ nháp, 4 lần chạy mỗi ngày. Mỗi lượt lưu **nhật ký từng bước** (`ResearchTrace`, cột `research_runs.trace`) cho tab Quản trị › Nghiên cứu. Một lượt chạy thật tốn khoảng 0,1 $. Admin có nút "Chạy ngay". Không có Claude thì bỏ qua.
 
 **10b. Agent sàng lọc đề xuất** (`SuggestionScreener`): người dùng gửi link bài báo hoặc video kèm lời nhắn. Code chặn trước link http, link rút gọn, link IP/punycode và tên miền mượn tên thương hiệu (nhiều khả năng chính là trang lừa); kiểm tra trùng và giới hạn mỗi ngày (khách 2, tài khoản 5). Claude (Haiku) chỉ đọc **siêu dữ liệu**: tiêu đề và kênh qua oEmbed của YouTube/TikTok, og:title của trang trong danh sách được phép; **không mở trang lạ** (tránh SSRF và nội dung độc). Kết luận `OK` / `UNSURE` / `REJECT`, kèm tiêu đề ngắn, thủ đoạn và thẻ liên quan (mã thẻ được code kiểm tra lại). Tin được giữ chờ admin duyệt (`PENDING`), tin bị loại lưu `REJECTED` để admin vẫn duyệt lại được. Không có Claude thì luật từ khóa chỉ đánh dấu `OK`/`UNSURE`, không tự loại vì chủ đề. **Không đề xuất nào tự lên Lướt tin.**
 
 **11. Ca thực tế từ người dùng (RAG trên dữ liệu người dùng)** (`CaseAgent`): khi người dùng bấm "Chia sẻ ẩn danh" (Giờ vàng, hoặc trong chat sau một tin đáng ngờ), Claude viết lại lời kể thành 2–4 câu, code bỏ tên, số, link, email trước và sau, bỏ câu cố ra lệnh cho AI, rồi RAG ghép vào thẻ giống nhất. Khớp rõ (điểm ≥ 30, hoặc ≥ 22 và hơn hẳn thẻ thứ hai) thì tính vào "N người gặp" của thẻ; không khớp thì thành **ứng viên chiêu mới** cho đội tạo nháp. Số người gặp được đưa vào agent điều tra (`so_nguoi_gap_30_ngay`) và trang Chiêu mới ("Đang nổi"). Người dùng hoàn tác được.
 
-**12. Model theo nhóm agent:** agent điều tra dùng `AI_MODEL` (mặc định **Sonnet 5.5**, không dùng Opus); 7 agent nhẹ dùng `AI_MODEL_FAST` (mặc định **Haiku 5.5**, rẻ hơn Sonnet 20 lần); nghiên cứu và biên tập thẻ dùng `AI_MODEL_RESEARCH` (mặc định như `AI_MODEL`). Ước tính: một lượt kiểm tra khoảng 33.000 token; **khoảng 0,045 $ với cấu hình mặc định** (100 $ được khoảng 2.200 lượt), khoảng 0,003 $ nếu tất cả dùng Haiku. Chi tiết và giả định: [docs/CHI-PHI-AI.md](docs/CHI-PHI-AI.md).
+**12. Model theo nhóm agent:** agent điều tra dùng `AI_MODEL` (mặc định **Sonnet 5.5**, không dùng Opus); 9 agent nhẹ dùng `AI_MODEL_FAST` (mặc định **Haiku 5.5**, rẻ hơn Sonnet 20 lần); nghiên cứu và biên tập thẻ dùng `AI_MODEL_RESEARCH` (mặc định như `AI_MODEL`). Đo trên bản đang chạy (02/12/2026): **trung bình 8.131 token và khoảng 0,008 $ mỗi lượt AI** (41 lượt, 83 lần gọi model). Ước tính ban đầu cho một lượt kiểm tra đầy đủ: khoảng 33.000 token, 0,045 $; khoảng 0,003 $ nếu tất cả dùng Haiku. Chi tiết và giả định: [docs/CHI-PHI-AI.md](docs/CHI-PHI-AI.md).
 
 **13. Đếm token và chi phí:** mỗi lần gọi model ghi token; trang Tài khoản và `GET /api/stats/ai` hiện token và chi phí trung bình mỗi lượt. Hạn mức theo ngày chống spam.
 
@@ -548,17 +553,17 @@ Lưu ý trung thực: luật đã được chỉnh trên chính bộ này, nên 
 - Số điện thoại/số tài khoản được che trong log (`Redact`). Người dùng xóa được toàn bộ dữ liệu của mình.
 - Khi dùng Claude, nội dung tin nhắn được gửi tới Anthropic (hoặc Bedrock) để phân tích.
 
-## Còn phải làm (đội)
+## Hướng phát triển
 
-- Gắn link nguồn gốc cho các thẻ đang ghi "cần gắn link gốc"; nhập thêm thẻ.
-- Điền số tổng đài ngân hàng từ trang chính thức (bảng `hotlines` đang để trống có chủ đích: AI không được tự sinh số).
-- Chạy bộ đo với Claude, thử với bạn học thật, chỉnh trọng số.
-- Đối chiếu mẫu đơn trình báo với mẫu của cơ quan công an.
-- Bot Telegram, đăng nhập Google (Cognito) chưa làm.
+- **Gắn vào màn chuyển tiền của ví** (đã có demo trong app): luật trong ví dùng tín hiệu sẵn có (người nhận mới, tài khoản mới mở, chuyển nhỏ rồi lớn dần), không gọi AI nên không làm chậm giao dịch; đo bằng tỉ lệ huỷ giao dịch sau cảnh báo.
+- Bảng số tổng đài ngân hàng lấy từ trang chính thức (bảng `hotlines` đang để trống có chủ đích: AI không được tự sinh số).
+- Chạy bộ đo 40 tin nhắn với Claude (hiện đã đo ở chế độ luật), thử với người dùng thật, chỉnh trọng số.
+- Đối chiếu mẫu đơn trình báo với mẫu của cơ quan công an; thêm kịch bản diễn tập cho phụ huynh, người lớn tuổi.
+- Bot Telegram/Zalo, đăng nhập Google.
 
-## Deploy lên AWS (gói 20$)
+## Triển khai
 
-Xem [docs/DEPLOY-AWS.md](docs/DEPLOY-AWS.md).
+Bản dự thi chạy tại https://30s.tofulingo.com: Docker trên VPS (Ubuntu), Caddy làm HTTPS, cơ sở dữ liệu H2 dạng file trong volume, bí mật trong file môi trường của máy chủ (không nằm trong mã nguồn). Cập nhật: kéo mã mới, build image, chạy lại container. Cách triển khai lên AWS (gói 20 $): [docs/DEPLOY-AWS.md](docs/DEPLOY-AWS.md).
 
 ## Công nghệ và tài sản
 
@@ -566,4 +571,5 @@ Xem [docs/DEPLOY-AWS.md](docs/DEPLOY-AWS.md).
 - Frontend: React 19, TypeScript, Vite 8, Tailwind CSS 4, zustand, lucide-react.
 - Font: SF Pro của máy trên iPhone; Inter (SIL Open Font License) ở nơi khác; Baloo 2 (SIL OFL) cho slogan và số điểm.
 - Mèo Tofu: tài sản tự vẽ của đội (dự án Tofu Lingo). Icon kiểu MoMo: tự vẽ bằng SVG. Không dùng logo hay tài sản của MoMo.
-- Công cụ AI đã dùng khi làm bài: Claude Code (viết code, thiết kế giao diện); Claude (Anthropic API) trong sản phẩm.
+- Công cụ AI đã dùng khi làm bài: Claude Code (viết code, thiết kế giao diện, dựng video và slide); Claude (Anthropic API) trong sản phẩm; giọng đọc video: VieNeu-TTS (giọng Hải Đăng), kiểm tra lời đọc bằng Whisper.
+- Video demo và slide dựng bằng code từ footage quay trên web thật (Playwright, ffmpeg): xem [video/README.md](video/README.md).

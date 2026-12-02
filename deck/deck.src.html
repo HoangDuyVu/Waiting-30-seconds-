@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Dừng 30 Giây · MoMo Tech Contest 2026</title>
+<style>
+/*FONTS*/
+@page { size: 1920px 1080px; margin: 0; }
+:root { --brand:#00a19b; --brand-press:#00756f; --brand-soft:#dff5f3; --brand-ink:#00625e; --gold:#f5a524; --gold-ink:#8a5800; --gold-soft:#fff1d6;
+  --pink:#d82d8b; --pink-ink:#a3155f; --pink-soft:#fde3f1; --ink:#1d1d22; --ink2:#3a3a45; --line:#e4e4ec; --danger:#e0364b; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { background:#fff; }
+body { font-family:Inter, system-ui, sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.slide { position:relative; width:1920px; height:1080px; overflow:hidden; page-break-after:always; break-after:page;
+  background: radial-gradient(70% 70% at 0% 0%, #c6efea 0%, transparent 60%), radial-gradient(60% 60% at 100% 0%, #ffefc7 0%, transparent 55%),
+              radial-gradient(60% 60% at 100% 100%, #d8f3ef 0%, transparent 60%), linear-gradient(180deg, #eefaf8 0%, #f3f4f7 100%); }
+.slide.dark { background: radial-gradient(60% 70% at 0% 0%, #0f5c57 0%, transparent 65%), radial-gradient(50% 60% at 100% 100%, #3b2a08 0%, transparent 60%), #0d2b29; color:#fff; }
+.pad { position:absolute; left:110px; right:110px; top:80px; }
+.foot { position:absolute; left:110px; right:110px; bottom:30px; display:flex; justify-content:space-between; font-size:22px; font-weight:600; color:#55556a; }
+.dark .foot { color:#cde9e5; }
+h1, .baloo { font-family:Baloo, Inter, sans-serif; }
+.kicker { display:inline-flex; align-items:center; gap:12px; height:50px; padding:0 24px 0 9px; border-radius:25px; background:var(--brand-soft); color:var(--brand-ink); font-weight:800; font-size:25px; }
+.kicker b { min-width:34px; height:34px; padding:0 7px; border-radius:17px; background:var(--brand); color:#fff; display:grid; place-items:center; font-family:Baloo, Inter; font-size:22px; }
+.kicker.gold { background:var(--gold-soft); color:var(--gold-ink); } .kicker.gold b { background:var(--gold); }
+.kicker.pink { background:var(--pink-soft); color:var(--pink-ink); } .kicker.pink b { background:var(--pink); }
+h1 { font-weight:800; font-size:72px; line-height:1.05; letter-spacing:-.5px; margin-top:18px; }
+h1 em { font-style:normal; color:var(--brand); }
+.dark h1 em { color:#5fe0d2; }
+
+.phone { position:absolute; width:var(--w); height:calc(var(--w) * 2.088); border-radius:calc(var(--w) * .13); background:#15151b; padding:calc(var(--w) * .035);
+  box-shadow:0 30px 70px rgba(0,60,58,.25), 0 6px 18px rgba(0,0,0,.18), inset 0 0 0 2px #2c2c36; }
+.phone .scr { width:100%; height:100%; border-radius:calc(var(--w) * .1); overflow:hidden; background:#f3f4f7; }
+.phone img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+.cap { position:absolute; text-align:center; font-size:27px; font-weight:800; line-height:1.25; }
+.cap small { display:block; font-size:22px; font-weight:500; color:var(--ink2); margin-top:4px; }
+.dark .cap small { color:#dbf1ee; }
+
+.box { background:#fff; border-radius:28px; padding:26px 30px; box-shadow:0 12px 30px rgba(0,80,76,.09); }
+.box h3 { font-size:32px; font-weight:800; line-height:1.15; }
+.box p { font-size:24px; line-height:1.35; color:var(--ink2); margin-top:8px; }
+.box.dark { background:#1d1d22; color:#fff; } .box.dark p { color:#ececf2; }
+.box.brand { background:var(--brand); color:#fff; } .box.brand p { color:#e6fbf8; }
+.box.gold { background:var(--gold-soft); } .box.pink { background:var(--pink-soft); }
+.tag { display:inline-flex; align-items:center; height:32px; padding:0 13px; border-radius:10px; font-size:19px; font-weight:800; letter-spacing:.4px; }
+.tag.ai { background:var(--brand-soft); color:var(--brand-ink); } .tag.code { background:#e9e9f0; color:#45455a; } .tag.hum { background:var(--gold-soft); color:var(--gold-ink); }
+.who { display:inline-flex; align-items:center; height:60px; padding:0 26px; border-radius:30px; background:#fff; font-size:27px; font-weight:700; box-shadow:0 8px 22px rgba(0,80,76,.10); }
+.v { font-family:Baloo, Inter, sans-serif; font-weight:800; line-height:.95; color:var(--brand); }
+.l { font-size:25px; font-weight:700; line-height:1.25; margin-top:8px; }
+.l small { display:block; font-size:21px; font-weight:500; color:var(--ink2); margin-top:3px; }
+.row { display:flex; gap:24px; }
+.arrow { flex:none; align-self:center; color:var(--brand); font-size:38px; font-weight:800; }
+.logo { display:flex; align-items:center; gap:16px; font-family:Baloo, Inter; font-weight:800; }
+.logo span { font-size:100px; line-height:1; letter-spacing:-1px; }
+.logo b { font-size:104px; line-height:1; color:#fff; background:var(--brand); border-radius:30px; padding:5px 24px 0; box-shadow:0 9px 0 var(--brand-press); }
+.n { flex:none; width:54px; height:54px; border-radius:16px; display:grid; place-items:center; background:var(--brand); color:#fff; font-family:Baloo, Inter; font-weight:800; font-size:31px; }
+.n.gold { background:var(--gold); } .n.pink { background:var(--pink); }
+.chip { display:inline-flex; align-items:center; height:52px; padding:0 22px; border-radius:16px; background:#fff; font-size:24px; font-weight:700; box-shadow:inset 0 0 0 2px var(--line); }
+.chip.son { background:var(--brand); color:#fff; box-shadow:none; }
+.label { font-size:22px; font-weight:800; letter-spacing:1px; color:var(--brand-ink); text-transform:uppercase; }
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<script>
+/*TOFU*/
+const phone = (k, left, top, w) => `<div class="phone" style="--w:${w}px;left:${left}px;top:${top}px"><div class="scr"><img src="img/${k}.jpg"></div></div>`;
+const foot = (n, left = 'Dừng 30 Giây · 30s.tofulingo.com') => `<div class="foot"><span>${left}</span><span>${n} / 10</span></div>`;
+const S = [];
+
+/* 1 · cover */
+S.push(`<section class="slide">
+  <div class="pad">
+    <span class="kicker">MoMo Tech Contest 2026 · Phòng chống lừa đảo + Trợ lý AI</span>
+    <div style="display:flex;align-items:flex-end;gap:30px;margin-top:50px">
+      <div>${tofu({ mood: 'alert', size: 180 })}</div>
+      <div class="logo" style="margin-bottom:18px"><span>DỪNG</span><b>30</b><span>GIÂY</span></div>
+    </div>
+    <h1 style="font-size:80px;margin-top:36px;max-width:1150px">Trợ lý AI phòng, chống lừa đảo <em>cho mọi người</em></h1>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:34px;max-width:1150px">
+      ${['Học sinh', 'Sinh viên', 'Người đi làm', 'Bán hàng online', 'Người lớn tuổi'].map((w) => `<span class="who">${w}</span>`).join('')}
+    </div>
+    <div style="margin-top:44px"><span style="font-size:40px;font-weight:800;color:var(--brand-ink);background:#fff;border-radius:22px;padding:14px 32px;box-shadow:0 10px 26px rgba(0,80,76,.12)">30s.tofulingo.com</span>
+      <span style="font-size:27px;color:var(--ink2);font-weight:600;margin-left:18px">dùng ngay, không cần tài khoản</span></div>
+  </div>
+  ${phone('home', 1400, 70, 420)}
+  ${foot(1, 'Đội HCMUS-VinFlow')}
+</section>`);
+
+/* 2 · problem */
+S.push(`<section class="slide">
+  <div class="pad">
+    <span class="kicker pink"><b>!</b>Vấn đề</span>
+    <h1>Nhiều người chỉ biết chiêu lừa <em style="color:var(--danger)">khi đã mất tiền</em></h1>
+    <div class="row" style="margin-top:50px">
+      ${[['6.000+ tỷ', 'mất vì lừa đảo trực tuyến, 11 tháng 2025', 'Bộ Công an · VietNamNet'],
+         ['7/10', 'nạn nhân không trình báo', 'Khảo sát NCA · 60.300 người'],
+         ['800+ triệu', 'một nữ sinh mất sau một cuộc gọi giả công an', 'Công an TP Hà Nội']]
+        .map(([v, l, s]) => `<div class="box" style="flex:1;padding:34px 36px"><div class="v" style="font-size:92px;color:var(--danger);white-space:nowrap">${v}</div><div class="l" style="font-size:30px;margin-top:16px">${l}</div><div style="font-size:21px;color:#55556a;margin-top:12px">${s}</div></div>`).join('')}
+    </div>
+    <div class="label" style="margin-top:56px;color:var(--pink-ink)">Ai cũng có thể bị nhắm</div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:18px">
+      ${['Sinh viên: gia sư online, bắt cóc online', 'Người đi làm: việc nhẹ lương cao', 'Người bán: khách giả gửi link', 'Người lớn tuổi: giả công an', 'Người cần vay: phí giải ngân'].map((w) => `<span class="who" style="font-size:25px;height:58px">${w}</span>`).join('')}
+    </div>
+  </div>
+  ${foot(2)}
+</section>`);
+
+/* 3 · 8 features */
+const F = [['1', '', 'Bắt đầu', 'Dùng thử ngay, không cần tài khoản'], ['2', 'gold', 'Nuôi Tofu', 'Học là Tofu lớn, qua 5 cấp'],
+  ['3', '', 'Hỏi Tofu', 'Agent điều tra tin nhắn, ảnh chụp'], ['4', 'pink', 'Báo số lừa', 'Một câu, vào kho cảnh báo chung'],
+  ['5', '', 'Học chiêu mới', 'Bài mỗi ngày, trắc nghiệm, video'], ['6', 'gold', 'Diễn tập', 'Chat và cuộc gọi giả'],
+  ['7', 'pink', 'Giờ vàng', 'Lỡ chuyển: 6 bước làm ngay'], ['8', 'pink', 'Tofu trong MoMo', 'Demo: cảnh báo ở màn chuyển tiền']];
+S.push(`<section class="slide">
+  <div class="pad">
+    <span class="kicker"><b>✓</b>Giải pháp · đã chạy thật</span>
+    <h1>8 tính năng: <em>học trước, hỏi khi nghi, xử lý khi lỡ</em></h1>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:22px;margin-top:50px">
+      ${F.map(([n, c, t, d]) => `<div class="box" style="padding:28px 28px;min-height:250px"><span class="n ${c}">${n}</span><h3 style="margin-top:18px">${t}</h3><p>${d}</p></div>`).join('')}
+    </div>
+  </div>
+  ${foot(3)}
+</section>`);
+
+/* 4 · ask Tofu */
+S.push(`<section class="slide">
+  <div class="pad" style="right:auto;width:860px">
+    <span class="kicker"><b>3</b>Hỏi Tofu trước khi chuyển</span>
+    <h1>Một agent điều tra, <em>không phải chatbot đoán mò</em></h1>
+    <div style="display:flex;flex-direction:column;gap:30px;margin-top:50px">
+      ${[['Dán tin nhắn hoặc ảnh chụp'], ['Tofu tự điều tra', '8 công cụ, xem từng bước'], ['Kết luận có bằng chứng', 'câu trích, tên chiêu, nguồn'], ['Cộng đồng đã biết gì', '"2 người đã báo cáo số này"']]
+        .map(([t, d], i) => `<div style="display:flex;gap:22px;align-items:center"><span class="n">${i + 1}</span><div><b style="font-size:34px">${t}</b>${d ? `<div style="font-size:25px;color:var(--ink2);margin-top:2px">${d}</div>` : ''}</div></div>`).join('')}
+    </div>
+  </div>
+  ${phone('steps', 1010, 80, 380)}
+  <div class="cap" style="left:980px;top:890px;width:440px">10 bước điều tra</div>
+  ${phone('verdict', 1430, 80, 380)}
+  <div class="cap" style="left:1400px;top:890px;width:440px">Kết luận</div>
+  ${foot(4)}
+</section>`);
+
+/* 5 · inside */
+const P = [['code', 'InputGuard', 'chặn câu dò, lệnh lạ'], ['ai', 'Agent điều tra', 'Sonnet 5.5 · ≤ 6 vòng'], ['code', 'AgentPolicy', 'chỉ 8 công cụ được phép'],
+  ['code', 'Kiểm câu trích', 'trích sai là loại'], ['code', 'RiskScorer', 'code tính mức'], ['code', 'Lưới an toàn', 'luật thấy nặng thì không hạ']];
+S.push(`<section class="slide">
+  <div class="pad">
+    <span class="kicker"><b>3</b>Bên trong Hỏi Tofu</span>
+    <h1><em>AI tìm bằng chứng</em>, code tính mức rủi ro</h1>
+    <div class="row" style="margin-top:50px;gap:10px;align-items:stretch">
+      ${P.map(([k, t, d], i) => `${i ? '<span class="arrow">→</span>' : ''}<div class="box ${k === 'ai' ? 'brand' : ''}" style="flex:1;padding:24px 22px"><span class="tag ${k}" ${k === 'ai' ? 'style="background:#fff"' : ''}>${k === 'ai' ? 'AI' : 'CODE'}</span><h3 style="font-size:28px;margin-top:14px">${t}</h3><p style="font-size:22px">${d}</p></div>`).join('')}
+    </div>
+    <div class="row" style="margin-top:34px">
+      ${[['A', '6 dấu hiệu nặng', 'có 1 là "Rất nguy hiểm"', 'var(--danger)'], ['B', '10 dấu hiệu · 3 điểm', 'gồm "số đã bị báo cáo"', 'var(--gold)'], ['C', '4 dấu hiệu · 1 điểm', 'cộng dồn với B', '#8a8a99']]
+        .map(([g, t, d, c]) => `<div class="box" style="flex:1;display:flex;gap:22px;align-items:center;border-left:10px solid ${c}"><span class="baloo" style="font-size:80px;font-weight:800;line-height:1;color:${c}">${g}</span><div><h3 style="font-size:30px">${t}</h3><p style="margin-top:4px">${d}</p></div></div>`).join('')}
+    </div>
+    <div class="box dark" style="margin-top:34px;display:flex;justify-content:space-between;padding:28px 40px">
+      ${[['1.000', 'ký tự / tin'], ['3', 'ảnh / tin'], ['6', 'vòng tối đa'], ['3 · 20', 'lượt / ngày'], ['20', 'tin / phiên chat']].map(([v, l]) => `<div><div class="v" style="font-size:58px;color:#5fe0d2">${v}</div><div style="font-size:23px;color:#ececf2;margin-top:6px">${l}</div></div>`).join('')}
+    </div>
+  </div>
+  ${foot(5)}
+</section>`);
+
+/* 6 · agent system */
+const G = [['Học & tự cập nhật', ['Nghiên cứu', 'Biên tập thẻ', 'Soạn trắc nghiệm', 'Sàng lọc đề xuất', 'Đóng vai kẻ lừa'], ['Nghiên cứu', 'Biên tập thẻ']],
+  ['Khi nghi ngờ', ['Điều tra', 'Đọc câu trả lời', 'Lời khuyên', 'Đánh giá phản ứng', 'Nhận báo cáo'], ['Điều tra']],
+  ['Sau khi lỡ', ['Giờ vàng', 'Ca thực tế ẩn danh'], []]];
+S.push(`<section class="slide">
+  <div class="pad">
+    <span class="kicker"><b>AI</b>Hệ agent</span>
+    <h1><em>12 agent</em>, mỗi agent một quyền hẹp</h1>
+    <div class="row" style="margin-top:46px">
+      ${[['12', 'agent AI', '3 Sonnet 5.5 · 9 Haiku 5.5'], ['10', 'danh tính quyền', 'kiểm mỗi lần gọi'], ['9', 'loại quyền', 'đọc kho, tìm web…'], ['0', 'agent được đăng bài', 'hay chuyển tiền']]
+        .map(([v, l, s], i) => `<div class="box" style="flex:1"><div class="v" style="font-size:110px;${i === 3 ? 'color:var(--danger)' : ''}">${v}</div><div class="l" style="font-size:30px">${l}<small style="font-size:23px">${s}</small></div></div>`).join('')}
+    </div>
+    <div class="row" style="margin-top:34px;align-items:stretch">
+      ${G.map(([t, names, son]) => `<div class="box" style="flex:${names.length > 2 ? 1.25 : .8}"><div class="label">${t}</div><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">${names.map((n) => `<span class="chip ${son.includes(n) ? 'son' : ''}">${n}</span>`).join('')}</div></div>`).join('')}
+    </div>
+    <div style="font-size:22px;color:var(--ink2);margin-top:16px"><span class="chip son" style="height:36px;font-size:19px;padding:0 14px;vertical-align:middle">Sonnet 5.5</span> việc khó · các agent còn lại chạy Haiku 5.5 · mất AI thì mọi agent chuyển sang luật</div>
+  </div>
+  ${foot(6)}
+</section>`);
+
+/* 7 · knowledge base */
+const R = [['ai', 'Agent nghiên cứu', '6h sáng tìm web'], ['code', 'Code lọc', 'đúng nguồn, chưa có'], ['ai', 'Biên tập thẻ', 'viết thẻ nháp'], ['hum', 'Người duyệt', 'bấm Đăng'], ['code', 'Kho thẻ', 'Tofu dùng ngay']];
+S.push(`<section class="slide">
+  <div class="pad" style="right:auto;width:1200px">
+    <span class="kicker"><b>5</b>Kho chiêu tự cập nhật</span>
+    <h1>Chiêu mới vào kho <em>mỗi sáng</em></h1>
+    <div class="row" style="margin-top:46px;gap:8px;align-items:stretch">
+      ${R.map(([k, t, d], i) => `${i ? '<span class="arrow" style="font-size:30px">→</span>' : ''}<div class="box ${k === 'hum' ? 'gold' : ''}" style="flex:1;padding:20px 18px"><span class="tag ${k}">${k === 'ai' ? 'AI' : k === 'hum' ? 'NGƯỜI' : 'CODE'}</span><h3 style="font-size:26px;margin-top:12px">${t}</h3><p style="font-size:21px">${d}</p></div>`).join('')}
+    </div>
+    <div class="label" style="margin-top:44px">Lượt chạy thật 02/12/2026</div>
+    <div class="row" style="margin-top:14px;gap:56px">
+      ${[['40', 'kết quả tìm'], ['5', 'bài chọn'], ['2', 'thẻ nháp'], ['0,1 $', 'cả lượt']].map(([v, l]) => `<div><div class="v" style="font-size:84px">${v}</div><div class="l" style="margin-top:4px">${l}</div></div>`).join('')}
+    </div>
+    <div class="label" style="margin-top:44px;color:var(--pink-ink)">Cộng đồng góp vào kho</div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:16px">
+      ${['Báo số lừa', 'Chia sẻ ca ẩn danh (hỏi trước)', 'Đề xuất video (admin duyệt)'].map((w) => `<span class="who" style="background:var(--pink-soft);box-shadow:none">${w}</span>`).join('')}
+    </div>
+  </div>
+  ${phone('research', 1420, 70, 400)}
+  <div class="cap" style="left:1380px;top:920px;width:480px">Nhật ký từng bước<small>agent nghĩ gì, gọi công cụ nào</small></div>
+  ${foot(7)}
+</section>`);
+
+/* 8 · learn, drill, golden hour */
+const L = [['quiz', '5', '', 'Học chiêu mới'], ['drill', '6', 'gold', 'Diễn tập chat'], ['call', '6', 'gold', 'Cuộc gọi giả'], ['golden', '7', 'pink', 'Giờ vàng']];
+S.push(`<section class="slide">
+  <div class="pad">
+    <span class="kicker gold"><b>5–7</b>Học · Luyện · Xử lý khi lỡ</span>
+    <h1>Biết chiêu trước, <em>luyện dừng đúng lúc</em></h1>
+  </div>
+  ${L.map(([k, n, c, t], i) => `${phone(k, 145 + i * 430, 260, 290)}<div class="cap" style="left:${110 + i * 430}px;top:885px;width:360px;display:flex;gap:12px;justify-content:center;align-items:center"><span class="n ${c}" style="width:44px;height:44px;font-size:26px;border-radius:13px">${n}</span>${t}</div>`).join('')}
+  ${foot(8)}
+</section>`);
+
+/* 9 · measured */
+S.push(`<section class="slide">
+  <div class="pad">
+    <span class="kicker"><b>✓</b>Chất lượng · chi phí</span>
+    <h1>Đo được, <em>rẻ</em>, chạy thật</h1>
+    <div class="row" style="margin-top:46px;align-items:stretch">
+      <div class="box" style="flex:1.3">
+        <div class="label">Bộ kiểm thử 40 tin nhắn</div>
+        <div class="row" style="margin-top:20px;gap:44px">
+          <div><div class="v" style="font-size:96px">0/20</div><div class="l">vụ lừa bị bỏ sót</div></div>
+          <div><div class="v" style="font-size:96px">20/20</div><div class="l">vụ lừa bị nhận ra</div></div>
+        </div>
+        <p style="font-size:21px;margin-top:14px">Đo ở chế độ luật, khi không có AI</p>
+      </div>
+      <div class="box" style="flex:1">
+        <div class="label">Chi phí thật</div>
+        <div class="row" style="margin-top:20px;gap:44px">
+          <div><div class="v" style="font-size:96px">0,008 $</div><div class="l">mỗi lượt AI</div></div>
+        </div>
+        <p style="font-size:21px;margin-top:14px">Trung bình 41 lượt trên bản đang chạy</p>
+      </div>
+    </div>
+    <div class="label" style="margin-top:46px;color:var(--gold-ink)">Đối chiếu 3 tiêu chí chấm</div>
+    <div class="row" style="margin-top:16px">
+      ${[['Sáng tạo', 'Nuôi Tofu, cuộc gọi giả, agent có bằng chứng'], ['Hoàn thiện', '8 tính năng chạy thật, có dự phòng khi mất AI'], ['Tác động', 'Mọi lứa tuổi, gắn được vào ví, chi phí thấp']]
+        .map(([t, d]) => `<div class="box gold" style="flex:1"><h3>${t}</h3><p>${d}</p></div>`).join('')}
+    </div>
+  </div>
+  ${foot(9)}
+</section>`);
+
+/* 10 · impact */
+S.push(`<section class="slide dark">
+  <div class="pad" style="right:auto;width:1220px">
+    <span class="kicker" style="background:rgba(245,165,36,.2);color:#ffd27a">Tiềm năng tác động</span>
+    <h1><em>20 phút mỗi tuần</em> để dừng đúng lúc</h1>
+    <div class="row" style="margin-top:44px">
+      ${[['7 × 2 phút', 'Bài hôm nay'], ['2 × 3 phút', 'Diễn tập'], ['30 giây', 'Hỏi Tofu khi nghi']]
+        .map(([v, t]) => `<div style="flex:1;background:rgba(255,255,255,.08);border-radius:26px;padding:26px 28px"><div class="v" style="font-size:66px;color:#ffc85a">${v}</div><div style="font-size:30px;font-weight:700;margin-top:12px">${t}</div></div>`).join('')}
+    </div>
+    <div style="font-size:21px;color:#cde9e5;margin-top:12px">Ước tính theo thời lượng bài học và diễn tập trên app</div>
+    <div style="display:flex;flex-direction:column;gap:22px;margin-top:40px">
+      ${[['Gắn vào MoMo', 'cảnh báo 30 giây ngay ở màn chuyển tiền'], ['Cộng đồng', 'mỗi số bị báo bảo vệ người đến sau'], ['Mở rộng rẻ', '1 triệu lượt kiểm tra ≈ 8.000 $']]
+        .map(([t, d], i) => `<div style="display:flex;gap:18px;align-items:baseline"><span style="width:14px;height:14px;border-radius:50%;background:${['#5fe0d2', '#ffc85a', '#f59ac8'][i]};flex:none"></span><b style="font-size:32px">${t}</b><span style="font-size:27px;color:#dbf1ee">${d}</span></div>`).join('')}
+    </div>
+    <div style="margin-top:44px"><span style="font-size:34px;font-weight:800;color:#0d2b29;background:#5fe0d2;border-radius:20px;padding:12px 28px">30s.tofulingo.com</span></div>
+  </div>
+  ${phone('transfer', 1440, 80, 400)}
+  <div class="cap" style="left:1400px;top:930px;width:480px;color:#fff">Demo: Tofu trong ví</div>
+  ${foot(10, 'Mã nguồn: github.com/HoangDuyVu/Waiting-30-seconds-')}
+</section>`);
+
+document.getElementById('deck').innerHTML = S.join('\n');
+</script>
+</body>
+</html>

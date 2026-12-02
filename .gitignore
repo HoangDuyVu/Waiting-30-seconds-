@@ -19,3 +19,7 @@ frontend/.cert/
 backend/.kotlin/
 frontend/*.tsbuildinfo
 *.log
+# Slide build outputs
+deck/out/
+deck/deck.html
+deck/out-pages.html

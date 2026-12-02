@@ -1,0 +1,38 @@
+{
+  "id": "demo",
+  "title": "Dừng 30 Giây: video giới thiệu (MoMo Tech Contest 2026)",
+  "voice": { "vi": "Hải Đăng" },
+  "notes": "Each line starts with the segment named in `seg` (video.src.html, SEG ids); a line without `seg` follows the one before it. Claims match the live site and README.",
+  "lines": [
+    { "id": "intro", "seg": "intro", "say": "Dừng 30 Giây: trợ lý AI giúp mọi người phòng, chống lừa đảo, dừng lại kiểm tra trước khi chuyển tiền." },
+
+    { "id": "login", "seg": "t1", "say": "Một, bắt đầu. Mở web là dùng ngay, bấm dùng thử không cần tài khoản. Năm câu làm quen giúp Tofu hiểu bạn, rồi chấm mức dễ bị nhắm và chỉ ra ba chiêu bạn dễ gặp." },
+
+    { "id": "home", "seg": "t2", "say": "Hai, trang chủ. Tofu nhắc bài học mỗi ngày, bốn lối tắt dẫn tới các tính năng chính." },
+    { "id": "pet", "seg": "pet", "say": "Mỗi bài học, mỗi lần kiểm tra hay diễn tập đều cho Tofu thêm kinh nghiệm, để Tofu lớn dần qua năm cấp." },
+
+    { "id": "chk1", "seg": "t3", "say": "Ba, hỏi Tofu trước khi chuyển. Từ trang chủ, bấm Kiểm tra tin nhắn, dán tin nhắn lạ hoặc ảnh chụp màn hình rồi gửi." },
+    { "id": "chk2", "say": "Tofu điều tra từng bước: quét dấu hiệu, so với các chiêu đã biết, ghi bằng chứng kèm câu trích. Chưa đủ chắc, Tofu hỏi thêm tối đa ba câu, bạn bấm chọn hoặc tự trả lời." },
+    { "id": "chk3", "say": "Kết luận nói thẳng mức nguy hiểm, vì sao, và nguồn cảnh báo chính thức. Còn nghi ngờ? Bấm Họ trả lời rồi, dán câu trả lời của họ, Tofu chỉ ra họ né tránh, giục giã, và tính lại mức." },
+    { "id": "agent", "seg": "agent", "say": "Bên trong, tin nhắn qua lớp chặn đầu vào, rồi agent chạy tối đa sáu vòng với tám công cụ được cấp quyền. Câu trích không có thật bị loại, mức nguy hiểm do code tính." },
+    { "id": "limits", "seg": "limits", "say": "Mỗi tin tối đa một nghìn ký tự và ba ảnh. Mất AI, bộ dò theo luật vẫn chạy đủ luồng." },
+
+    { "id": "report", "seg": "t4", "say": "Bốn, báo số lừa. Cứ nhắn như nói chuyện, Tofu tự tách số, lưu vào kho cảnh báo chung, nhầm thì hoàn tác." },
+
+    { "id": "learn", "seg": "t5", "say": "Năm, học chiêu mới. Bài hôm nay nhân đôi kinh nghiệm. Mỗi chiêu có kịch bản, cách kiểm chứng và nguồn cảnh báo chính thức. Đọc xong làm năm câu trắc nghiệm, sai là được giải thích ngay." },
+    { "id": "reels", "seg": "reels", "say": "Lướt tin là các video cảnh báo dạng reel, tự phát khi lướt tới." },
+    { "id": "suggest", "seg": "suggest", "say": "Người dùng cũng gửi được bài, video cảnh báo. Tofu sàng lọc trước, quản trị viên duyệt rồi mới lên Lướt tin." },
+    { "id": "rag", "seg": "t5b", "say": "Chiêu mới đến từ đâu? Mỗi sáng, agent nghiên cứu tự tìm cảnh báo mới. Bấm Chạy ngay để xem từng bước: kiểm tra quyền, đọc kho, viết code tìm trên báo chí và trang chính thức, rồi chọn bài." },
+    { "id": "approve", "seg": "approve", "say": "Sau đó code lọc trùng, viết thẻ nháp. Người duyệt bấm Đăng." },
+    { "id": "tryit2", "seg": "tryit", "say": "Thử ngay: tin giả công an kèm số gọi lại. Tofu nhận đúng chiêu vừa duyệt, và báo số này đã có hai người báo cáo. Chia sẻ ca này hay không là do bạn: Tofu hỏi trước, tự ẩn danh, có thể hoàn tác." },
+
+    { "id": "drill", "seg": "t6", "say": "Sáu, diễn tập. AI đóng vai kẻ lừa theo kịch bản đã được cảnh báo. Dừng đúng lúc dấu hiệu đầu tiên xuất hiện thì được nhiều điểm nhất." },
+    { "id": "call", "seg": "call", "say": "Có cả cuộc gọi giả, chuông reo như thật, nghe và trả lời bằng giọng nói." },
+
+    { "id": "golden", "seg": "t7", "say": "Bảy, lỡ chuyển rồi? Bấm Lỡ chuyển, kể ngắn chuyện vừa xảy ra. Tofu soạn sẵn câu nói với ngân hàng, gói chứng cứ, đơn trình báo, và sáu bước cần làm ngay." },
+
+    { "id": "future", "seg": "t8", "say": "Tám, hướng phát triển: đưa Tofu vào màn hình chuyển tiền của MoMo. Số lạ, tài khoản mới mở, hay chuyển nhỏ rồi lớn dần, Tofu bật cảnh báo ba mươi giây trước khi bạn bấm chuyển." },
+
+    { "id": "outro", "seg": "outro", "say": "Dừng 30 Giây. Dừng lại một chút, giữ tiền cả đời." }
+  ]
+}
